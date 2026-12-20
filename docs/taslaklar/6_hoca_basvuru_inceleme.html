@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hoca: başvuru inceleme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap">
+<style>
+:root{--ana:#1d4fd7;--ana-koyu:#163ca6;--ana-acik:#e8eefc;--metin:#1a2333;--soluk:#525d6e;--zemin:#f1f3f6;--yuzey:#ffffff;--cizgi:#d5dbe4;--tamam:#17633d;--tamam-acik:#e3f3ea;--uyari:#7a4a00;--uyari-acik:#fff1cf;--hata:#a8231b;--hata-acik:#fcebe9}
+body{margin:0;background:var(--zemin)}
+a{color:var(--ana)}a:hover{color:var(--ana-koyu)}
+:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+
+</style>
+</helmet>
+<div style="min-height:1560px;background:var(--zemin);color:var(--metin);font-family:Figtree,'Segoe UI',sans-serif;font-size:16px;line-height:1.5">
+<header style="background:var(--yuzey);border-bottom:1px solid var(--cizgi)">
+<div style="max-width:1120px;margin:0 auto;padding:14px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px">
+<div style="display:flex;flex-direction:column"><span style="font-size:18px;font-weight:700">Staj Komisyonu</span><span style="font-size:14px;color:var(--soluk)">Bilgisayar Mühendisliği</span></div>
+<nav style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;font-size:16px">
+<a href="HocaListe.dc.html" style="padding:11px 0;font-weight:700;color:var(--metin)">Başvurular</a><a href="HocaToplu.dc.html" style="padding:11px 0;">Toplu işlem</a><a href="HocaSorular.dc.html" style="padding:11px 0;">Sorular</a><a href="HocaPanel.dc.html" style="padding:11px 0;">Yönetim paneli</a><span style="color:var(--soluk)">Komisyon başkanı</span><button type="button" style="min-height:44px;padding:0 4px;border:0;background:none;color:var(--ana);font:500 16px Figtree,sans-serif;cursor:pointer">Çıkış</button>
+</nav></div></header>
+<main style="max-width:1120px;margin:0 auto;padding:40px 24px 56px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:6px"><a href="HocaListe.dc.html" style="align-self:flex-start;padding:10px 0">Başvurulara dön</a><h1 style="margin:0;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:-.01em">İrem Testsoy</h1><p style="margin:0;font-size:18px;color:var(--soluk)">2023000005, 1. yaz stajı, ücretsiz. 2 Haziran'da gönderdi.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<section style="background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:28px;box-sizing:border-box;flex:1 1 480px;min-width:0;padding:20px"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px"><h2 style="margin:0;font-size:20px;line-height:1.3;font-weight:650">EK-1 kabul formu</h2><a href="#buyut" style="padding:10px 0">Büyük aç</a></div><img src="/_blob/263cc5df2a13bffae36acd6beb1bb0c2" alt="Öğrencinin yüklediği EK-1 formunun taraması" style="display:block;width:100%;height:auto;border:1px solid var(--cizgi);border-radius:8px;box-sizing:border-box"></section>
+<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:28px">
+<section style="background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:28px;box-sizing:border-box;background:var(--uyari-acik);border-color:#e6cf93"><h2 style="margin:0;font-size:20px;line-height:1.3;font-weight:650;color:var(--uyari)">Bitiş tarihini öğrenci düzeltti</h2><dl style="margin:16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px"><div><dt style="font-size:14px">Formdan okunan</dt><dd style="margin:0;font-size:22px;font-weight:700">30.07.2027</dd></div><div><dt style="font-size:14px">Öğrencinin yazdığı</dt><dd style="margin:0;font-size:22px;font-weight:700">02.08.2027</dd></div></dl><p style="margin:0">20 iş günü 2 Ağustos'ta doluyor. Formda ne yazdığına soldan bak; formda 30 Temmuz yazıyorsa düzeltme iste.</p></section>
+<section style="background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:28px;box-sizing:border-box"><h2 style="margin:0;font-size:20px;line-height:1.3;font-weight:650">Senin karar vereceklerin</h2><div style="display:flex;flex-direction:column;gap:4px;margin-top:12px"><label style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;cursor:pointer"><input type="checkbox" style="width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--ana)"><span>İşyeri yazılım ya da donanım alanında<span style="display:block;color:var(--soluk)">Formda: Web yazılımı</span></span></label><label style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;cursor:pointer"><input type="checkbox" style="width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--ana)"><span>Mühendisin alanı uygun<span style="display:block;color:var(--soluk)">Formda: 3 (Bilgisayar Müh.)</span></span></label></div></section>
+<section style="background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:28px;box-sizing:border-box;padding:24px 12px 12px"><h2 style="margin:0;font-size:20px;line-height:1.3;font-weight:650;padding:0 16px 8px">EK-3 bilgileri</h2><table class="t" style="width:100%"><tbody>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;width:42%;text-align:left;font-weight:400;color:var(--soluk)">T.C. kimlik no</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;width:58%;font-weight:600;overflow-wrap:anywhere">10000076554</td></tr>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;text-align:left;font-weight:400;color:var(--soluk)">Doğum tarihi</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;font-weight:600;overflow-wrap:anywhere">18.08.2004</td></tr>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;text-align:left;font-weight:400;color:var(--soluk)">Cep telefonu</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;font-weight:600;overflow-wrap:anywhere">0555 000 00 05</td></tr>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;text-align:left;font-weight:400;color:var(--soluk)">E-posta</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;font-weight:600;overflow-wrap:anywhere">ogrenci5@ornek.test</td></tr>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;text-align:left;font-weight:400;color:var(--soluk)">Başlangıç</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;font-weight:600;overflow-wrap:anywhere">05.07.2027</td></tr>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;text-align:left;font-weight:400;color:var(--soluk)">Bitiş</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;font-weight:600;overflow-wrap:anywhere">02.08.2027</td></tr>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;text-align:left;font-weight:400;color:var(--soluk)">Gün sayısı</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;font-weight:600;overflow-wrap:anywhere">20</td></tr>
+<tr><th scope="row" style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;text-align:left;font-weight:400;color:var(--soluk)">Cumartesi</th><td style="padding:10px 16px;border-bottom:1px solid var(--cizgi);vertical-align:top;font-weight:600;overflow-wrap:anywhere">Dahil değil</td></tr>
+</tbody></table></section>
+<section style="background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:28px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font-size:20px;line-height:1.3;font-weight:650">Kararın</h2>
+<sc-if value="{{sec}}" hint-placeholder-val="{{true}}"><div style="display:flex;flex-wrap:wrap;gap:12px"><button type="button" onClick="{{onayla}}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;box-sizing:border-box;border-radius:10px;border:0;background:var(--ana);color:#fff;font:600 16px Figtree,sans-serif;text-decoration:none;cursor:pointer">Onayla</button><button type="button" onClick="{{duzelt}}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;box-sizing:border-box;border-radius:10px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--ana-koyu);font:600 16px Figtree,sans-serif;text-decoration:none;cursor:pointer">Düzeltme iste</button><button type="button" onClick="{{reddet}}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;box-sizing:border-box;border-radius:10px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--hata);font:600 16px Figtree,sans-serif;text-decoration:none;cursor:pointer">Reddet</button></div></sc-if>
+<sc-if value="{{yaz}}" hint-placeholder-val="{{false}}"><label style="display:flex;flex-direction:column;gap:6px;font-weight:600">{{soru}}<textarea rows="4" style="min-height:48px;padding:0 12px;box-sizing:border-box;border:1px solid #7d8899;border-radius:10px;background:#fff;color:var(--metin);font:400 16px Figtree,sans-serif;padding:12px;line-height:1.5">{{metin}}</textarea></label><div style="display:flex;flex-wrap:wrap;gap:12px"><button type="button" onClick="{{bitir}}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;box-sizing:border-box;border-radius:10px;border:0;background:var(--ana);color:#fff;font:600 16px Figtree,sans-serif;text-decoration:none;cursor:pointer">Öğrenciye gönder</button><button type="button" onClick="{{geri}}" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;box-sizing:border-box;border-radius:10px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--ana-koyu);font:600 16px Figtree,sans-serif;text-decoration:none;cursor:pointer">Vazgeç</button></div></sc-if>
+<sc-if value="{{bitti}}" hint-placeholder-val="{{false}}"><div role="status"><div style="font-size:18px;font-weight:700;color:var(--tamam)">{{sonuc}}</div><button type="button" onClick="{{geri}}" style="min-height:44px;padding:0;border:0;background:none;color:var(--ana);font:500 16px Figtree,sans-serif;text-decoration:underline;cursor:pointer">Geri al</button></div></sc-if></section>
+</div></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1560}}'>
+class Component extends DCLogic {
+state={h:'sec'};
+renderVals() {
+
+const s=this.state, g=(h)=>()=>this.setState({h});
+return {sec:s.h==='sec',yaz:s.h==='duzelt'||s.h==='red',bitti:['onay','duzeltildi','redbitti'].includes(s.h),onayla:g('onay'),duzelt:g('duzelt'),reddet:g('red'),geri:g('sec'),bitir:g(s.h==='red'?'redbitti':'duzeltildi'),
+soru:s.h==='red'?'Ret nedeni (zorunlu)':'Öğrenci neyi düzeltsin?',metin:s.h==='duzelt'?'EK-1 formunda bitiş tarihi 30 Temmuz yazıyor, doğrusu 2 Ağustos 2027. Formu düzeltip yeniden yükle.':'',
+sonuc:s.h==='onay'?'Başvuru onaylandı':s.h==='duzeltildi'?'Düzeltme istendi':'Başvuru reddedildi'};
+}
+}
+</script>
+</body>
+</html>

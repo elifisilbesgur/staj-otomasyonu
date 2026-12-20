@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+/veri/
+*.db
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+*.tsbuildinfo
+/e2e/rapor/
+/e2e/sonuclar/

@@ -1,0 +1,95 @@
+/* Tema: bütün renkler, yazı tipi ve köşe yuvarlaklığı burada.
+   Bileşenler ve stil.css yalnızca bu değişkenleri kullanır; tema değişince yalnızca bu dosya değişir.
+   Yazı tipi (Figtree, SIL Open Font License) projeyle gelir, internetten yüklenmez. */
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("./yazitipi/figtree-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("./yazitipi/figtree-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Açık tema (varsayılan). Ana renk: BAÜN logosunun turkuazı, açık temada koyu tonu.
+     Kontrast değerleri docs/durum.md'de. */
+  color-scheme: light;
+  --ana: #0f766e;               /* düğme, seçili menü, bağlantı, odak */
+  --ana-koyu: #115e59;          /* üzerine gelince; açık zemin üstündeki ana renkli yazı */
+  --ana-acik: #e7f6f4;          /* seçili menü ve ana renkli kutu zemini */
+  --ana-ustu: #ffffff;          /* ana renk zemin üstündeki yazı */
+  --metin: #18181b;
+  --soluk: #52525b;
+  --zemin: #f4f4f5;
+  --yuzey: #ffffff;
+  --cizgi: #e4e4e7;
+  --kenar-girdi: #71717a;
+  --pasif: #e4e4e7;
+  --pasif-metin: #52525b;
+  --tamam: #166534;
+  --tamam-acik: #dcfce7;
+  --uyari: #854d0e;
+  --uyari-acik: #fef3c7;
+  --hata: #b91c1c;
+  --hata-acik: #feecec;
+  --bilgi: #115e59;
+  --bilgi-acik: #e7f6f4;
+  --odak: #0f766e;
+  --perde: rgb(24 24 27 / 0.4); /* telefonda menü açıkken arkadaki örtü */
+  --golge: 0 1px 2px rgb(24 24 27 / 0.06);
+
+  /* Yazı */
+  --yazi: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --yazi-boyu: 16px;
+
+  /* Köşe yuvarlaklığı */
+  --kose-kart: 14px;
+  --kose-dugme: 10px;
+  --kose-kucuk: 6px;
+
+  /* Ölçüler ve hareket */
+  --ust-yukseklik: 64px;
+  --yan-genislik: 264px;
+  --gecis: 200ms ease;
+}
+
+/* Koyu tema. index.html açılışta <html data-tema="..."> değerini sistem temasından ya da
+   kullanıcının seçiminden koyar. */
+:root[data-tema="koyu"] {
+  color-scheme: dark;
+  --ana: #2dd4bf;
+  --ana-koyu: #5eead4;
+  --ana-acik: #0d2f2c;
+  --ana-ustu: #042f2e;
+  --metin: #fafafa;
+  --soluk: #a1a1aa;
+  --zemin: #09090b;
+  --yuzey: #18181b;
+  --cizgi: #303036;
+  --kenar-girdi: #71717a;
+  --pasif: #27272a;
+  --pasif-metin: #a1a1aa;
+  --tamam: #4ade80;
+  --tamam-acik: #0e2a1a;
+  --uyari: #facc15;
+  --uyari-acik: #2b230a;
+  --hata: #f87171;
+  --hata-acik: #2d1414;
+  --bilgi: #5eead4;
+  --bilgi-acik: #0d2f2c;
+  --odak: #2dd4bf;
+  --perde: rgb(0 0 0 / 0.6);
+  --golge: none;
+}
