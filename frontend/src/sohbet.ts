@@ -28,12 +28,18 @@ export type Bulunan = { baslik: string; metin: string; puan: number };
 function puanla(soru: Set<string>, baslik: string, metin: string): number {
   if (soru.size === 0) return 0;
   const b = kokler(baslik), m = kokler(metin);
-  let ortak = 0;
-  soru.forEach((k) => { if (m.has(k)) ortak += 1; if (b.has(k)) ortak += 2; });
+  let ortak = 0, eslesen = 0;
+  soru.forEach((k) => {
+    if (m.has(k) || b.has(k)) eslesen += 1;
+    if (m.has(k)) ortak += 1;
+    if (b.has(k)) ortak += 2;
+  });
+  // Tek bir kelimenin tutması yetmez ("yarın" ile "yarım gün" gibi rastlantılar)
+  if (eslesen < Math.min(2, soru.size)) return 0;
   return ortak / soru.size;
 }
 
-/** Soruya en yakın rehber adımları; sorunun kelimelerinin en az üçte biri geçmeli. */
+/** Soruya en yakın rehber adımları; sorunun en az iki kelimesi ve kelimelerinin üçte biri geçmeli. */
 export function rehberdeAra(soru: string, bolumler: RehberBolumu[], enCok = 2): Bulunan[] {
   const k = kokler(soru);
   const hepsi: Bulunan[] = [];
