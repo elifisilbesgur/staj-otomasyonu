@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app import basvuru_formu as bf, basvuru_islemleri as bi, form_doldur
-from app.basvuru_api import OGRENCI, GunlerIstegi, _hata, basvuru_detay
+from app.basvuru_api import OGRENCI, GunlerIstegi, _hata, _kendi_basvurusu, basvuru_detay
 from app.form_alanlari import katki_isteniyor
 from app.modeller import BasvuruFormu, Kullanici
 from app.veritabani import db_oturumu
@@ -22,10 +22,12 @@ from app.veritabani import db_oturumu
 router = APIRouter(prefix="/api/basvuru-formu")
 
 
-def _kendi_formu(db: Session, form_id: int, kullanici: Kullanici) -> BasvuruFormu:
+def _kendi_formu(db: Session, form_id: int, kullanici: Kullanici, kilitle: bool = False) -> BasvuruFormu:
     form = db.get(BasvuruFormu, form_id)
     if form is None or form.ogrenci_id != kullanici.id:
         raise HTTPException(404, "Başvuru bulunamadı.")
+    if kilitle and form.basvuru_id is not None:
+        _kendi_basvurusu(db, form.basvuru_id, kullanici, kilitle=True)
     return form
 
 
@@ -70,7 +72,7 @@ class TarihIstegi(GunlerIstegi):
 @router.put("/{form_id}/tarihler")
 def tarihler(form_id: int, istek: TarihIstegi, kullanici: Kullanici = Depends(OGRENCI),
              db: Session = Depends(db_oturumu)) -> dict:
-    form = _kendi_formu(db, form_id, kullanici)
+    form = _kendi_formu(db, form_id, kullanici, kilitle=True)
     try:
         bf.tarihleri_kaydet(db, form, kullanici, istek.staj_turu, istek.baslangic, istek.cumartesi,
                             istek.isaretli_gunler, istek.baslangic_gerekcesi, istek.ders_beyani,
@@ -85,7 +87,7 @@ def tarihler(form_id: int, istek: TarihIstegi, kullanici: Kullanici = Depends(OG
 @router.put("/{form_id}/{adim}")
 def adim_kaydet(form_id: int, adim: str, bilgiler: dict[str, Any], kullanici: Kullanici = Depends(OGRENCI),
                 db: Session = Depends(db_oturumu)) -> dict:
-    form = _kendi_formu(db, form_id, kullanici)
+    form = _kendi_formu(db, form_id, kullanici, kilitle=True)
     try:
         bf.kaydet(db, form, kullanici, adim, bilgiler)
     except bi.IsKuraliHatasi as e:

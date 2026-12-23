@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app.modeller import Basvuru, Belge, IslemKaydi
 from tests.test_basvuru import _hazirlik, okuyucu  # noqa: F401
-from tests.test_hoca import TC_01, baskan, buro, danisman, gonderilmis
+from tests.test_hoca import TC_01, baskan, buro, danisman, gonderilmis, karar_ver
 
 TOPLU = "/api/hoca/toplu"
 
@@ -26,7 +26,7 @@ def h():
 
 def onaylanmis(no, okuyucu, h):
     c, bid = gonderilmis(no, okuyucu, ek2=no == "02")
-    cevap = h.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"})
+    cevap = karar_ver(h, bid, {"karar": "onayla"})
     assert cevap.status_code == 200, cevap.text
     return c, bid
 
@@ -67,7 +67,7 @@ def test_buro_yalnizca_onaylananlari_gorur(h, okuyucu):
 def test_buro_karar_veremez_belge_acamaz_yazdiramaz(h, okuyucu):
     c, bid = onaylanmis("01", okuyucu, h)
     b = buro()
-    assert b.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "reddet", "gerekce": "x"}).status_code == 403
+    assert karar_ver(b, bid, {"karar": "reddet", "gerekce": "x"}).status_code == 403
     belge_id = c.get(f"/api/basvurular/{bid}").json()["belgeler"]["EK-1"]["id"]
     assert b.get(f"/api/belgeler/{belge_id}/dosya").status_code == 403
     assert b.get(f"{TOPLU}/ek1.pdf").status_code == 403

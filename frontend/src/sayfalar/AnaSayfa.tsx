@@ -3,12 +3,13 @@ import { useState, type CSSProperties, type FormEvent, type ReactNode } from "re
 import { formBaslat, telefonDegistir, type Basvuru, type BasvuruFormu, type Donem, type Kullanici } from "../api";
 import { gunAyHafta, gunSaat, tamTarih, tamTarihGun } from "../bicim";
 import {
-  basvuruAdimlari, belgeHali, belgeSorunlari, genelSorunlar, gerekliBelgeler, kalinanAdim, OGRENCIDE,
+  adimKilitli, basvuruAdimlari, belgeHali, belgeSorunlari, genelSorunlar, gerekliBelgeler, istenenKisimlar, kalinanAdim, OGRENCIDE,
   STAJ_ADI, STAJ_GUNLERI, type BasvuruAdimi,
 } from "../durum";
 import { useBasvuru } from "../kancalar";
 import { Kutu, Rozet, SureUyarisi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag, git } from "../yonlendirme";
+import { Bildirimler } from "./Bildirimler";
 
 type Is = { baslik: string; metin: ReactNode; dugme?: { yazi: string; adres: string } };
 
@@ -44,17 +45,20 @@ function siradakiIs(form: BasvuruFormu | null, b: Basvuru | null, donem: Donem |
     return {
       baslik: b.siradaki_adim ?? `Başvurun: ${b.durum_metni}`,
       metin: b.gonderim_zamani
-        ? `Başvurunu ${gunSaat(b.gonderim_zamani)} tarihinde gönderdin. Artık değişiklik yapamazsın.`
+        ? `Başvurunu ${gunSaat(b.gonderim_zamani)} tarihinde gönderdin. ${b.geri_cekilebilir
+          ? "Hocan incelemeye alana kadar geri çekip değiştirebilirsin." : "Artık değişiklik yapamazsın."}`
         : "Başvurun hocanda. Artık değişiklik yapamazsın.",
       dugme: { yazi: "Başvurunun durumu", adres: ADRESLER.sonuc },
     };
   }
   const belgelere = { yazi: "İmzalı forma git", adres: ADRESLER.belgeler };
   if (b.durum === "duzeltme_istendi") {
+    const istenen = istenenKisimlar(b);
     return {
       baslik: "Hocan düzeltme istedi",
-      metin: `${b.hoca_notu ?? "Hocanın notuna bak."} Düzelttikten sonra başvurunu yeniden gönder.`,
-      dugme: belgelere,
+      metin: `${b.hoca_notu ?? "Hocanın notuna bak."} ${istenen.length
+        ? `Düzeltilecek: ${istenen.map((k) => k.ad).join(", ")}. ` : ""}Düzelttikten sonra başvurunu yeniden gönder.`,
+      dugme: istenen.length ? { yazi: `${istenen[0].ad} adımına git`, adres: istenen[0].adres } : belgelere,
     };
   }
   // Yazılı adımlardan biri eksikse önce o tamamlanır; resmî form onlarla dolar.
@@ -131,7 +135,8 @@ function siradakiIs(form: BasvuruFormu | null, b: Basvuru | null, donem: Donem |
 function hocaAdimi(b: Basvuru | null): Omit<BasvuruAdimi, "adres"> {
   const aciklama = "Gönderdikten sonra hocan inceler";
   switch (b?.durum) {
-    case "komisyonda": return { ad: "Hoca onayı", aciklama, hal: "simdi", rozet: "İnceleniyor", renk: "bilgi" };
+    case "komisyonda": return { ad: "Hoca onayı", aciklama, hal: "simdi", rozet: "Sırada", renk: "bilgi" };
+    case "incelemede": return { ad: "Hoca onayı", aciklama, hal: "simdi", rozet: "İnceleniyor", renk: "bilgi" };
     case "duzeltme_istendi": return { ad: "Hoca onayı", aciklama, hal: "sorun", rozet: "Düzeltme istendi", renk: "hata" };
     case "reddedildi": return { ad: "Hoca onayı", aciklama, hal: "sorun", rozet: "Reddedildi", renk: "hata" };
   }
@@ -317,6 +322,7 @@ export function AnaSayfa({ kullanici, kullaniciDegisti }: { kullanici: Kullanici
           <OzetKartlari basvuru={basvuru} donem={donem} />
         </div>
       )}
+      <Bildirimler />
       {(form || basvuru) && <Surec form={form} basvuru={basvuru} />}
       {basvuru && (
         <div className="iki-sutun">
@@ -334,7 +340,7 @@ export function AnaSayfa({ kullanici, kullaniciDegisti }: { kullanici: Kullanici
                 <div><dt>Defter ve vlog için son gün</dt><dd>{tamTarihGun(basvuru.son_teslim)}</dd></div>
               )}
             </dl>
-            {degisebilir && <Bag href={ADRESLER.gunler}>Staj günlerini değiştir</Bag>}
+            {degisebilir && !adimKilitli(basvuru, ADRESLER.gunler) && <Bag href={ADRESLER.gunler}>Staj günlerini değiştir</Bag>}
             {yeniBaslatabilir && (
               <button type="button" className="ikincil" onClick={yeniBasvuru}>Yeni staj başvurusu başlat</button>
             )}

@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { ApiHatasi, duzeltmeYap, ek3Getir, gizliBilgiler, gonder, onayVer, type Basvuru, type BasvuruFormu, type Ek3, type Ek3Hucresi } from "../api";
 import { gunSaat, okunur, tamTarih } from "../bicim";
 import { AdimBasi } from "../adimlar";
-import { basvuruAdimlari, OGRENCIDE, STAJ_ADI, STAJ_GUNLERI } from "../durum";
+import { adimKilitli, basvuruAdimlari, OGRENCIDE, STAJ_ADI, STAJ_GUNLERI } from "../durum";
 import { GizliDeger } from "../gizli";
 import { useBasvuru } from "../kancalar";
 import { Kutu, Rozet, SureUyarisi, Yukleniyor } from "../ortak";
@@ -134,30 +134,30 @@ function Tablo({ baslik, hucreler, ...kalan }: { baslik: string; hucreler: Ek3Hu
 /** Yazılanların kısa özeti; her satırdan o adıma dönülür. */
 function Ozet({ form, basvuru }: { form: BasvuruFormu | null; basvuru: Basvuru }) {
   const b = form?.bilgiler ?? {};
-  const kilitli = !OGRENCIDE.has(basvuru.durum);
   const metin = (...parcalar: unknown[]) => parcalar.filter((p) => typeof p === "string" && p).join(", ");
   const gunler = basvuru.isaretli_gunler?.map((g) => STAJ_GUNLERI[g]).join(", ");
-  const satirlar = [
-    metin(b.telefon, `${basvuru.kacinci_staj}. staj`),
-    metin(b.isyeri_adi, b.sorumlu_muhendis_ad && `sorumlu mühendis ${b.sorumlu_muhendis_ad}`,
+  const satirlar: Record<string, string> = {
+    [ADRESLER.bilgiler]: metin(b.telefon, `${basvuru.kacinci_staj}. staj`),
+    [ADRESLER.isyeri]: metin(b.isyeri_adi, b.sorumlu_muhendis_ad && `sorumlu mühendis ${b.sorumlu_muhendis_ad}`,
       b.ucret_alacak ? (basvuru.ek2_gerekli ? "ücretli, EK-2 var" : "ücretli") : "ücretsiz"),
-    metin(b.yetkili_ad, b.yetkili_unvan),
-    metin(STAJ_ADI[basvuru.staj_turu], `${tamTarih(basvuru.baslangic)} – ${tamTarih(basvuru.bitis)}`,
+    [ADRESLER.yetkili]: metin(b.yetkili_ad, b.yetkili_unvan),
+    [ADRESLER.gunler]: metin(STAJ_ADI[basvuru.staj_turu], `${tamTarih(basvuru.baslangic)} – ${tamTarih(basvuru.bitis)}`,
       gunler ?? (basvuru.cumartesi ? "cumartesi dahil" : "")),
-    metin(basvuru.kabul_formu, basvuru.ek2_gerekli && "EK-2"),
-  ];
+    [ADRESLER.okulBelgeleri]: metin(...basvuru.okul_belgeleri.map((x) => x.ad)),
+    [ADRESLER.belgeler]: metin(basvuru.kabul_formu, basvuru.ek2_gerekli && "EK-2"),
+  };
   return (
     <section className="kart" aria-labelledby="ozet-adimlar">
       <h2 id="ozet-adimlar">Başvurunun özeti</h2>
       <ul className="adimlar">
-        {basvuruAdimlari(form, basvuru).slice(0, 5).map((a, i) => (
+        {basvuruAdimlari(form, basvuru).slice(0, -1).map((a) => (
           <li key={a.adres}>
             <div>
               <div className="ad">{a.ad}</div>
-              <div className="ac">{satirlar[i] || "Henüz yazılmadı"}</div>
+              <div className="ac">{satirlar[a.adres] || "Henüz yazılmadı"}</div>
             </div>
             <Rozet renk={a.renk}>{a.rozet}</Rozet>
-            {!kilitli && <Bag href={a.adres} aria-label={`${a.ad}: aç ve değiştir`}>Değiştir</Bag>}
+            {!adimKilitli(basvuru, a.adres) && <Bag href={a.adres} aria-label={`${a.ad}: aç ve değiştir`}>Değiştir</Bag>}
           </li>
         ))}
       </ul>
@@ -198,6 +198,7 @@ export function Ek3Onayi() {
   }
 
   const kilitli = !OGRENCIDE.has(basvuru.durum);
+  const satirKilitli = adimKilitli(basvuru, ADRESLER.belgeler);       // satırlar imzalı formdan okunur
   const b = basvuru;
 
   async function onayla(isaretli: boolean) {
@@ -259,11 +260,11 @@ export function Ek3Onayi() {
       {!ek3 && !ek3Hatasi ? <Yukleniyor /> : ek3 && (
         <div className="iki-sutun">
           {okundu && <div className="esit">
-            <Tablo baslik="EK-3 öğrenci bilgileri" hucreler={ek3.ogrenci_bilgileri} basvuruId={b.id} koy={koy} kilitli={kilitli} />
+            <Tablo baslik="EK-3 öğrenci bilgileri" hucreler={ek3.ogrenci_bilgileri} basvuruId={b.id} koy={koy} kilitli={satirKilitli} />
           </div>}
           <div className="esit">
             {okundu && ek3.isletme_bilgileri.length > 0 && (
-              <Tablo baslik="EK-3 işletme bilgileri" hucreler={ek3.isletme_bilgileri} basvuruId={b.id} koy={koy} kilitli={kilitli} />
+              <Tablo baslik="EK-3 işletme bilgileri" hucreler={ek3.isletme_bilgileri} basvuruId={b.id} koy={koy} kilitli={satirKilitli} />
             )}
             {!kilitli && (
               <section className="kart" aria-labelledby="onay-baslik">

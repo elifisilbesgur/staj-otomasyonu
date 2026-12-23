@@ -17,6 +17,7 @@ from app.modeller import BasvuruFormu, IslemKaydi, Kullanici
 from app.okuma.sahte import SahteOkuyucu, beklenenden_cevap, ornek_form_cevaplayici
 
 from .test_basvuru import FORMLAR, detay, engelleyen_maddeler, istemci_ac, onayla_gonder, yukle_dosya
+from .test_hoca import karar_ver
 
 pytestmark = pytest.mark.skipif(not (FORMLAR / "beklenen.json").exists(), reason="ornek_formlar bağlı değil")
 
@@ -343,7 +344,7 @@ def test_donem_ici_bastan_sona(okuyucu):
     donem_ici = next(x["id"] for x in donemler["donemler"] if x["staj_turu"] == "donem_ici")
     liste = hoca.get("/api/hoca/basvurular", params={"sekme": "hepsi", "donem_id": donem_ici}).json()["basvurular"]
     assert [b["id"] for b in liste] == [bid]
-    karar = hoca.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"})
+    karar = karar_ver(hoca, bid, {"karar": "onayla"})
     assert karar.status_code == 200, karar.text
 
 

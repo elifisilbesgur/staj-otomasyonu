@@ -2,12 +2,12 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import panel
+from app import bildirimler, panel
 from app.basvuru_api import _hata
 from app.basvuru_islemleri import IsKuraliHatasi
 from app.giris import rol_gerekli
@@ -59,24 +59,26 @@ def onizle(istek: Degisiklik, _: Kullanici = Depends(KOMISYON_YETKISI), db: Sess
 
 
 @router.post("/kaydet")
-def kaydet(istek: Degisiklik, kullanici: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> dict:
+def kaydet(istek: Degisiklik, arka: BackgroundTasks, kullanici: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> dict:
     try:
         kayit = panel.kaydet(db, _donem(db, istek.donem_id), istek.tur, istek.anahtar, istek.deger, kullanici)
     except IsKuraliHatasi as e:
         db.rollback()
         raise _hata(e)
     db.commit()
+    arka.add_task(bildirimler.epostalari_gonder)
     return {"gecmis_id": kayit.id, "etkilenen": kayit.etkilenen}
 
 
 @router.post("/maddeler")
-def madde_ekle(istek: YeniMadde, kullanici: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> dict:
+def madde_ekle(istek: YeniMadde, arka: BackgroundTasks, kullanici: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> dict:
     try:
         kayit = panel.madde_ekle(db, _donem(db, istek.donem_id), istek.belge, istek.aciklama, kullanici)
     except IsKuraliHatasi as e:
         db.rollback()
         raise _hata(e)
     db.commit()
+    arka.add_task(bildirimler.epostalari_gonder)
     return {"gecmis_id": kayit.id, "no": int(kayit.anahtar)}
 
 
@@ -98,7 +100,7 @@ def geri_al_onizle(gecmis_id: int, _: Kullanici = Depends(KOMISYON_YETKISI), db:
 
 
 @router.post("/gecmis/{gecmis_id}/geri-al")
-def geri_al(gecmis_id: int, kullanici: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> dict:
+def geri_al(gecmis_id: int, arka: BackgroundTasks, kullanici: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> dict:
     """Eski değere döner; geri alma da yeni bir değişiklik olarak geçmişe yazılır."""
     kayit = _gecmis_kaydi(db, gecmis_id)
     try:
@@ -108,4 +110,5 @@ def geri_al(gecmis_id: int, kullanici: Kullanici = Depends(KOMISYON_YETKISI), db
         db.rollback()
         raise _hata(e)
     db.commit()
+    arka.add_task(bildirimler.epostalari_gonder)
     return {"gecmis_id": yeni.id, "etkilenen": yeni.etkilenen}

@@ -7,7 +7,7 @@ Ekranlar ve kullandıkları uçlar (docs/taslaklar):
 3. EK-1 ve EK-2 yükleme: POST /api/basvurular/{id}/belgeler/{tur}, GET /api/belgeler/{id},
    GET /api/belgeler/{id}/dosya, GET /api/basvurular/{id}, PUT /api/basvurular/{id}/duzeltme
 4. EK-3 onayı: GET /api/basvurular/{id}/ek3, PUT /api/basvurular/{id}/duzeltme,
-   POST /api/basvurular/{id}/onay, POST /api/basvurular/{id}/gonder
+   POST /api/basvurular/{id}/onay, POST /api/basvurular/{id}/gonder, POST /api/basvurular/{id}/geri-cek
 5. Okul belgeleri (dönem içi staj): POST /api/basvurular/{id}/belgeler/PROGRAM ya da TRANSKRIPT
 6. İmzalı form (tek PDF): POST /api/basvurular/{id}/imzali-form
 Başvurunun ilk dört adımı ve dolu resmî form: app.form_api
@@ -34,7 +34,10 @@ from app.kontroller import etiket
 from app.yapilandirma import yapilandirma
 from app.giris import gecerli_kullanici, rol_gerekli
 from app.kontrol_listesi import donem_maddeleri
-from app.modeller import KOMISYON, OGRENCIDE_DURUMLAR, Basvuru, BasvuruDurumu, Belge, KontrolSonucuKaydi, Kullanici, Rol
+from app.modeller import (
+    KARAR_BEKLEYEN_DURUMLAR, KOMISYON, OGRENCIDE_DURUMLAR, Basvuru, BasvuruDurumu, Belge, KontrolSonucuKaydi, Kullanici,
+    Rol,
+)
 from app.takvim import bahar_butunlemesi_son_gun, takvimi_yukle
 from app.tarih import (
     HAFTA_ICI, PAZARTESI, SAYILMAMA_NEDENLERI, TakvimEksikHatasi, bitis_hesapla, en_erken_baslangic, sayilir_mi,
@@ -48,13 +51,14 @@ router = APIRouter(prefix="/api")
 BELGE_ACABILEN = KOMISYON
 OGRENCI = rol_gerekli(Rol.ogrenci)
 
-SURE_UYARISI_DURUMLARI = {d.value for d in OGRENCIDE_DURUMLAR} | {BasvuruDurumu.komisyonda.value}
+SURE_UYARISI_DURUMLARI = {d.value for d in OGRENCIDE_DURUMLAR | KARAR_BEKLEYEN_DURUMLAR}
 
 SIRADAKI_ADIM = {
     "taslak": "İmzalı formu yükle",
     "eksik_var": "Eksikleri düzelt",
     "onay_bekliyor": "EK-3'ü kontrol edip onayla, sonra gönder",
-    "komisyonda": "Hocan inceliyor",
+    "komisyonda": "Başvurun hocanda, incelenmeyi bekliyor",
+    "incelemede": "Hocan inceliyor",
     "duzeltme_istendi": "Hocanın istediği düzeltmeyi yap",
 }
 
@@ -63,8 +67,9 @@ def _hata(e: bi.IsKuraliHatasi) -> HTTPException:
     return HTTPException(e.durum_kodu, {"mesaj": str(e), **e.ayrinti})
 
 
-def _kendi_basvurusu(db: Session, basvuru_id: int, kullanici: Kullanici) -> Basvuru:
-    basvuru = db.get(Basvuru, basvuru_id)
+def _kendi_basvurusu(db: Session, basvuru_id: int, kullanici: Kullanici, kilitle: bool = False) -> Basvuru:
+    """kilitle: değişiklik yapan istekler. Komisyon aynı anda "İncelemeye Al"a basarsa biri diğerini bekler."""
+    basvuru = db.get(Basvuru, basvuru_id, with_for_update={"of": Basvuru} if kilitle else None, populate_existing=kilitle)
     if basvuru is None or basvuru.ogrenci_id != kullanici.id:
         raise HTTPException(404, "Başvuru bulunamadı.")
     return basvuru
@@ -204,6 +209,15 @@ def _son_teslim(db: Session, basvuru: Basvuru) -> date | None:
     return son_teslim(bitis, ayarlar.deger(db, basvuru.donem_id, "teslim_suresi_ay"))
 
 
+def _geri_cekme_uyarisi(db: Session, basvuru: Basvuru) -> str | None:
+    """Geri çekmenin öğrenciye bedeli: gönderim günü silinir, bugün artık gönderilemiyorsa yeniden gönderemez."""
+    if basvuru.durum != BasvuruDurumu.komisyonda.value or basvuru.duzeltme_kisimlari is not None:
+        return None
+    if saat.bugun() >= basvuru.baslangic or bi.donem_kapandi_mi(db, basvuru.donem):
+        return "Başvuru süresi bitti. Geri çekersen başvurunu bu tarihlerle yeniden gönderemezsin."
+    return "Geri çekersen gönderim tarihin silinir; başvurun yeniden gönderdiğin gün yapılmış sayılır."
+
+
 def _ozet(db: Session, basvuru: Basvuru) -> dict:
     belgeler = bi.gecerli_belgeler(basvuru)
     sonuclar = db.scalars(select(KontrolSonucuKaydi).where(KontrolSonucuKaydi.basvuru_id == basvuru.id)).all()
@@ -221,6 +235,13 @@ def _ozet(db: Session, basvuru: Basvuru) -> dict:
         "eksik_sayisi": sum(s.sonuc in ("ogrenci_duzeltmeli", "durur") for s in sonuclar),
         "gonderim_zamani": basvuru.gonderim_zamani,
         "hoca_notu": bi.hoca_notu(db, basvuru),
+        # Öğrencinin şu an değiştirebildiği adımlar; komisyonun düzeltme isterken seçtikleri
+        "acik_kisimlar": bi.acik_kisimlar(basvuru),
+        "duzeltme_kisimlari": basvuru.duzeltme_kisimlari
+        if basvuru.durum == BasvuruDurumu.duzeltme_istendi.value else None,
+        "geri_cekilebilir": basvuru.durum == BasvuruDurumu.komisyonda.value,
+        "geri_cekme_uyarisi": _geri_cekme_uyarisi(db, basvuru),
+        "inceleme_zamani": basvuru.inceleme_zamani if basvuru.durum == BasvuruDurumu.incelemede.value else None,
         # Karar verilince kalkar
         "sure_uyarisi": bi.basvuru_sure_uyarisi(db, basvuru)
         if basvuru.durum in SURE_UYARISI_DURUMLARI else None,
@@ -250,7 +271,7 @@ def basvuru_ac(istek: BasvuruIstegi, kullanici: Kullanici = Depends(OGRENCI),
 @router.put("/basvurular/{basvuru_id}/gunler")
 def gunler(basvuru_id: int, istek: GunlerIstegi, kullanici: Kullanici = Depends(OGRENCI),
            db: Session = Depends(db_oturumu)) -> dict:
-    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici)
+    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici, kilitle=True)
     try:
         bi.gunleri_degistir(db, basvuru, kullanici, istek.kacinci_staj, istek.baslangic, istek.cumartesi,
                             istek.baslangic_gerekcesi, isaretli_gunler=istek.isaretli_gunler,
@@ -360,6 +381,14 @@ def _belge_sakla(db: Session, basvuru: Basvuru, kullanici: Kullanici, tur: str, 
         if mime == "application/pdf" and tur not in OKUL_BELGELERI else None)
 
 
+async def _dosyayi_oku(db: Session, basvuru_id: int, kullanici: Kullanici,
+                       dosya: UploadFile) -> tuple[Basvuru, bytes, float]:
+    """Dosya kilit alınmadan okunur: kilit tutulurken beklenirse aynı başvuruya gelen ikinci yükleme sunucuyu durdurur."""
+    en_cok_mb = ayarlar.deger(db, _kendi_basvurusu(db, basvuru_id, kullanici).donem_id, "en_buyuk_dosya_mb")
+    icerik = await dosya.read(int(en_cok_mb * 1024 * 1024) + 1)
+    return _kendi_basvurusu(db, basvuru_id, kullanici, kilitle=True), icerik, en_cok_mb
+
+
 @router.post("/basvurular/{basvuru_id}/imzali-form", status_code=202)
 async def imzali_form_yukle(
     basvuru_id: int, dosya: UploadFile = File(...),
@@ -367,12 +396,10 @@ async def imzali_form_yukle(
 ) -> dict:
     """İmzalı ve kaşeli formların tek PDF taraması. EK-2 de gerekiyorsa ilk sayfa kabul formu (EK-1 ya da
     EK-1A), kalan sayfalar EK-2 olarak ayrılır; her biri kendi türünde okunur ve kontrol edilir."""
-    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici)
+    basvuru, icerik, en_cok_mb = await _dosyayi_oku(db, basvuru_id, kullanici, dosya)
     kabul = bi.kabul_formu(basvuru.staj_turu)
     try:
         bi.belge_yuklenebilir_mi(db, basvuru, kabul)
-        en_cok_mb = ayarlar.deger(db, basvuru.donem_id, "en_buyuk_dosya_mb")
-        icerik = await dosya.read(int(en_cok_mb * 1024 * 1024) + 1)
         belge_dosyasi.boyutu_denetle(icerik, en_cok_mb)
         if not icerik.startswith(b"%PDF-"):
             raise bi.IsKuraliHatasi(415, "İmzalı formu tek PDF dosyası olarak tarayıp yükle.")
@@ -396,12 +423,10 @@ async def belge_yukle(
     kullanici: Kullanici = Depends(OGRENCI), db: Session = Depends(db_oturumu),
 ) -> dict:
     """Belge yüklenir, okuma arka planda yapılır. Durum GET /api/belgeler/{id} ile sorulur."""
-    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici)
+    basvuru, icerik, en_cok_mb = await _dosyayi_oku(db, basvuru_id, kullanici, dosya)
     tur = tur.upper()
     try:
         bi.belge_yuklenebilir_mi(db, basvuru, tur)
-        en_cok_mb = ayarlar.deger(db, basvuru.donem_id, "en_buyuk_dosya_mb")
-        icerik = await dosya.read(int(en_cok_mb * 1024 * 1024) + 1)
         belge_dosyasi.boyutu_denetle(icerik, en_cok_mb)
         mime, uzanti = belge_dosyasi.tur_bul(icerik)
     except bi.IsKuraliHatasi as e:
@@ -468,7 +493,7 @@ def duzeltme(basvuru_id: int, istek: DuzeltmeIstegi, kullanici: Kullanici = Depe
              db: Session = Depends(db_oturumu)) -> dict:
     """"Yanlış okunmuş" deyip doğrusunu yaz ya da imza/kaşe için "formumda var" de (deger: "var").
     deger boş gönderilirse düzeltme geri alınır."""
-    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici)
+    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici, kilitle=True)
     try:
         bi.duzelt(db, basvuru, kullanici, istek.belge.upper(), istek.alan, istek.deger)
     except bi.IsKuraliHatasi as e:
@@ -488,7 +513,7 @@ def ek3(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Session = 
 
 @router.post("/basvurular/{basvuru_id}/onay")
 def onay(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Session = Depends(db_oturumu)) -> dict:
-    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici)
+    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici, kilitle=True)
     try:
         bi.onayla(db, basvuru, kullanici)
     except bi.IsKuraliHatasi as e:
@@ -500,7 +525,7 @@ def onay(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Session =
 
 @router.post("/basvurular/{basvuru_id}/gonder")
 def gonder(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Session = Depends(db_oturumu)):
-    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici)
+    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici, kilitle=True)
     try:
         bi.gonder(db, basvuru, kullanici)
     except bi.IsKuraliHatasi as e:
@@ -508,6 +533,19 @@ def gonder(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Session
     db.commit()
     return basvuru_detay(db, basvuru)
 
+
+
+@router.post("/basvurular/{basvuru_id}/geri-cek")
+def geri_cek(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Session = Depends(db_oturumu)) -> dict:
+    """Komisyon incelemeye almadan başvuruyu geri çeker; öğrenci yeniden değiştirebilir."""
+    basvuru = _kendi_basvurusu(db, basvuru_id, kullanici, kilitle=True)
+    try:
+        bi.geri_cek(db, basvuru, kullanici)
+    except bi.IsKuraliHatasi as e:
+        db.rollback()
+        raise _hata(e)
+    db.commit()
+    return basvuru_detay(db, basvuru)
 
 
 # --- boş formlar ---------------------------------------------------------------------

@@ -40,6 +40,7 @@ function Satir({ b }: { b: HocaSatiri }) {
           <span className="soluk">Sorun bulunmadı</span>
         )}
         {b.dikkat.length === 0 && <div className="soluk kucuk-yazi">{b.durum_metni}</div>}
+        {b.inceleyen && <div className="soluk kucuk-yazi">İnceleyen: {b.inceleyen}</div>}
       </td>
       <td className="islem">
         <Bag className="ikincil kucuk" href={incelemeAdresi(b.id)} aria-label={`${ad} başvurusunu incele`}>İncele</Bag>

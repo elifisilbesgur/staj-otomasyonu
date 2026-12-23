@@ -30,7 +30,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app import ayarlar
+from app import ayarlar, bildirimler
 from app.basvuru_islemleri import (
     DURUM_METINLERI, IsKuraliHatasi, akademik_yil, bitisi_yenile, durum_degistir, durum_hesapla, islem_yaz,
     son_kabul_gunu, yeniden_kontrol,
@@ -38,7 +38,7 @@ from app.basvuru_islemleri import (
 from app.kontrol_listesi import HOCAYA, SART_MADDELERI, donem_maddeleri, sart_ile_duranlar
 from app.kontroller import ENGELLEYEN
 from app.modeller import (
-    OGRENCIDE_DURUMLAR, AkademikTakvim, Basvuru, BasvuruDurumu, Donem, KontrolMaddesi, Kullanici, PanelGecmisi,
+    KARAR_BEKLEYEN_DURUMLAR, OGRENCIDE_DURUMLAR, AkademikTakvim, Basvuru, BasvuruDurumu, Donem, KontrolMaddesi, Kullanici, PanelGecmisi,
     StajTuru, Tatil, TatilTuru,
 )
 from app.takvim import bahar_butunlemesi_son_gun, yil_tatillerini_hazirla, yilin_tatilleri
@@ -93,7 +93,9 @@ TAKVIM_OLAYLARI = {
     "guz_yariyili": "Güz yarıyılı",
 }
 FORMLAR = ("EK-1", "EK-1A", "EK-2")
-ETKILENEN_DURUMLAR = set(OGRENCIDE_DURUMLAR) | {BasvuruDurumu.komisyonda}
+ETKILENEN_DURUMLAR = OGRENCIDE_DURUMLAR | KARAR_BEKLEYEN_DURUMLAR
+# Bu durumlarda yeni bir engel çıkarsa öğrencinin her kısmı düzeltebilmesi gerekir
+ENGELI_IZLENENLER = {d.value for d in KARAR_BEKLEYEN_DURUMLAR | {BasvuruDurumu.duzeltme_istendi}}
 
 
 # --- okunur metinler -----------------------------------------------------------------------
@@ -398,7 +400,7 @@ def _uygula(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kulla
             neden: str) -> tuple[Any, dict]:
     """Değişikliği yazar, başvuruları yeniden kontrol eder. (temiz değer, etki) döndürür."""
     basvurular = _etkilenecekler(db, donem, tur)
-    onceki_engel = {b.id: _engeller(db, b) for b in basvurular if b.durum == BasvuruDurumu.komisyonda.value}
+    onceki_engel = {b.id: _engeller(db, b) for b in basvurular if b.durum in ENGELI_IZLENENLER}
     onceki_durum = {b.id: b.durum for b in basvurular}
     temiz = _yaz(db, donem, tur, anahtar, deger, kullanici_id)
     db.flush()
@@ -407,10 +409,13 @@ def _uygula(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kulla
     for b in basvurular:
         if bitis_etkilenir:
             bitisi_degisen += bitisi_yenile(db, b, kullanici_id, neden)
-        if b.durum == BasvuruDurumu.komisyonda.value:
+        if b.durum in ENGELI_IZLENENLER:
             sonuc = yeniden_kontrol(db, b, kullanici_id, neden, gonderim=True)
             yeni_engel = {s.no for s in sonuc.sonuclar if s.sonuc in ENGELLEYEN} - onceki_engel[b.id]
             if yeni_engel:
+                b.duzeltme_kisimlari = None
+            if yeni_engel and b.durum != BasvuruDurumu.duzeltme_istendi.value:
+                bildirimler.ekle(db, b, BasvuruDurumu.eksik_var)
                 durum_degistir(db, b, BasvuruDurumu.eksik_var, kullanici_id,
                                f"{neden} Yeni şart bu başvuruda tutmuyor; öğrenci tamamlamalı.")
         else:

@@ -3,7 +3,7 @@
 // düzeltme ve ret için gerekçe zorunlu. Her durum geçişi kim, ne zaman, neden bilgisiyle altta listelenir.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  basvuruIncele, belgeAdresi, donemAc, hocaGizliBilgiler, kararVer, type BelgeBilgisi, type DenetimMaddesi, type Inceleme as IncelemeVerisi, type Karar, type Kontrol,
+  basvuruIncele, belgeAdresi, donemAc, hocaGizliBilgiler, incelemeyeAl, kararVer, type Kisim, type BelgeBilgisi, type DenetimMaddesi, type Inceleme as IncelemeVerisi, type Karar, type Kontrol,
 } from "../../api";
 import { gunAy, gunSaat, okunur, tamTarih } from "../../bicim";
 import { BELGE_ADI, type BelgeTuru, type Renk } from "../../durum";
@@ -19,7 +19,7 @@ const SONUC: Record<Kontrol["sonuc"], [string, Renk]> = {
 };
 
 const DURUM_RENGI: Record<string, Renk> = {
-  komisyonda: "bilgi", onaylandi: "tamam", duzeltme_istendi: "uyari", reddedildi: "hata",
+  komisyonda: "bilgi", incelemede: "bilgi", onaylandi: "tamam", duzeltme_istendi: "uyari", reddedildi: "hata",
 };
 
 function Belge({ tur, ad, belge, veri }: {
@@ -63,13 +63,19 @@ const FORM: Record<FormIslemi, { etiket: string; bos: string; dugme: string; ipu
 function KararFormu({ veri, karar, vazgec, bitti }: {
   veri: IncelemeVerisi; karar: FormIslemi; vazgec: () => void; bitti: (v: IncelemeVerisi) => void;
 }) {
-  const [metin, setMetin] = useState("");
+  const degisen = karar === "duzeltme" && veri.duzeltme_degistirilebilir;      // öğrencideki istek değiştiriliyor
+  const [metin, setMetin] = useState(degisen ? veri.hoca_notu ?? "" : "");
+  const [kisimlar, setKisimlar] = useState<Kisim[]>(degisen ? veri.duzeltme_kisimlari ?? [] : []);
   const [hata, setHata] = useState("");
   const [bekle, setBekle] = useState(false);
   const kutu = useRef<HTMLTextAreaElement>(null);
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
+    if (karar === "duzeltme" && kisimlar.length === 0) {
+      setHata("Öğrencinin hangi kısmı düzelteceğini seç.");
+      return;
+    }
     if (!metin.trim()) {
       setHata(FORM[karar].bos);
       kutu.current?.focus();
@@ -78,7 +84,7 @@ function KararFormu({ veri, karar, vazgec, bitti }: {
     setBekle(true);
     setHata("");
     try {
-      bitti(karar === "donem_ac" ? await donemAc(veri.id, metin.trim()) : await kararVer(veri.id, karar, metin.trim()));
+      bitti(karar === "donem_ac" ? await donemAc(veri.id, metin.trim()) : await kararVer(veri.id, karar, metin.trim(), kisimlar));
     } catch (err) {
       setHata((err as Error).message);
       setBekle(false);
@@ -87,9 +93,27 @@ function KararFormu({ veri, karar, vazgec, bitti }: {
 
   return (
     <form className="dikey" onSubmit={gonder} noValidate>
+      {karar === "duzeltme" && (
+        <fieldset>
+          <legend>Hangi kısım düzeltilsin? (zorunlu)</legend>
+          <div className="evet-hayir">
+            {veri.kisimlar.map(({ kisim, ad }) => (
+              <label key={kisim}>
+                <input type="checkbox" checked={kisimlar.includes(kisim)}
+                  onChange={(e) => {
+                    setHata("");
+                    setKisimlar(e.target.checked ? [...kisimlar, kisim] : kisimlar.filter((k) => k !== kisim));
+                  }} />
+                {kisim === "bilgiler" ? "Öğrenci bilgileri" : ad}
+              </label>
+            ))}
+          </div>
+          <p className="ipucu">Öğrenci yalnızca seçtiklerini değiştirebilir. Formda yazan bir bilgiyi seçersen imzalı form da açılır.</p>
+        </fieldset>
+      )}
       <label>
         {FORM[karar].etiket}
-        <textarea ref={kutu} rows={4} maxLength={1000} value={metin} onChange={(e) => setMetin(e.target.value)} autoFocus
+        <textarea ref={kutu} rows={4} maxLength={1000} value={metin} onChange={(e) => setMetin(e.target.value)} autoFocus={karar !== "duzeltme"}
           aria-invalid={!!hata} aria-describedby={hata ? "karar-hata" : undefined} />
       </label>
       {FORM[karar].ipucu && <p className="ipucu">{FORM[karar].ipucu}</p>}
@@ -135,11 +159,39 @@ function KararBolumu({ veri, degisti }: { veri: IncelemeVerisi; degisti: (v: Inc
     }
   }
 
+  async function al() {
+    setBekle(true);
+    setHata("");
+    setSonuc("");
+    try {
+      bitti(await incelemeyeAl(veri.id), "Başvuru incelemeye alındı; öğrenciye bildirildi.");
+    } catch (err) {
+      setHata((err as Error).message);
+      // Öğrenci bu arada geri çekmiş ya da diğer üye incelemeye almış olabilir.
+      basvuruIncele(veri.id).then(degisti).catch(() => undefined);
+    } finally {
+      setBekle(false);
+    }
+  }
+
   return (
     <section className="kart" aria-labelledby="karar-baslik">
       <h2 id="karar-baslik" ref={baslik} tabIndex={-1}>Kararın</h2>
       {sonuc && <Kutu renk="tamam">{sonuc}</Kutu>}
       {hata && <Kutu renk="hata">{hata}</Kutu>}
+      {veri.incelemeye_alabilir && (
+        <>
+          <p className="soluk">
+            Karar vermek için önce incelemeye al. O ana kadar öğrenci başvurusunu geri çekip değiştirebilir, sonra kilitlenir.
+          </p>
+          <div className="dugmeler">
+            <button type="button" className="dugme" disabled={bekle} onClick={al}>İncelemeye Al</button>
+          </div>
+        </>
+      )}
+      {veri.inceleyen && veri.inceleme_zamani && (
+        <p className="soluk">{veri.inceleyen}, {gunSaat(veri.inceleme_zamani)} tarihinde incelemeye aldı.</p>
+      )}
       {veri.karar_verebilir && !form && veri.sure_uyarisi && (
         <p className="ipucu">Bu başvuru geç yapılmış. Onaylarsan süreyi esnetmiş olursun; gerekçen istenir.</p>
       )}
@@ -147,7 +199,7 @@ function KararBolumu({ veri, degisti }: { veri: IncelemeVerisi; degisti: (v: Inc
         <div className="dugmeler">
           <button type="button" className="dugme" disabled={bekle}
             onClick={veri.sure_uyarisi ? () => setForm("onayla") : onayla}>Onayla</button>
-          <button type="button" className="ikincil" onClick={() => setForm("duzeltme")}>Düzeltme iste</button>
+          <button type="button" className="ikincil" onClick={() => setForm("duzeltme")}>Düzeltme İste</button>
           <button type="button" className="ikincil" onClick={() => setForm("reddet")}>Reddet</button>
         </div>
       )}
@@ -159,14 +211,24 @@ function KararBolumu({ veri, degisti }: { veri: IncelemeVerisi; degisti: (v: Inc
           </div>
         </>
       )}
-      {(veri.karar_verebilir || veri.donem_acilabilir) && form && (
+      {veri.duzeltme_degistirilebilir && !form && (
+        <>
+          <p className="soluk">
+            Öğrenciden istenen: {veri.kisimlar.filter((k) => !veri.duzeltme_kisimlari || veri.duzeltme_kisimlari.includes(k.kisim)).map((k) => k.ad).join(", ")}.
+          </p>
+          <div className="dugmeler">
+            <button type="button" className="ikincil" onClick={() => setForm("duzeltme")}>Düzeltme isteğini değiştir</button>
+          </div>
+        </>
+      )}
+      {(veri.karar_verebilir || veri.duzeltme_degistirilebilir || veri.donem_acilabilir) && form && (
         <KararFormu veri={veri} karar={form} vazgec={() => setForm(null)}
           bitti={(v) => bitti(v, SONUC_MESAJI[form])} />
       )}
-      {!veri.karar_verebilir && !veri.donem_acilabilir && !sonuc && (
+      {!veri.karar_verebilir && !veri.incelemeye_alabilir && !veri.duzeltme_degistirilebilir && !veri.donem_acilabilir && !sonuc && (
         <p className="soluk">
           {veri.belge_acabilir
-            ? `Bu başvuru "${veri.durum_metni}" durumunda; yalnızca komisyondaki başvuruya karar verilir.`
+            ? `Bu başvuru "${veri.durum_metni}" durumunda; yalnızca incelemeye alınmış başvuruya karar verilir.`
             : "Kararı komisyon üyeleri verir."}
         </p>
       )}

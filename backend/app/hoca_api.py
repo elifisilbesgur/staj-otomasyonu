@@ -6,6 +6,7 @@ Kim ne yapar (18 Aralık 2026 kararı):
 - Komisyon başkanı ve üyesi: her şeyi görür, belgeyi açar, onaylar, düzeltme ister, reddeder.
   Burada yetkileri aynıdır; birinin kararı yeter, ilk verilen karar geçerlidir. Hesapları yalnızca başkan yönetir
   (app.hesap_api).
+- Karardan önce başvuru "İncelemeye Al" ile kilitlenir; o ana kadar öğrenci geri çekip değiştirebilir.
 - Süreyi esnetme yetkisi yalnızca komisyon ekranındadır: geç başvuruyu gerekçeyle onaylar, dönem
   kapandıktan sonra bir öğrencinin başvurusunu açar. Öğrenci bunu görmez.
 - Danışman ve staj bürosu: listeyi ve okunan bilgileri salt okunur görür; belge açamaz, karar veremez,
@@ -15,13 +16,13 @@ Kim ne yapar (18 Aralık 2026 kararı):
 Her karar işlem kaydına kim, ne zaman, neden bilgisiyle yazılır.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app import basvuru_islemleri as bi, denetim_raporu, kisisel
-from app.basvuru_api import basvuru_detay, gizli_ek3, tam_degerler
+from app import basvuru_islemleri as bi, bildirimler, denetim_raporu, kisisel
+from app.basvuru_api import _hata, basvuru_detay, gizli_ek3, tam_degerler
 from app.basvuru_formu import okunur_bilgiler
 from app.giris import rol_gerekli
 from app.kontroller import etiket
@@ -52,19 +53,19 @@ ROL_METINLERI = {
 # Listedeki sekmeler: hangi durumlar hangi sekmede görünür
 SEKMELER = {
     "bekleyen": {BasvuruDurumu.komisyonda},
+    "incelenen": {BasvuruDurumu.incelemede},
     "ogrencide": set(OGRENCIDE_DURUMLAR),
     "onaylanan": {BasvuruDurumu.onaylandi, BasvuruDurumu.buroda, BasvuruDurumu.stajda,
                   BasvuruDurumu.belgeler_bekleniyor, BasvuruDurumu.degerlendirmede, BasvuruDurumu.tamamlandi},
     "reddedilen": {BasvuruDurumu.reddedildi, BasvuruDurumu.iptal},
 }
-SEKME_ADLARI = {"bekleyen": "Bekleyen", "ogrencide": "Öğrencide", "onaylanan": "Onaylanan",
+SEKME_ADLARI = {"bekleyen": "Bekleyen", "incelenen": "İncelenen", "ogrencide": "Öğrencide", "onaylanan": "Onaylanan",
                 "reddedilen": "Reddedilen"}
 
 IZIN_TURLERI = {"gec_basvuru": "Dönem kapandıktan sonra başvuru", "sure_esnetme": "Süre esnetildi"}
 
 KARARLAR = {
     "onayla": (BasvuruDurumu.onaylandi, "Başvuru onaylandı."),
-    "duzeltme": (BasvuruDurumu.duzeltme_istendi, "Düzeltme istendi."),
     "reddet": (BasvuruDurumu.reddedildi, "Başvuru reddedildi."),
 }
 
@@ -97,6 +98,13 @@ def _duzeltilen_alanlar(basvuru: Basvuru) -> list[str]:
     return cikti
 
 
+def _inceleyen(basvuru: Basvuru) -> str | None:
+    """Başvuruyu incelemeye alan komisyon üyesi; yalnızca görevlilere gösterilir."""
+    if basvuru.durum != BasvuruDurumu.incelemede.value or basvuru.inceleyen is None:
+        return None
+    return basvuru.inceleyen.ad_soyad or basvuru.inceleyen.eposta
+
+
 def _liste_satiri(db: Session, basvuru: Basvuru, kisisel_gorur: bool) -> dict:
     sonuclar = db.scalars(select(KontrolSonucuKaydi).where(
         KontrolSonucuKaydi.basvuru_id == basvuru.id, KontrolSonucuKaydi.sonuc == "hocaya_duser",
@@ -120,6 +128,7 @@ def _liste_satiri(db: Session, basvuru: Basvuru, kisisel_gorur: bool) -> dict:
         "isyeri": _okunan(basvuru, bi.kabul_formu(basvuru.staj_turu), "isyeri_adi"),
         "durum": basvuru.durum, "durum_metni": bi.DURUM_METINLERI[basvuru.durum],
         "gonderim_zamani": basvuru.gonderim_zamani,
+        "inceleyen": _inceleyen(basvuru),
         "isaretli": bool(dikkat),
         "dikkat": dikkat,
         "rutin": rutin,
@@ -207,7 +216,12 @@ def basvuru_incele(basvuru_id: int, kullanici: Kullanici = Depends(HOCA),
         "gecmis": _gecmis(db, basvuru),
         "denetim_raporu": denetim_raporu.basvuru_raporu(db, basvuru),
         "belge_acabilir": komisyon,
-        "karar_verebilir": komisyon and basvuru.durum == BasvuruDurumu.komisyonda.value,
+        "inceleyen": _inceleyen(basvuru),
+        "incelemeye_alabilir": komisyon and basvuru.durum == BasvuruDurumu.komisyonda.value,
+        "karar_verebilir": komisyon and basvuru.durum == BasvuruDurumu.incelemede.value,
+        # Düzeltme isterken seçilebilecek kısımlar; öğrencideki istek de değiştirilebilir
+        "duzeltme_degistirilebilir": komisyon and basvuru.durum == BasvuruDurumu.duzeltme_istendi.value,
+        "kisimlar": [{"kisim": k, "ad": bi.KISIMLAR[k]} for k in bi.basvurunun_kisimlari(basvuru)],
         "donem_acilabilir": komisyon and bi.donem_acilabilir_mi(db, basvuru),
     }
     return veri if kisisel.gorebilir(kullanici) else kisisel.inceleme_gizle(veri)
@@ -238,24 +252,52 @@ def denetim_raporu_indir(donem_id: int | None = None, _: Kullanici = Depends(KOM
                     headers={"Content-Disposition": f'attachment; filename="{ad}"'})
 
 
+@router.post("/basvurular/{basvuru_id}/incelemeye-al")
+def incelemeye_al(basvuru_id: int, arka: BackgroundTasks, kullanici: Kullanici = Depends(KOMISYON_YETKISI),
+                  db: Session = Depends(db_oturumu)) -> dict:
+    """Başvuruyu öğrenciye kilitler. Kim, ne zaman bastı kaydedilir; öğrenciye bildirim gider."""
+    basvuru = _hoca_basvurusu(db, basvuru_id, kilitle=True)
+    try:
+        bi.incelemeye_al(db, basvuru, kullanici)
+    except bi.IsKuraliHatasi as e:
+        db.rollback()
+        raise _hata(e)
+    db.commit()
+    arka.add_task(bildirimler.epostalari_gonder)
+    return basvuru_incele(basvuru_id, kullanici, db)
+
+
 class KararIstegi(BaseModel):
     karar: str
+    # Düzeltmede zorunlu: öğrencinin değiştirebileceği kısımlar (basvuru_islemleri.KISIMLAR)
+    kisimlar: list[str] = Field(default_factory=list, max_length=10)
     gerekce: str | None = Field(default=None, max_length=2000)
 
 
 @router.post("/basvurular/{basvuru_id}/karar")
-def karar_ver(basvuru_id: int, istek: KararIstegi, kullanici: Kullanici = Depends(KOMISYON_YETKISI),
-              db: Session = Depends(db_oturumu)) -> dict:
-    """Onayla, düzeltme iste ya da reddet. Düzeltme, ret ve geç başvurunun onayı için gerekçe zorunludur."""
-    if istek.karar not in KARARLAR:
+def karar_ver(basvuru_id: int, istek: KararIstegi, arka: BackgroundTasks,
+              kullanici: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> dict:
+    """Onayla, düzeltme iste ya da reddet. Yalnızca incelemeye alınmış başvuruya karar verilir.
+    Düzeltme, ret ve geç başvurunun onayı için gerekçe zorunludur."""
+    if istek.karar not in (*KARARLAR, "duzeltme"):
         raise HTTPException(422, "Karar onayla, duzeltme ya da reddet olmalı.")
     basvuru = _hoca_basvurusu(db, basvuru_id, kilitle=True)
-    if basvuru.durum != BasvuruDurumu.komisyonda.value:
+    istek_degisir = istek.karar == "duzeltme" and basvuru.durum == BasvuruDurumu.duzeltme_istendi.value
+    if basvuru.durum != BasvuruDurumu.incelemede.value and not istek_degisir:
         raise HTTPException(409, f"Bu başvuru şu an \"{bi.DURUM_METINLERI[basvuru.durum]}\" durumunda; "
-                                 "yalnızca komisyondaki başvuruya karar verilir.")
+                                 "yalnızca incelemeye alınmış başvuruya karar verilir.")
     gerekce = (istek.gerekce or "").strip()
     if istek.karar != "onayla" and not gerekce:
         raise HTTPException(422, "Düzeltme isterken ve reddederken gerekçe yazmalısın; öğrenci bunu görecek.")
+    if istek.karar == "duzeltme":
+        try:
+            bi.duzeltme_iste(db, basvuru, kullanici, istek.kisimlar, gerekce)
+        except bi.IsKuraliHatasi as e:
+            db.rollback()
+            raise HTTPException(e.durum_kodu, str(e))
+        db.commit()
+        arka.add_task(bildirimler.epostalari_gonder)
+        return basvuru_incele(basvuru_id, kullanici, db)
     yeni, metin = KARARLAR[istek.karar]
     if istek.karar == "onayla" and bi.basvuru_sure_uyarisi(db, basvuru) and not bi.sure_esnetildi_mi(db, basvuru):
         if not gerekce:
@@ -264,7 +306,9 @@ def karar_ver(basvuru_id: int, istek: KararIstegi, kullanici: Kullanici = Depend
         bi.komisyon_izni_ver(db, basvuru, kullanici, "sure_esnetme", gerekce)
         gerekce = ""            # gerekçe esnetme kaydındadır
     bi.durum_degistir(db, basvuru, yeni, kullanici.id, gerekce or metin)
+    bildirimler.ekle(db, basvuru, yeni)
     db.commit()
+    arka.add_task(bildirimler.epostalari_gonder)
     return basvuru_incele(basvuru_id, kullanici, db)
 
 

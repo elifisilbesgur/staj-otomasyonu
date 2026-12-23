@@ -1,6 +1,6 @@
 // Başvurunun ekranda nasıl görüneceğini sunucunun verisinden çıkarır. Karar burada verilmez:
 // gönderilebilirlik, engeller ve kontrol sonuçları sunucudan gelir; burada yalnızca adlandırılır.
-import type { Basvuru, BasvuruFormu, BelgeTuru, Kontrol, StajTuru } from "./api";
+import type { Basvuru, BasvuruFormu, BelgeTuru, Kisim, Kontrol, StajTuru } from "./api";
 import { gunAy } from "./bicim";
 import { ADRESLER } from "./yonlendirme";
 
@@ -33,6 +33,27 @@ export const STAJ_GUNLERI = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "C
 export const ENGELLEYEN = new Set(["ogrenci_duzeltmeli", "durur"]);
 
 export const OGRENCIDE = new Set(["taslak", "eksik_var", "onay_bekliyor", "duzeltme_istendi"]);
+
+/** Düzeltmeye ayrı ayrı açılan kısımlar, adımların sırasıyla */
+export const KISIMLAR: { kisim: Kisim; ad: string; adres: string }[] = [
+  { kisim: "bilgiler", ad: "Bilgilerin", adres: ADRESLER.bilgiler },
+  { kisim: "isyeri", ad: "İşyeri", adres: ADRESLER.isyeri },
+  { kisim: "yetkili", ad: "Yetkili", adres: ADRESLER.yetkili },
+  { kisim: "tarihler", ad: "Staj tarihleri", adres: ADRESLER.gunler },
+  { kisim: "okul", ad: "Okul belgeleri", adres: ADRESLER.okulBelgeleri },
+  { kisim: "form", ad: "İmzalı form", adres: ADRESLER.belgeler },
+];
+
+/** Bu adım şu an değiştirilemez: başvuru gönderildi ya da hoca bu kısmın düzeltilmesini istemedi. */
+export function adimKilitli(b: Basvuru | null, adres: string): boolean {
+  if (!b) return false;
+  const k = KISIMLAR.find((x) => x.adres === adres);
+  return k && OGRENCIDE.has(b.durum) ? !b.acik_kisimlar.includes(k.kisim) : !OGRENCIDE.has(b.durum);
+}
+
+/** Hocanın düzeltilmesini istediği kısımlar; düzeltme istenmediyse boş. */
+export const istenenKisimlar = (b: Basvuru | null) =>
+  KISIMLAR.filter((k) => b?.duzeltme_kisimlari?.includes(k.kisim));
 
 /** Bu belgeye ait kontrol: alanlarından biri bu belgede ya da yalnızca bu belge için yazılmış. */
 export function belgeninMi(k: Kontrol, tur: BelgeTuru): boolean {
@@ -184,8 +205,10 @@ export function basvuruAdimlari(form: BasvuruFormu | null, b: Basvuru | null): B
   ];
 }
 
-/** Öğrencinin kaldığı adım: bitmemiş ilk adım. */
+/** Öğrencinin kaldığı adım: hocanın düzeltilmesini istediği ya da bitmemiş ilk adım. */
 export const kalinanAdim = (form: BasvuruFormu | null, b: Basvuru | null): BasvuruAdimi => {
   const adimlar = basvuruAdimlari(form, b);
+  const istenen = adimlar.find((a) => a.adres === istenenKisimlar(b)[0]?.adres);
+  if (istenen) return istenen;
   return adimlar.find((a) => a.hal !== "bitti") ?? adimlar[adimlar.length - 1];
 };

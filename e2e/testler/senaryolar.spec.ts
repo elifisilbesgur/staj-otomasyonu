@@ -1,11 +1,14 @@
 // Öğrencinin adım adım başvurusu baştan sona, örnek formlarla (ornek_formlar/beklenen.json).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
-  doluFormIndir, girisYap, gunleriKaydet, gunleriSec, hocaGirisi, ilkUcAdim, imzaliFormYukle, kart, onaylaVeGonder, ornek,
+  doluFormIndir, girisYap, gunleriKaydet, gunleriSec, hocaGirisi, ilkUcAdim, incelemeyeAl, imzaliFormYukle, kart, onaylaVeGonder, ornek,
   ucAdimiYaz, yatayKaydirmaYok,
 } from "./yardimci";
 
 test.describe.configure({ mode: "serial" });
+
+// 10. senaryonun oturumu; aynı öğrenci bir dakika içinde yeni giriş kodu isteyemez.
+let oturum10: Awaited<ReturnType<BrowserContext["storageState"]>>;
 
 test.describe("01: hatasız, ücretsiz staj (telefon genişliğinde)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -191,6 +194,7 @@ test("10: dönem içi staj; taslak yarıda bırakılıyor, kaldığı yerden dev
   await page.getByRole("link", { name: "Gözden geçirmeye geç" }).click();
   await expect(page.getByText("Dönem içi staj, 14 Haziran 2027 – 27 Temmuz 2027")).toBeVisible();
   await onaylaVeGonder(page);
+  oturum10 = await page.context().storageState();
 });
 
 test("11: pazartesi dışında başlıyor; gerekçe istenir, sayılmayan günler ve nedenleri yazar", async ({ page }) => {
@@ -337,6 +341,9 @@ test.describe("komisyon üyesi", () => {
     await page.goto("/hoca/basvurular");
     await page.getByRole("link", { name: "Deniz Uydurma başvurusunu incele" }).first().click();
     await expect(page).toHaveURL(/\/hoca\/basvurular\/\d+$/);
+    // Karar düğmeleri incelemeye alınca açılır.
+    await expect(page.getByRole("button", { name: "Onayla" })).toHaveCount(0);
+    await incelemeyeAl(page);
     await page.getByRole("button", { name: "Onayla" }).click();
     await expect(page.getByRole("status").getByText("Başvuru onaylandı.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Onayla" })).toHaveCount(0);
@@ -361,6 +368,58 @@ test.describe("komisyon üyesi", () => {
     await expect(page.getByRole("region", { name: "Transkript" }).getByRole("link", { name: "Yeni sekmede aç" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Dikkat isteyenler" }).getByText(/ders günleriyle çakışıyor: salı/)).toBeVisible();
     await page.goto("/hoca/yonetim");
+  });
+
+  test("öğrenci geri çekebiliyor; incelemeye alınınca kilitleniyor, düzeltmede yalnızca istenen kısım açılıyor", async ({ browser }) => {
+    const ogrenci = await browser.newPage({ viewport: { width: 390, height: 844 }, storageState: oturum10 });
+    try {
+      await ogrenci.goto("/basvurum/sonuc");
+      await ogrenci.getByRole("button", { name: "Başvurumu geri çek" }).click();
+      await expect(ogrenci.getByText("gönderim tarihin silinir")).toBeVisible();
+      await yatayKaydirmaYok(ogrenci);
+      await ogrenci.getByRole("button", { name: "Evet, geri çek" }).click();
+      await expect(ogrenci).toHaveURL(/\/basvurum\/ek3$/);
+      await ogrenci.getByRole("button", { name: "Başvuruyu gönder" }).click();
+      await expect(ogrenci.getByRole("heading", { name: "Başvurun gönderildi" })).toBeVisible();
+
+      // Öğrencinin ekranı açıkken komisyon incelemeye alır: geri çekme artık reddedilir.
+      await page.goto("/hoca/basvurular");
+      await page.getByRole("searchbox", { name: "Öğrenci ara" }).fill("Barış");
+      await page.getByRole("link", { name: "Barış Hayalioğlu başvurusunu incele" }).first().click();
+      await incelemeyeAl(page);
+      await expect(page.getByText(/^Komisyon Üyesi \(deneme\), .* tarihinde incelemeye aldı\.$/)).toBeVisible();
+      await ogrenci.getByRole("button", { name: "Başvurumu geri çek" }).click();
+      await ogrenci.getByRole("button", { name: "Evet, geri çek" }).click();
+      await expect(ogrenci.getByText("Karar verilene kadar geri çekemez")).toBeVisible();
+      await expect(ogrenci.getByRole("button", { name: /geri çek/i })).toHaveCount(0);
+      await ogrenci.goto("/basvurum");
+      await expect(kart(ogrenci, "Bildirimler").getByText("Başvurun incelemeye alındı")).toBeVisible();
+      await expect(kart(ogrenci, "Bildirimler").getByText("Yeni", { exact: true })).toBeVisible();
+
+      await page.getByRole("button", { name: "Düzeltme İste" }).click();
+      await page.getByRole("textbox", { name: /Öğrenci neyi düzeltsin/ }).fill("Transkriptin eksik sayfası var.");
+      await page.getByRole("button", { name: "Öğrenciye gönder" }).click();
+      await expect(page.getByText("Öğrencinin hangi kısmı düzelteceğini seç.")).toBeVisible();
+      await page.getByRole("checkbox", { name: "Okul belgeleri" }).check();
+      await page.getByRole("button", { name: "Öğrenciye gönder" }).click();
+      await expect(page.getByText("Öğrenciden istenen: Okul belgeleri.")).toBeVisible();
+      await yatayKaydirmaYok(page);
+
+      await ogrenci.reload();
+      await expect(ogrenci.getByText(/Transkriptin eksik sayfası var\. Düzeltilecek: Okul belgeleri\./)).toBeVisible();
+      await yatayKaydirmaYok(ogrenci);
+      await ogrenci.goto("/basvurum/isyeri");
+      await expect(ogrenci.getByText("Bu adım düzeltmeye kapalı")).toBeVisible();
+      await expect(ogrenci.getByLabel("Firma adı")).toBeDisabled();
+      await ogrenci.getByRole("link", { name: "Okul belgeleri adımına git" }).click();
+      await expect(ogrenci.getByText("Hocan burada düzeltme istedi")).toBeVisible();
+      await kart(ogrenci, "Transkript").getByLabel("Başka dosya yükle").setInputFiles(ornek("EK-1A_10_donem_ici.pdf"));
+      await ogrenci.goto("/basvurum/ek3");
+      await expect(ogrenci.getByRole("button", { name: /bilgisini düzelt/ })).toHaveCount(0);
+      await onaylaVeGonder(ogrenci);
+    } finally {
+      await ogrenci.close();
+    }
   });
 
   test("panelden teslim süresini değiştiriyor, değişiklik geçmişte görünüyor", async () => {
@@ -441,6 +500,7 @@ test.describe("komisyon üyesi", () => {
 
       // Geç başvuruyu onaylamak gerekçe ister
       await page.reload();
+      await incelemeyeAl(page);
       await page.getByRole("button", { name: "Onayla", exact: true }).click();
       await page.getByRole("textbox", { name: /Süreyi neden esnetiyorsun/ }).fill("İşyeri geç imzaladı.");
       await page.getByRole("button", { name: "Süreyi esnet ve onayla" }).click();

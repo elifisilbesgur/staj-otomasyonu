@@ -15,7 +15,7 @@ from app.kontrol_listesi import maddeleri_yaz, sart_ile_duranlar
 from app.modeller import Basvuru, Donem, IslemKaydi, KontrolMaddesi, StajTuru
 from app.okuma.alanlar import EK1, belge_tanimi
 from tests.test_basvuru import _hazirlik, istemci_ac, okuyucu, onayla_gonder, ornek_basvuru  # noqa: F401
-from tests.test_hoca import baskan, buro, danisman
+from tests.test_hoca import baskan, buro, danisman, karar_ver
 
 PANEL = "/api/yonetim"
 
@@ -129,7 +129,7 @@ def test_onaylanan_basvuru_degismez(h, donem_id, okuyucu, db):
     kaydet(h, donem_id, "ayar", "ek2", {"acik": False})
     c, bid = ornek_basvuru("02", okuyucu)
     onayla_gonder(c, bid)
-    assert h.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"}).status_code == 200
+    assert karar_ver(h, bid, {"karar": "onayla"}).status_code == 200
     assert kaydet(h, donem_id, "ayar", "ek2", {"acik": True}).json()["etkilenen"] == 0
     assert durum(db, bid) == "onaylandi"
 

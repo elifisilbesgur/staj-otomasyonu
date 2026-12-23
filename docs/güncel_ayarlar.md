@@ -1,6 +1,6 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 9. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 10. sürüm.
 
 **23 Aralık 2026 kararı:** Hocanın başvuru süresi kuralları geldi (3. bölüm): en az 10 gün önce başvuru, geç başvuruda uyarı, son gün 15 Temmuz, iki kişilik komisyon. Formlarda ve EK-1 denetim kurallarının 21. maddesinde yazan 20 gün yerine **10 gün** esas alınır.
 
@@ -116,6 +116,15 @@ Eski form kontrolü, formun sağ üstündeki doküman no ve revizyon bilgisinden
 
 **Komisyon:** İki kişidir: komisyon başkanı ve komisyon üyesi. Karar yetkileri aynıdır, birinin kararı yeterlidir; ilk karar geçerli olur ve kimin verdiği kaydedilir. Hesapları (görevli hesabı açma, hesap kapatma, öğrencinin adını ve numarasını düzeltme) yalnızca başkan yönetir. **Karar** (23 Aralık 2026)
 
+**Komisyonun incelemesi (hocanın isteği):** **Karar** (23 Aralık 2026)
+
+- Öğrenci, komisyon "İncelemeye Al"a basana kadar gönderdiği başvuruyu geri çekip değiştirebilir. Geri çekince gönderim tarihi silinir, süre kuralı yeniden gönderdiği güne bakar.
+- "İncelemeye Al"dan sonra öğrenci geri çekemez, belge silemez, değiştiremez. Kilidi sunucu uygular. Kimin ne zaman bastığı kaydedilir, öğrenciye bildirim gider.
+- Onay, düzeltme ve ret yalnızca incelemeye alınmış başvuruda verilir. İncelemeye bir üye alsa da kararı diğeri verebilir.
+- Düzeltme isterken komisyon kısım seçer: öğrenci bilgileri, işyeri, yetkili, staj tarihleri, okul belgeleri, imzalı form. Öğrenci yalnızca seçilenleri değiştirir. Formda yazan bir bilgi seçilirse imzalı form, staj tarihleri seçilirse okul belgeleri de açılır.
+- Öğrenci düzeltip gönderdiğini geri çekerse yine yalnızca istenen kısımlar açık olur, ilk gönderim günü korunur.
+- Kural ya da tatil değişikliği başvuruda yeni bir eksik çıkarırsa başvuru, incelemede olsa da öğrenciye döner ve bütün kısımlar açılır.
+
 **Üyelik ve giriş:** Öğrencinin kullanıcı adı öğrenci numarasıdır. Üye olurken okul e-postasına gelen kodla adresini doğrular; sonraki girişlerde numarasını yazar, kod aynı adrese gelir. Şifre yoktur. `ogr.balikesir.edu.tr` adresinin başındaki numara, yazılan numarayla aynı olmalıdır. Bir numarayla tek hesap açılır. **Karar** (23 Aralık 2026)
 
 **Microsoft (Teams) ile giriş:** Hazır, kapalı. Okulun Bilgi İşlem birimi uygulama kaydını yapıp üç değeri verince açılır; normal girişi etkilemez. **Geçici**
@@ -213,6 +222,7 @@ Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor
 | Ne zaman gider | Öğrenci eksikle çıkarsa; ekrandayken eksik ekranda gösterilir | Karar |
 | Hatırlatma aralığı | 2 gün | Karar |
 | En çok hatırlatma | 3, sonra hocaya düşer | Karar |
+| Karar bildirimi | İncelemeye alma, düzeltme, onay ve ret: öğrencinin ana sayfasında, e-posta sunucusu ayarlıysa e-postayla da. Telegram sonra eklenecek | Karar |
 
 Öğrenciye yapılacak hatırlatmalar (hepsi **Karar**):
 
@@ -372,6 +382,7 @@ Kuralların hepsi karara bağlandı. Yalnızca şunlar ileride değişebilir:
 - Hocanın adım adım başvuru isteği (23 Aralık 2026)
 - Hocanın staj tarihleri ve tatil isteği (23 Aralık 2026)
 - Hocanın dönem içi staj belgeleri isteği (23 Aralık 2026)
+- Hocanın komisyon incelemesi isteği (23 Aralık 2026)
 - [Öğrenci e-posta adresinin biçimi](https://uzem.balikesir.edu.tr/en/information-for-newly-enrolled-students)
 - [Bölüm staj sayfası](https://ceng.balikesir.edu.tr/staj)
 - Formlar: KDYS.FR.0296, 0297, 0298, EK-3 Excel listesi ve sicil fişi

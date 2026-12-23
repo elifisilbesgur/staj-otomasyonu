@@ -1,13 +1,15 @@
 // Gönderimden sonraki sonuç ekranı: başvurunun durumu, hocaya işaretli giden bilgiler, sonraki adımlar.
+import { useState } from "react";
 import { gunSaat, okunur, tamTarih, tamTarihGun } from "../bicim";
 import { OGRENCIDE, STAJ_ADI } from "../durum";
 import { useBasvuru } from "../kancalar";
-import { belgeAdresi, type BelgeTuru } from "../api";
+import { belgeAdresi, geriCek, type Basvuru, type BelgeTuru } from "../api";
 import { Kutu, SayfaBasi, SureUyarisi, Yukleniyor } from "../ortak";
-import { ADRESLER, Bag } from "../yonlendirme";
+import { ADRESLER, Bag, git } from "../yonlendirme";
 
 const DURUM_ACIKLAMASI: Record<string, string> = {
-  komisyonda: "Başvurun hocanda. İnceleyip onaylayınca ya da düzeltme isteyince ana sayfanda görürsün.",
+  komisyonda: "Hocan henüz incelemeye almadı.",
+  incelemede: "Hocan başvurunu inceliyor. Karar verilene kadar geri çekemez ve değiştiremezsin.",
   duzeltme_istendi: "Hocan bir düzeltme istedi. Ana sayfadan neyin düzeltileceğine bakabilirsin.",
   onaylandi: "Başvurun onaylandı. Listen staj bürosuna gönderilecek.",
   buroda: "Başvurun onaylandı ve staj bürosuna iletildi. Büro SGK girişini yapınca durumun \"Stajda\" olur.",
@@ -15,8 +17,49 @@ const DURUM_ACIKLAMASI: Record<string, string> = {
   reddedildi: "Başvurun reddedildi.",
 };
 
+/** Hoca incelemeye almadan başvuru geri çekilir. Bu arada incelemeye alındıysa sunucu reddeder, ekran yenilenir. */
+function GeriCek({ basvuru, yenile }: { basvuru: Basvuru; yenile: () => Promise<void> }) {
+  const [soruluyor, setSoruluyor] = useState(false);
+  const [bekle, setBekle] = useState(false);
+  const [hata, setHata] = useState("");
+
+  async function cek() {
+    setBekle(true);
+    setHata("");
+    try {
+      const b = await geriCek(basvuru.id);
+      git(b.durum === "duzeltme_istendi" ? ADRESLER.form : ADRESLER.ek3);
+    } catch (e) {
+      setHata((e as Error).message);
+      setBekle(false);
+      await yenile();
+    }
+  }
+
+  return (
+    <section className="kart" aria-labelledby="geri-cek-baslik">
+      <h2 id="geri-cek-baslik">Bir şeyi değiştirmek mi istiyorsun?</h2>
+      <p className="soluk">Hocan incelemeye alana kadar başvurunu geri çekip değiştirebilirsin.</p>
+      {soruluyor && (
+        <Kutu renk="uyari" baslik="Başvurun geri çekilsin mi?">
+          <p>{basvuru.geri_cekme_uyarisi ?? "Düzeltip yeniden göndermen gerekir."}</p>
+        </Kutu>
+      )}
+      {hata && <Kutu renk="hata">{hata}</Kutu>}
+      <div className="dugmeler">
+        {soruluyor ? (
+          <>
+            <button type="button" className="dugme" disabled={bekle} onClick={cek}>Evet, geri çek</button>
+            <button type="button" className="ikincil" disabled={bekle} onClick={() => setSoruluyor(false)}>Vazgeç</button>
+          </>
+        ) : <button type="button" className="ikincil" onClick={() => setSoruluyor(true)}>Başvurumu geri çek</button>}
+      </div>
+    </section>
+  );
+}
+
 export function Sonuc() {
-  const { basvuru, yukleniyor, hata } = useBasvuru();
+  const { basvuru, yukleniyor, hata, yenile } = useBasvuru();
   if (yukleniyor) return <Yukleniyor />;
   if (hata) return <Kutu renk="hata" baslik="Başvurun yüklenemedi">{hata}</Kutu>;
   if (!basvuru || OGRENCIDE.has(basvuru.durum) && basvuru.durum !== "duzeltme_istendi") {
@@ -62,7 +105,7 @@ export function Sonuc() {
         </Kutu>
       )}
 
-      {b.sure_uyarisi && b.durum === "komisyonda" && <SureUyarisi metin={b.sure_uyarisi} gonderildi />}
+      {b.sure_uyarisi && (b.durum === "komisyonda" || b.durum === "incelemede") && <SureUyarisi metin={b.sure_uyarisi} gonderildi />}
 
       {b.hocaya_isaretli && (b.duzeltilen_bilgiler.length > 0 || !b.sure_uyarisi) && (
         <Kutu renk="uyari" baslik="Başvurun hocana işaretli gitti">
@@ -82,6 +125,8 @@ export function Sonuc() {
           )}
         </Kutu>
       )}
+
+      {b.geri_cekilebilir && <GeriCek basvuru={b} yenile={yenile} />}
 
       <section className="kart" aria-labelledby="ozet-baslik">
         <h2 id="ozet-baslik">Stajın</h2>

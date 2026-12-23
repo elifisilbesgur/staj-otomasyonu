@@ -8,7 +8,7 @@ import {
 } from "../api";
 import { AdimBasi } from "../adimlar";
 import { gunSaat, okunur } from "../bicim";
-import { basvuruAdimlari, BELGE_ADI, belgeHali, belgeSorunlari, genelSorunlar, gerekliBelgeler, OGRENCIDE, type BelgeTuru } from "../durum";
+import { adimKilitli, basvuruAdimlari, BELGE_ADI, belgeHali, belgeSorunlari, genelSorunlar, gerekliBelgeler, type BelgeTuru } from "../durum";
 import { useBasvuru } from "../kancalar";
 import { Kutu, Rozet, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag } from "../yonlendirme";
@@ -428,7 +428,7 @@ export function Belgeler() {
       </>
     );
   }
-  const kilitli = !OGRENCIDE.has(basvuru.durum);
+  const kilitli = adimKilitli(basvuru, ADRESLER.belgeler);
   const genel = genelSorunlar(basvuru);
   const yuklendi = Object.values(basvuru.belgeler).some(Boolean);
 

@@ -20,6 +20,7 @@ Başvuru tabloları (3. aşama):
 - izinler: farklı başlangıç günü ve geç başvuru istekleri; hocanın cevabı.
 - kontrol_maddeleri: her dönemin kontrol listesi, madde açık mı, sorun olunca ne olur.
 - kontrol_sonuclari: her başvuruda her maddenin son sonucu.
+- bildirimler: öğrenciye giden bildirimler; okundu mu, e-postası gitti mi.
 - islem_kaydi: durum geçişleri, yüklemeler, belge açmalar, düzeltmeler: kim, ne, ne zaman, neden.
 """
 
@@ -199,7 +200,8 @@ class BasvuruDurumu(str, enum.Enum):
     taslak = "taslak"                          # belgeler yükleniyor
     eksik_var = "eksik_var"                    # alan, belge ya da tarih hatalı
     onay_bekliyor = "onay_bekliyor"            # EK-3 ekranında, kutu işaretlenmedi
-    komisyonda = "komisyonda"                  # gönderildi
+    komisyonda = "komisyonda"                  # gönderildi; öğrenci geri çekebilir
+    incelemede = "incelemede"                  # komisyon incelemeye aldı; öğrenciye kilitli
     duzeltme_istendi = "duzeltme_istendi"
     onaylandi = "onaylandi"
     buroda = "buroda"
@@ -216,6 +218,10 @@ OGRENCIDE_DURUMLAR = {
     BasvuruDurumu.taslak, BasvuruDurumu.eksik_var, BasvuruDurumu.onay_bekliyor,
     BasvuruDurumu.duzeltme_istendi,
 }
+
+
+# Gönderilmiş, kararı verilmemiş başvurular
+KARAR_BEKLEYEN_DURUMLAR = {BasvuruDurumu.komisyonda, BasvuruDurumu.incelemede}
 
 
 class OkumaDurumu(str, enum.Enum):
@@ -246,10 +252,16 @@ class Basvuru(Taban):
     gonderim_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # İlk gönderimin günü (app.saat "bugün"ü). Süre kuralı buna bakar; düzeltip yeniden göndermek değiştirmez.
     ilk_gonderim_gunu: Mapped[date | None] = mapped_column(Date)
+    # "İncelemeye Al"a son basan komisyon üyesi ve zamanı; hepsi işlem kaydında da durur
+    inceleyen_id: Mapped[int | None] = mapped_column(ForeignKey("kullanicilar.id"))
+    inceleme_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Komisyonun düzeltilmesini istediği kısımlar (basvuru_islemleri.KISIMLAR). Boşsa hepsi açıktır.
+    duzeltme_kisimlari: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=True)
     olusturma: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     donem: Mapped[Donem] = relationship()
-    ogrenci: Mapped[Kullanici] = relationship()
+    ogrenci: Mapped[Kullanici] = relationship(foreign_keys=[ogrenci_id])
+    inceleyen: Mapped[Kullanici | None] = relationship(foreign_keys=[inceleyen_id])
     belgeler: Mapped[list[Belge]] = relationship(back_populates="basvuru", order_by="Belge.id")
     form: Mapped[BasvuruFormu | None] = relationship(back_populates="basvuru", uselist=False)
 
@@ -392,6 +404,22 @@ class KontrolSonucuKaydi(Taban):
     # Hocaya düşen madde bu başvuruya özgü mü (rutin bakılanlardan ayrı tutulur)
     dikkat: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Bildirim(Taban):
+    """Öğrenciye giden bildirim (app.bildirimler)."""
+
+    __tablename__ = "bildirimler"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"), index=True)
+    basvuru_id: Mapped[int | None] = mapped_column(ForeignKey("basvurular.id", ondelete="CASCADE"))
+    baslik: Mapped[str] = mapped_column(String(100))
+    metin: Mapped[str] = mapped_column(Text)
+    zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    okunma: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # bekliyor, gonderildi, gonderilmedi (uydurma adres ya da sunucu ayarı yok), hata
+    eposta_durumu: Mapped[str] = mapped_column(String(20), index=True)
 
 
 class IslemKaydi(Taban):

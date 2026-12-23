@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import hesaplar, okuma_isi, saat
 from app.basvuru_api import router as basvuru_router
+from app.bildirim_api import router as bildirim_router
 from app.form_api import router as form_router
 from app.giris import gecerli_kullanici, rol_gerekli, router as giris_router
 from app.hesap_api import router as hesap_router
@@ -36,6 +37,7 @@ app = FastAPI(title="Staj otomasyonu", lifespan=omur)
 app.include_router(giris_router)
 app.include_router(basvuru_router)
 app.include_router(form_router)
+app.include_router(bildirim_router)
 app.include_router(hoca_router)
 app.include_router(toplu_router)
 app.include_router(panel_router)

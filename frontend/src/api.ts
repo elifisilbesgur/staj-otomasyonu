@@ -56,6 +56,9 @@ export type DersDurumu = "devam" | "mezun";
 export type OkulBelgeTuru = "PROGRAM" | "TRANSKRIPT";
 export type OkulBelgesi = { tur: OkulBelgeTuru; ad: string; belge: BelgeBilgisi | null };
 
+/** Başvurunun düzeltmeye ayrı ayrı açılan kısımları (basvuru_islemleri.KISIMLAR) */
+export type Kisim = YaziliAdim | "tarihler" | "okul" | "form";
+
 export type BasvuruOzeti = {
   id: number;
   staj_turu: StajTuru;
@@ -79,6 +82,14 @@ export type BasvuruOzeti = {
   gonderim_zamani: string | null;
   /** Hoca düzeltme istediyse ya da reddettiyse yazdığı gerekçe */
   hoca_notu: string | null;
+  /** Öğrencinin şu an değiştirebildiği kısımlar; gönderilen başvuruda boş */
+  acik_kisimlar: Kisim[];
+  /** Hocanın düzeltilmesini istediği kısımlar; düzeltme istenmediyse null */
+  duzeltme_kisimlari: Kisim[] | null;
+  /** Gönderildi, henüz incelemeye alınmadı */
+  geri_cekilebilir: boolean;
+  geri_cekme_uyarisi: string | null;
+  inceleme_zamani: string | null;
   /** Başvuru staja 10 günden az kala yapılıyorsa açıklaması; başvuruyu durdurmaz */
   sure_uyarisi: string | null;
 };
@@ -320,6 +331,12 @@ export type Ek3 = {
 export const ek3Getir = (id: number) => al<Ek3>(`/api/basvurular/${id}/ek3`);
 export const onayVer = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/onay`);
 export const gonder = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/gonder`);
+export const geriCek = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/geri-cek`);
+
+export type Bildirim = { id: number; baslik: string; metin: string; zaman: string; okundu: boolean };
+type BildirimCevabi = { okunmamis: number; bildirimler: Bildirim[] };
+export const bildirimleriGetir = () => al<BildirimCevabi>("/api/bildirimler");
+export const bildirimleriOku = (enSonId: number) => istek<BildirimCevabi>("/api/bildirimler/okundu", { en_son_id: enSonId });
 
 /** TC kimlik no ve IBAN'ın tamamı; anahtar alanın adıdır. */
 export type GizliBilgiler = Record<string, string | null>;
@@ -365,6 +382,8 @@ export type HocaSatiri = {
   durum: string;
   durum_metni: string;
   gonderim_zamani: string | null;
+  /** Başvuruyu incelemeye alan komisyon üyesi */
+  inceleyen: string | null;
   isaretli: boolean;
   dikkat: string[];
   rutin: string[];
@@ -400,7 +419,13 @@ export type Inceleme = Omit<Basvuru, "belgeler"> & {
   gecmis: GecmisKaydi[];
   denetim_raporu: DenetimMaddesi[];
   belge_acabilir: boolean;
+  inceleyen: string | null;
+  incelemeye_alabilir: boolean;
   karar_verebilir: boolean;
+  /** Öğrencideki düzeltme isteğine kısım eklenip çıkarılabilir */
+  duzeltme_degistirilebilir: boolean;
+  /** Düzeltme isterken seçilebilecek kısımlar */
+  kisimlar: { kisim: Kisim; ad: string }[];
   /** Dönem kapandı ve bu öğrencinin başvurusu komisyonca açılabilir */
   donem_acilabilir: boolean;
 };
@@ -425,8 +450,11 @@ export function hocaBasvurulari(suzgec: { sekme: string; ogrenci: string; donem_
 
 export const basvuruIncele = (id: number) => al<Inceleme>(`/api/hoca/basvurular/${id}`);
 
-export const kararVer = (id: number, karar: Karar, gerekce: string | null) =>
-  istek<Inceleme>(`/api/hoca/basvurular/${id}/karar`, { karar, gerekce });
+export const incelemeyeAl = (id: number) => istek<Inceleme>(`/api/hoca/basvurular/${id}/incelemeye-al`);
+
+/** kisimlar: düzeltmede öğrencinin değiştirebileceği kısımlar */
+export const kararVer = (id: number, karar: Karar, gerekce: string | null, kisimlar: Kisim[] = []) =>
+  istek<Inceleme>(`/api/hoca/basvurular/${id}/karar`, { karar, gerekce, kisimlar });
 
 export const donemAc = (id: number, gerekce: string) =>
   istek<Inceleme>(`/api/hoca/basvurular/${id}/donem-ac`, { gerekce });

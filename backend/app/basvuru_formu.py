@@ -88,7 +88,7 @@ def kaydet(db: Session, form: BasvuruFormu, ogrenci: Kullanici, adim: str, gelen
     if yabanci:
         raise bi.IsKuraliHatasi(422, f"Bu adımda olmayan bilgi: {', '.join(sorted(yabanci))}.")
     if form.basvuru is not None:
-        bi.degistirilebilir_mi(form.basvuru)
+        bi.degistirilebilir_mi(form.basvuru, adim)
     eski = dict(form.bilgiler or {})
     yeni = {**eski, **{a: _deger(a, d, eski.get(a)) for a, d in gelen.items()}}
     degisen = sorted(a for a in yeni if yeni.get(a) != eski.get(a))

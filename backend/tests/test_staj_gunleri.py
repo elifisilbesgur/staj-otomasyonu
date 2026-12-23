@@ -13,7 +13,7 @@ from app.okuma.sahte import SahteOkuyucu, beklenenden_cevap
 from tests.test_basvuru import (  # noqa: F401
     FORMLAR, _form, _hazirlik, detay, istemci_ac, okuyucu, onayla_gonder, ornek_basvuru, yukle_dosya,
 )
-from tests.test_hoca import baskan, danisman
+from tests.test_hoca import baskan, danisman, karar_ver
 from tests.test_panel import PANEL, donem_id, durum, h, kaydet, onizle  # noqa: F401
 
 pytestmark = pytest.mark.skipif(not (FORMLAR / "beklenen.json").exists(), reason="ornek_formlar bağlı değil")
@@ -99,7 +99,7 @@ def test_gerekceli_basvuru_izin_beklemeden_gonderilir_komisyon_gorur():
     b = baskan()
     satir = b.get("/api/hoca/basvurular").json()["basvurular"][0]
     assert satir["isaretli"] and any(GEREKCE in x for x in satir["dikkat"])
-    assert b.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"}).status_code == 200
+    assert karar_ver(b, bid, {"karar": "onayla"}).status_code == 200
 
 
 # --- tatilleri düzenleme --------------------------------------------------------------------
@@ -161,7 +161,7 @@ def test_gonderilen_basvuru_tatil_degisince_ogrenciye_doner_onaylanan_donmez(h, 
     c1, b1 = ornek_basvuru("01", okuyucu)
     c3, b3 = ornek_basvuru("03", okuyucu)
     assert onayla_gonder(c1, b1).status_code == 200 and onayla_gonder(c3, b3).status_code == 200
-    assert h.post(f"/api/hoca/basvurular/{b1}/karar", json={"karar": "onayla"}).status_code == 200
+    assert karar_ver(h, b1, {"karar": "onayla"}).status_code == 200
     assert kaydet(h, donem_id, "tatil", "2027-07-21", {"ad": "İdari izin", "tur": "tam"}).status_code == 200
     assert durum(db, b1) == "onaylandi" and db.get(Basvuru, b1).bitis == date(2027, 8, 2)
     assert durum(db, b3) == "eksik_var" and db.get(Basvuru, b3).bitis == date(2027, 8, 16)

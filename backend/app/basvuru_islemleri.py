@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app import ayarlar, saat, sifreleme
+from app import ayarlar, bildirimler, saat, sifreleme
 from app.form_alanlari import OKUL_BELGELERI, adim_durumlari, katki_isteniyor, okul_belgeleri
 from app.gecerli import BELIRSIZ, GecerliBelge, gecerli_belge
 from app.kontrol_listesi import donem_maddeleri, sart_ile_duranlar
@@ -98,7 +98,7 @@ EK3_ISLETME = [
 
 DURUM_METINLERI = {
     "taslak": "Taslak", "eksik_var": "Eksik var", "onay_bekliyor": "Onay bekliyor",
-    "komisyonda": "Komisyonda", "duzeltme_istendi": "Düzeltme istendi", "onaylandi": "Onaylandı",
+    "komisyonda": "Komisyonda", "incelemede": "İncelemede", "duzeltme_istendi": "Düzeltme istendi", "onaylandi": "Onaylandı",
     "buroda": "Büroda", "stajda": "Stajda", "belgeler_bekleniyor": "Belgeler bekleniyor",
     "degerlendirmede": "Değerlendirmede", "tamamlandi": "Tamamlandı", "reddedildi": "Reddedildi",
     "iptal": "İptal",
@@ -349,6 +349,7 @@ def hoca_notu(db: Session, basvuru: Basvuru) -> str | None:
         return None
     return db.scalar(select(IslemKaydi.neden).where(
         IslemKaydi.basvuru_id == basvuru.id, IslemKaydi.islem == "durum", IslemKaydi.yeni == basvuru.durum,
+        IslemKaydi.kullanici_id != basvuru.ogrenci_id,       # düzeltip gönderdiğini geri çeken öğrencinin kaydı not değildir
     ).order_by(IslemKaydi.id.desc()).limit(1))
 
 
@@ -364,7 +365,7 @@ def gunleri_degistir(
     gun_sayisi: int | None = None,
 ) -> Basvuru:
     """staj_turu verilmezse tür değişmez. Tür değişince istenen kabul formu da değişir (EK-1 / EK-1A)."""
-    degistirilebilir_mi(basvuru)
+    degistirilebilir_mi(basvuru, "tarihler")
     staj_turu = staj_turu or basvuru.staj_turu
     donem = basvuru.donem
     if baslangic.year != donem.yil or staj_turu != donem.staj_turu.value:
@@ -385,9 +386,100 @@ def gunleri_degistir(
     return basvuru
 
 
-def degistirilebilir_mi(basvuru: Basvuru) -> None:
-    if BasvuruDurumu(basvuru.durum) not in OGRENCIDE_DURUMLAR:
-        raise IsKuraliHatasi(409, "Başvuru gönderildi; artık değişiklik yapamazsın.")
+# Komisyonun düzeltilmesini isteyebileceği kısımlar: başvuru adımları
+KISIMLAR = {"bilgiler": "Bilgilerin", "isyeri": "İşyeri", "yetkili": "Yetkili", "tarihler": "Staj tarihleri",
+            "okul": "Okul belgeleri", "form": "İmzalı form"}
+FORMA_BASILAN = {"bilgiler", "isyeri", "yetkili", "tarihler"}
+
+
+def basvurunun_kisimlari(basvuru: Basvuru) -> list[str]:
+    """Yaz stajında okul belgeleri, adımları doldurulmamış eski başvuruda yazılı adımlar yoktur."""
+    yok = set() if basvuru.staj_turu == StajTuru.donem_ici.value else {"okul"}
+    if basvuru.form is None:
+        yok |= FORMA_BASILAN - {"tarihler"}
+    return [k for k in KISIMLAR if k not in yok]
+
+
+def acik_kisimlar(basvuru: Basvuru) -> list[str]:
+    """Öğrencinin şu an değiştirebildiği kısımlar. Düzeltme istenmişse yalnızca istenenler ve onlara bağlı olanlar:
+    formda yazan bir bilgi değişince imzalı form, tarihler değişince okul belgeleri de yenilenebilmelidir."""
+    durum = BasvuruDurumu(basvuru.durum)
+    if durum not in OGRENCIDE_DURUMLAR:
+        return []
+    hepsi = basvurunun_kisimlari(basvuru)
+    if durum != BasvuruDurumu.duzeltme_istendi or basvuru.duzeltme_kisimlari is None:
+        return hepsi
+    acik = set(basvuru.duzeltme_kisimlari)
+    if acik & FORMA_BASILAN:
+        acik.add("form")
+    if "tarihler" in acik:
+        acik.add("okul")
+    return [k for k in hepsi if k in acik]
+
+
+def degistirilebilir_mi(basvuru: Basvuru, kisim: str | None = None) -> None:
+    """Başvuru öğrencide mi; kisim verildiyse o kısım düzeltmeye açık mı?"""
+    durum = BasvuruDurumu(basvuru.durum)
+    if durum == BasvuruDurumu.incelemede:
+        raise IsKuraliHatasi(409, "Başvurun inceleniyor; karar verilene kadar değişiklik yapamazsın.", {"kod": "kilitli"})
+    if durum == BasvuruDurumu.komisyonda:
+        raise IsKuraliHatasi(409, "Başvuru gönderildi. Değiştirmek için önce başvurunu geri çek.", {"kod": "kilitli"})
+    if durum not in OGRENCIDE_DURUMLAR:
+        raise IsKuraliHatasi(409, "Başvuru gönderildi; artık değişiklik yapamazsın.", {"kod": "kilitli"})
+    acik = acik_kisimlar(basvuru)
+    if kisim is not None and kisim not in acik:
+        raise IsKuraliHatasi(409, "Hocan yalnızca şu kısımların düzeltilmesini istedi: "
+                                  f"{', '.join(KISIMLAR[k] for k in acik)}.", {"kod": "kisim_kapali"})
+
+
+def geri_cek(db: Session, basvuru: Basvuru, ogrenci: Kullanici) -> Basvuru:
+    """Öğrenci, komisyon incelemeye almadan başvurusunu geri çeker ve değiştirebilir.
+
+    Yeni gönderim yeni başvuru sayılır, süre kuralı o güne bakar. Düzeltme isteğine cevap olarak gönderdiğini
+    geri çekerse düzeltmeye döner: yine yalnızca istenen kısım açıktır, ilk gönderim günü korunur."""
+    if basvuru.durum == BasvuruDurumu.incelemede.value:
+        raise IsKuraliHatasi(409, "Başvurun incelemeye alındı; artık geri çekemezsin.", {"kod": "kilitli"})
+    if basvuru.durum != BasvuruDurumu.komisyonda.value:
+        raise IsKuraliHatasi(409, "Yalnızca gönderilmiş ve henüz incelemeye alınmamış başvuru geri çekilir.")
+    neden = "Öğrenci başvurusunu geri çekti."
+    basvuru.gonderim_zamani = None
+    if basvuru.duzeltme_kisimlari is not None:
+        durum_degistir(db, basvuru, BasvuruDurumu.duzeltme_istendi, ogrenci.id, neden)
+    else:
+        basvuru.ilk_gonderim_gunu = None
+        durum_degistir(db, basvuru, BasvuruDurumu.onay_bekliyor, ogrenci.id, neden)
+    yeniden_kontrol(db, basvuru, ogrenci.id, neden)
+    return basvuru
+
+
+# --- komisyonun incelemesi ---------------------------------------------------------
+
+
+def incelemeye_al(db: Session, basvuru: Basvuru, uye: Kullanici) -> None:
+    """Bu andan sonra öğrenci başvurusunu geri çekemez ve değiştiremez."""
+    if basvuru.durum == BasvuruDurumu.incelemede.value:
+        raise IsKuraliHatasi(409, "Bu başvuru zaten incelemeye alınmış.")
+    if basvuru.durum != BasvuruDurumu.komisyonda.value:
+        raise IsKuraliHatasi(409, f"Bu başvuru şu an \"{DURUM_METINLERI[basvuru.durum]}\" durumunda; incelemeye alınamaz.")
+    basvuru.inceleyen_id, basvuru.inceleme_zamani = uye.id, saat.simdi()
+    durum_degistir(db, basvuru, BasvuruDurumu.incelemede, uye.id, "Başvuru incelemeye alındı.")
+    bildirimler.ekle(db, basvuru, BasvuruDurumu.incelemede)
+    db.flush()
+    db.refresh(basvuru, ["inceleyen"])
+
+
+def duzeltme_iste(db: Session, basvuru: Basvuru, uye: Kullanici, kisimlar: list[str], gerekce: str) -> None:
+    """Öğrenciye yalnızca seçilen kısımları açar. Öğrencideki istek de değiştirilebilir (unutulan kısım)."""
+    gecerli = basvurunun_kisimlari(basvuru)
+    if not kisimlar or not set(kisimlar) <= set(gecerli):
+        raise IsKuraliHatasi(422, "Öğrencinin düzelteceği en az bir kısım seç.")
+    basvuru.duzeltme_kisimlari = [k for k in gecerli if k in kisimlar]
+    adlar = ", ".join(KISIMLAR[k] for k in basvuru.duzeltme_kisimlari)
+    islem_yaz(db, "durum", kullanici_id=uye.id, basvuru_id=basvuru.id, eski=basvuru.durum,
+              yeni=BasvuruDurumu.duzeltme_istendi.value, neden=gerekce, ayrinti={"kisimlar": basvuru.duzeltme_kisimlari})
+    basvuru.durum = BasvuruDurumu.duzeltme_istendi.value
+    bildirimler.ekle(db, basvuru, BasvuruDurumu.duzeltme_istendi, f"İstenen: {adlar}.")
+    db.flush()
 
 
 # --- belgeler ---------------------------------------------------------------------
@@ -434,9 +526,11 @@ def belge_yuklenebilir_mi(db: Session, basvuru: Basvuru, tur: str) -> None:
             raise IsKuraliHatasi(422, f"{OKUL_BELGELERI[tur]} yalnızca dönem içi stajda istenir.")
         if tur not in okul_belgeleri(form_bilgileri(basvuru)):
             raise IsKuraliHatasi(422, f"{OKUL_BELGELERI[tur]} seçtiğin duruma göre istenmiyor.")
+        degistirilebilir_mi(basvuru, "okul")
         return
     if tur not in (kabul, "EK-2"):
         raise IsKuraliHatasi(422, f"Bu başvuruda {kabul} ya da EK-2 yüklenir.")
+    degistirilebilir_mi(basvuru, "form")
     if tur == "EK-2" and not ayarlar.acik_mi(db, basvuru.donem_id, "ek2"):
         raise IsKuraliHatasi(409, "Bu dönemde EK-2 istenmiyor.")
 
@@ -452,7 +546,7 @@ def duzelt(db: Session, basvuru: Basvuru, ogrenci: Kullanici, tur: str, alan: st
     """
     from app.gecerli import duzeltilebilir_alanlar, duzeltilebilir_isaretler
 
-    degistirilebilir_mi(basvuru)
+    degistirilebilir_mi(basvuru, "form")
     belge = gecerli_belgeler(basvuru).get(tur)
     if belge is None:
         raise IsKuraliHatasi(404, f"{tur} yüklenmemiş.")

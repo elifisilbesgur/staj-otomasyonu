@@ -43,6 +43,18 @@ def gonderilmis(no, okuyucu, ek2=False):
     return c, bid
 
 
+def incelemeye_al(c, bid):
+    return c.post(f"/api/hoca/basvurular/{bid}/incelemeye-al")
+
+
+def karar_ver(c, bid, istek):
+    """Karardan önce başvuru incelemeye alınır. Düzeltmede kısım söylenmezse imzalı form istenir."""
+    incelemeye_al(c, bid)
+    if istek["karar"] == "duzeltme":
+        istek = {"kisimlar": ["form"], **istek}
+    return c.post(f"/api/hoca/basvurular/{bid}/karar", json=istek)
+
+
 # --- roller -------------------------------------------------------------------------
 
 
@@ -76,7 +88,7 @@ def test_danisman_ve_buro_listeyi_gorur_karar_veremez(istemci, okuyucu):
     assert [b["id"] for b in liste["basvurular"]] == [bid] and liste["karar_verebilir"] is False
     inceleme = c.get(f"/api/hoca/basvurular/{bid}").json()
     assert inceleme["karar_verebilir"] is False and inceleme["belge_acabilir"] is False
-    assert c.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"}).status_code == 403
+    assert karar_ver(c, bid, {"karar": "onayla"}).status_code == 403
 
 
 @pytest.mark.parametrize("istemci", [danisman, buro])
@@ -161,7 +173,7 @@ def test_inceleme_bilgileri_tc_gizli(okuyucu):
     d = baskan().get(f"/api/hoca/basvurular/{bid}")
     assert d.status_code == 200 and TC_01 not in d.text
     d = d.json()
-    assert d["ogrenci"]["ad_soyad"] == "Deniz Uydurma" and d["karar_verebilir"] and d["belge_acabilir"]
+    assert d["ogrenci"]["ad_soyad"] == "Deniz Uydurma" and d["incelemeye_alabilir"] and d["belge_acabilir"]
     assert d["belgeler"]["EK-1"]["mime_turu"] == "application/pdf"
     assert any(h["sutun"] == "C" and h["deger"] == "100••••••68" for h in d["ek3"]["ogrenci_bilgileri"])
     assert d["gecmis"][-1]["yeni"] == "Komisyonda" and d["gecmis"][-1]["kim"] == "Deniz Uydurma"
@@ -169,12 +181,12 @@ def test_inceleme_bilgileri_tc_gizli(okuyucu):
 
 def test_onayla_kaydedilir(okuyucu, db):
     _, bid = gonderilmis("01", okuyucu)
-    cevap = baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"})
+    cevap = karar_ver(baskan(), bid, {"karar": "onayla"})
     assert cevap.status_code == 200, cevap.text
     d = cevap.json()
     assert d["durum"] == "onaylandi" and d["karar_verebilir"] is False
     son = d["gecmis"][-1]
-    assert son["eski"] == "Komisyonda" and son["yeni"] == "Onaylandı"
+    assert son["eski"] == "İncelemede" and son["yeni"] == "Onaylandı"
     assert son["kim"] == "Komisyon Başkanı (deneme)" and son["rol"] == "Komisyon başkanı" and son["zaman"]
     assert son["neden"] == "Başvuru onaylandı."
 
@@ -183,14 +195,14 @@ def test_onayla_kaydedilir(okuyucu, db):
 @pytest.mark.parametrize("gerekce", [None, "", "   "])
 def test_duzeltme_ve_ret_gerekcesiz_olmaz(karar, gerekce, okuyucu):
     _, bid = gonderilmis("01", okuyucu)
-    cevap = baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": karar, "gerekce": gerekce})
+    cevap = karar_ver(baskan(), bid, {"karar": karar, "gerekce": gerekce})
     assert cevap.status_code == 422 and "gerekçe" in cevap.json()["detail"]
 
 
 def test_duzeltme_iste_ogrenci_gorur_ve_yeniden_gonderir(okuyucu):
     c, bid = gonderilmis("01", okuyucu)
     gerekce = "EK-1'deki işyeri adresini tam yaz."
-    d = baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "duzeltme", "gerekce": gerekce}).json()
+    d = karar_ver(baskan(), bid, {"karar": "duzeltme", "gerekce": gerekce}).json()
     assert d["durum"] == "duzeltme_istendi" and d["gecmis"][-1]["neden"] == gerekce
     ogrenci = detay(c, bid)
     assert ogrenci["durum"] == "duzeltme_istendi" and ogrenci["hoca_notu"] == gerekce
@@ -200,20 +212,20 @@ def test_duzeltme_iste_ogrenci_gorur_ve_yeniden_gonderir(okuyucu):
 
 def test_reddet(okuyucu):
     c, bid = gonderilmis("01", okuyucu)
-    d = baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "reddet", "gerekce": "Staj alanı uygun değil."})
+    d = karar_ver(baskan(), bid, {"karar": "reddet", "gerekce": "Staj alanı uygun değil."})
     assert d.json()["durum"] == "reddedildi"
     assert detay(c, bid)["hoca_notu"] == "Staj alanı uygun değil."
 
 
 def test_yalnizca_komisyondaki_basvuruya_karar(okuyucu):
     _, bid = ornek_basvuru("01", okuyucu)            # gönderilmedi
-    cevap = baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"})
+    cevap = karar_ver(baskan(), bid, {"karar": "onayla"})
     assert cevap.status_code == 409
 
 
 def test_bilinmeyen_karar(okuyucu):
     _, bid = gonderilmis("01", okuyucu)
-    assert baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "sil"}).status_code == 422
+    assert karar_ver(baskan(), bid, {"karar": "sil"}).status_code == 422
 
 
 # --- komisyonun süre yetkisi ---------------------------------------------------------------
@@ -231,9 +243,9 @@ def test_gec_basvuru_gerekceyle_onaylanir_ve_kayda_gecer(okuyucu, db):
     b = baskan()
     d = b.get(f"/api/hoca/basvurular/{bid}").json()
     assert d["sure_uyarisi"] and any(k["no"] == 54 and k["dikkat"] for k in d["kontroller"])
-    cevap = b.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"})
+    cevap = karar_ver(b, bid, {"karar": "onayla"})
     assert cevap.status_code == 422 and "süreyi neden esnettiğini" in cevap.json()["detail"]
-    d = b.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla", "gerekce": "İşyeri geç cevap verdi."}).json()
+    d = karar_ver(b, bid, {"karar": "onayla", "gerekce": "İşyeri geç cevap verdi."}).json()
     assert d["durum"] == "onaylandi"
     esnetme = next(g for g in d["gecmis"] if g["islem"] == "sure_esnetme")
     assert esnetme["neden"] == "İşyeri geç cevap verdi." and esnetme["kim"] == "Komisyon Başkanı (deneme)"
@@ -243,7 +255,7 @@ def test_gec_basvuru_gerekceyle_onaylanir_ve_kayda_gecer(okuyucu, db):
 
 def test_ogrenci_sure_esnetmeyi_gormez(okuyucu):
     c, bid = _gec_gonderilmis(okuyucu)
-    baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla", "gerekce": "Gizli gerekçe."})
+    karar_ver(baskan(), bid, {"karar": "onayla", "gerekce": "Gizli gerekçe."})
     cevap = c.get(f"/api/basvurular/{bid}")
     assert cevap.json()["durum"] == "onaylandi"
     assert cevap.json()["sure_uyarisi"] is None
@@ -253,13 +265,13 @@ def test_ogrenci_sure_esnetmeyi_gormez(okuyucu):
 
 def test_zamaninda_basvuru_gerekcesiz_onaylanir(okuyucu):
     _, bid = gonderilmis("01", okuyucu)
-    d = baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"}).json()
+    d = karar_ver(baskan(), bid, {"karar": "onayla"}).json()
     assert d["durum"] == "onaylandi" and not any(g["islem"] == "sure_esnetme" for g in d["gecmis"])
 
 
 def test_duzeltip_yeniden_gonderince_sure_ilk_gonderime_gore(okuyucu):
     c, bid = gonderilmis("01", okuyucu)             # 1 Haziran'da gönderdi
-    baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "duzeltme", "gerekce": "Adresi yaz."})
+    karar_ver(baskan(), bid, {"karar": "duzeltme", "gerekce": "Adresi yaz."})
     saat.bugunu_ayarla(date(2027, 7, 1))
     assert detay(c, bid)["sure_uyarisi"] is None
     assert c.post(f"/api/basvurular/{bid}/gonder").status_code == 200
@@ -321,9 +333,9 @@ def test_sure_yetkisi_yalnizca_komisyonda(okuyucu):
 
 def test_ikinci_uye_tek_basina_onaylar_ilk_karar_gecerli(okuyucu):
     _, bid = gonderilmis("01", okuyucu)
-    d = uye().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"}).json()
+    d = karar_ver(uye(), bid, {"karar": "onayla"}).json()
     assert d["durum"] == "onaylandi" and d["gecmis"][-1]["kim"] == "Komisyon Üyesi (deneme)"
-    ikinci = baskan().post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "reddet", "gerekce": "x"})
+    ikinci = karar_ver(baskan(), bid, {"karar": "reddet", "gerekce": "x"})
     assert ikinci.status_code == 409
 
 
@@ -334,7 +346,7 @@ def test_iki_uye_ayni_anda_karar_verirse_yalnizca_biri_gecer(okuyucu):
 
     def karar(c, govde):
         basla.wait()
-        return c.post(f"/api/hoca/basvurular/{bid}/karar", json=govde).status_code
+        return karar_ver(c, bid, govde).status_code
 
     with ThreadPoolExecutor(2) as havuz:
         kodlar = list(havuz.map(lambda k: karar(*k), kararlar))

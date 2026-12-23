@@ -1,6 +1,6 @@
 # Durum (yeni oturumda önce bunu oku)
 
-Son güncelleme: 23 Aralık 2026. Dönem içi stajda okul belgeleri (hocanın 7. promptu) bitti, kullanıcının denemesi bekleniyor. Sıradaki: portal (planın 3. adımı).
+Son güncelleme: 23 Aralık 2026. Komisyon incelemesi (hocanın 8. promptu) bitti, kullanıcının denemesi bekleniyor. Sıradaki: portal (planın 3. adımı).
 
 ## Bitti
 - ADIM 1-2 (kullanıcı commitledi): API katmanı, adresler, giriş, ana sayfa, staj günleri, yükleme.
@@ -575,6 +575,47 @@ bunu programdan sistem değil komisyon anlar.
 4. `e2e/testler/` — "Okul belgeleri senaryoları eklendi"
 5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Dönem içi staj kuralları ve durum belgesi güncellendi"
 
+## Komisyon incelemesi (23 Ara; bitti, commitlenmedi)
+Hocanın 8. promptu. Liste, durum sekmeleri, arama, yan yana belge ve bilgi, üç karar düğmesi önceden vardı.
+
+### Ne yapıldı
+- Yeni durum `incelemede`. `POST /api/hoca/basvurular/{id}/incelemeye-al`; kim ve ne zaman `basvurular.inceleyen_id`,
+  `inceleme_zamani` ve işlem kaydında. Listede "İncelenen" sekmesi. Karar yalnızca bu durumda verilir.
+- `POST /api/basvurular/{id}/geri-cek`: yalnızca `komisyonda` iken.
+- Kilit: değişiklik yapan her uç `basvuru_islemleri.degistirilebilir_mi` çağırır ve başvuru satırını kilitler; geri çekme ile
+  incelemeye alma aynı anda gelirse yalnızca biri geçer.
+- Kısmi düzeltme: `basvurular.duzeltme_kisimlari`; açık kısımları `acik_kisimlar` hesaplar, ekran da onu kullanır. Komisyon,
+  öğrencideki düzeltme isteğini sonradan değiştirebilir.
+- Bildirimler: `bildirimler` tablosu, `app/bildirimler.py`, ana sayfada "Bildirimler". E-posta karardan sonra arka planda gider;
+  gidemezse karar etkilenmez. Telegram kendi sırasında eklenecek.
+- Belge silme ucu hiç yok; öğrenci belgeyi yenisiyle değiştirir, eskisi kayıtta kalır.
+- Göç `a7b3e5d9c124`: ileri, geri, ileri denendi. Geri alınınca "İncelemede" olanlar "Komisyonda" olur.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_inceleme.py`, 19 test). Playwright 16 senaryo geçiyor (yeni: geri çekme, kilit ve kısmi
+düzeltme). TypeScript denetimi temiz.
+
+### Nasıl denenir (inceleme)
+Deneme sitesi `http://localhost:5174`, kod 246810. İki ayrı tarayıcı penceresi (biri gizli) kullan.
+1. Öğrenciyle başvuru gönder. "Başvurunun durumu" sayfasında "Başvurumu geri çek"i dene, yeniden gönder.
+2. `baskan@ornek.test`: başvuruyu aç, "İncelemeye Al"a bas. Öğrencide geri çekme düğmesi kalkar, bildirim gelir.
+3. "Düzeltme İste": bir kısım seç, not yaz, gönder. Öğrencide yalnızca o kısım açılır.
+4. Öğrenci düzeltip gönderir; komisyon yeniden incelemeye alıp onaylar.
+
+### Sınav için kısa özet (inceleme)
+Başvuru bir durum makinesidir: komisyonda, incelemede, sonra onay, düzeltme ya da ret. Ekranda düğmeyi gizlemek yetmez, istek elle de
+gönderilebilir; bu yüzden kilit sunucudadır. İki istek aynı anda gelirse veritabanı satır kilidi (`SELECT ... FOR UPDATE`) birini
+bekletir, ikincisi yeni durumu görüp reddedilir.
+
+### Commit önerisi (inceleme, sırayla)
+Önce yukarıdaki commitler. Hepsini birlikte göndermek de olur.
+1. `backend/app/`, `backend/alembic/versions/a7b3e5d9c124_komisyon_inceleme.py`
+   — "İncelemeye alma, geri çekme, kısmi düzeltme ve bildirimler eklendi"
+2. `backend/tests/` — "Komisyon incelemesi testleri eklendi"
+3. `frontend/src/` — "Komisyon ve öğrenci ekranlarına inceleme kilidi ve bildirimler eklendi"
+4. `e2e/testler/` — "İnceleme senaryoları eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "İnceleme kuralları ve durum belgesi güncellendi"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; 5. aşama (portal ve chatbot) kullanıcı onaylayınca.
@@ -586,7 +627,8 @@ bunu programdan sistem değil komisyon anlar.
   yenileme), `ortak.tsx`, `bicim.ts` (tarih, Evet/Hayır), `tema.css` (renkler yalnızca burada),
   `stil.css`, `tema.ts` (tema seçimi), `menu.ts` (menü listesi), `bilgiler.ts` (iletişim),
   `adimlar.tsx` (adım çubuğu),
-  `sayfalar/` (Giris, AnaSayfa, BasvuruAdimlari, StajGunleri, Belgeler, Ek3, Sonuc, BizeUlasin).
+  `sayfalar/` (Giris, AnaSayfa, BasvuruAdimlari, StajGunleri, OkulBelgeleri, Belgeler, Ek3, Sonuc, Bildirimler,
+  BizeUlasin).
 - `docker-compose.sahte.yml`: geliştirme ortamını sahte okuyucuyla açar.
 - `docker-compose.e2e.yml`: ayrı test ortamı (backend-e2e, frontend-e2e :5174, playwright).
   Veritabanı staj_e2e her açılışta sıfırlanır (`backend/app/e2e_hazirla.py`), belgeler veri/e2e.

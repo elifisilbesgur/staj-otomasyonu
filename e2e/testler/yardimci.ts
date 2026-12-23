@@ -153,3 +153,9 @@ export async function hocaGirisi(page: Page, eposta: string) {
   await page.getByRole("button", { name: "Giriş yap" }).click();
   await expect(page).toHaveURL(/\/hoca\/basvurular$/);
 }
+
+/** Komisyon başvuruyu incelemeye alır; karar düğmeleri açılır. */
+export async function incelemeyeAl(page: Page) {
+  await page.getByRole("button", { name: "İncelemeye Al" }).click();
+  await expect(page.getByText("Başvuru incelemeye alındı; öğrenciye bildirildi.")).toBeVisible();
+}
