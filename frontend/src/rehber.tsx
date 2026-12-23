@@ -108,7 +108,7 @@ export function rehber(k: Kurallar, yaz: Portal["yaz"]): RehberBolumu[] {
         {
           ad: "Staja başla",
           aciklama: "Komisyon onayı ve SGK girişi tamamsa bildirdiğin günde başla.",
-          maddeler: ["Tarih değişikliğini ya da vazgeçmeyi en az 5 gün önce dilekçeyle bildir."],
+          maddeler: [<>Tarih değişikliğini ya da vazgeçmeyi en az {k.talep_en_az_gun} gün önce <Bag href={ADRESLER.anaSayfa}>Başvurum</Bag> sayfasından iste. Formda ayrıca <a href={`mailto:${SGK_EPOSTA}`}>{SGK_EPOSTA}</a> adresine dilekçe yazman isteniyor.</>],
         },
         {
           ad: "Stajını OBS'ye gir",

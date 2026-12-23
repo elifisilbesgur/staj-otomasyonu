@@ -68,6 +68,7 @@ SAYILAR = [
     ("donem_ici_haftalik_en_az_gun", "Dönem içi stajda haftada en az", "gün", 1),
     ("kapanis_ek_gun", "Yazılan son günden sonra sistem açık kalır", "gün daha", 0),
     ("teslim_en_az_gun_once", "Başvuru, staj başlangıcından en az", "gün önce yapılır", 0),
+    ("talep_en_az_gun_once", "İptal ya da tarih talebi, staj başlangıcından en az", "gün önce yapılır", 0),
     ("ucret_alt_sinir_yuzde", "Ücret, net asgari ücretin en az", "yüzdesi", 0),
     ("vlog_en_az_dakika", "Vlog en az", "dakika", 1),
     ("en_buyuk_dosya_mb", "En büyük dosya", "MB", 1),

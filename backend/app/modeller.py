@@ -20,7 +20,8 @@ Başvuru tabloları (3. aşama):
 - izinler: farklı başlangıç günü ve geç başvuru istekleri; hocanın cevabı.
 - kontrol_maddeleri: her dönemin kontrol listesi, madde açık mı, sorun olunca ne olur.
 - kontrol_sonuclari: her başvuruda her maddenin son sonucu.
-- bildirimler: öğrenciye giden bildirimler; okundu mu, e-postası gitti mi.
+- talepler: onaylanan staj için öğrencinin iptal ya da tarih değişikliği talebi ve komisyonun kararı.
+- bildirimler: kişiye giden bildirimler; okundu mu, e-postası gitti mi.
 - islem_kaydi: durum geçişleri, yüklemeler, belge açmalar, düzeltmeler: kim, ne, ne zaman, neden.
 """
 
@@ -39,11 +40,13 @@ from sqlalchemy import (
     Enum,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -264,6 +267,7 @@ class Basvuru(Taban):
     inceleyen: Mapped[Kullanici | None] = relationship(foreign_keys=[inceleyen_id])
     belgeler: Mapped[list[Belge]] = relationship(back_populates="basvuru", order_by="Belge.id")
     form: Mapped[BasvuruFormu | None] = relationship(back_populates="basvuru", uselist=False)
+    talepler: Mapped[list[Talep]] = relationship(back_populates="basvuru", order_by="Talep.id")
 
 
 class BasvuruFormu(Taban):
@@ -406,8 +410,40 @@ class KontrolSonucuKaydi(Taban):
     zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Talep(Taban):
+    """Onaylanan stajın iptali ya da tarihinin değişmesi için öğrencinin talebi (app.talepler).
+
+    Neden sağlıkla ilgili olabilir; yalnızca öğrenci ve komisyon görür."""
+
+    __tablename__ = "talepler"
+    # Bir başvurunun aynı anda en çok bir bekleyen talebi olur
+    __table_args__ = (Index("ix_talepler_tek_bekleyen", "basvuru_id", unique=True,
+                            postgresql_where=text("durum = 'bekliyor'")),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    basvuru_id: Mapped[int] = mapped_column(ForeignKey("basvurular.id", ondelete="CASCADE"), index=True)
+    tur: Mapped[str] = mapped_column(String(10))                 # iptal, tarih
+    neden_turu: Mapped[str] = mapped_column(String(10))          # isyeri, saglik, diger
+    aciklama: Mapped[str] = mapped_column(Text)
+    # Talep anındaki tarihler; tarih değişince başvuruda yenisi yazar, eskisi burada kalır
+    eski_baslangic: Mapped[date] = mapped_column(Date)
+    eski_bitis: Mapped[date] = mapped_column(Date)
+    yeni_baslangic: Mapped[date | None] = mapped_column(Date)
+    yeni_bitis: Mapped[date | None] = mapped_column(Date)
+    baslangic_gerekcesi: Mapped[str | None] = mapped_column(Text)    # yeni başlangıç önerilen günde değilse
+    durum: Mapped[str] = mapped_column(String(20), default="bekliyor")  # bekliyor/onaylandi/reddedildi/geri_alindi
+    zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    gun: Mapped[date] = mapped_column(Date)                      # talebin yapıldığı gün (app.saat "bugün"ü)
+    cevaplayan_id: Mapped[int | None] = mapped_column(ForeignKey("kullanicilar.id"))
+    cevap_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cevap_notu: Mapped[str | None] = mapped_column(Text)
+
+    basvuru: Mapped[Basvuru] = relationship(back_populates="talepler")
+    cevaplayan: Mapped[Kullanici | None] = relationship()
+
+
 class Bildirim(Taban):
-    """Öğrenciye giden bildirim (app.bildirimler)."""
+    """Öğrenciye, komisyona ya da staj bürosuna giden bildirim (app.bildirimler)."""
 
     __tablename__ = "bildirimler"
 

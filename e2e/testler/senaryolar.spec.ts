@@ -9,6 +9,7 @@ test.describe.configure({ mode: "serial" });
 
 // 10. senaryonun oturumu; aynı öğrenci bir dakika içinde yeni giriş kodu isteyemez.
 let oturum10: Awaited<ReturnType<BrowserContext["storageState"]>>;
+let oturum1: typeof oturum10;
 
 test.describe("01: hatasız, ücretsiz staj (telefon genişliğinde)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -45,6 +46,7 @@ test.describe("01: hatasız, ücretsiz staj (telefon genişliğinde)", () => {
     await expect(page.getByRole("heading", { name: "Başvurun gönderildi" })).toBeVisible();
     await page.goto("/basvurum/belgeler");
     await expect(page.getByText("Başvurun kilitli")).toBeVisible();
+    oturum1 = await page.context().storageState();
   });
 });
 
@@ -384,12 +386,73 @@ test.describe("komisyon üyesi", () => {
     await expect(page.getByText("2027 yaz dönemi.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "1 onaylı başvuruyu tamamla" })).toBeVisible();
     const indirme = page.waitForEvent("download");
-    await page.getByRole("button", { name: "EK-3 Excel indir" }).click();
+    await page.getByRole("button", { name: "Bütün dönemi indir" }).click();
     const dosya = await indirme;
     expect(dosya.suggestedFilename()).toBe("EK-3_2027_yaz.xlsx");
     await expect(page.getByText("\"Büroda\" durumuna geçti")).toBeVisible();
     await expect(page.getByRole("region", { name: /Onaylanan başvurular/ }).getByText("Büroda")).toBeVisible();
     await yatayKaydirmaYok(page);
+  });
+
+  test("onaydan sonra tarih değişikliği talebi: karar komisyonda, öğrenci yeni haftanın SGK listesine giriyor", async ({ browser }) => {
+    const ogrenci = await browser.newPage({ viewport: { width: 390, height: 844 }, storageState: oturum1 });
+    const talepler = kart(ogrenci, "İptal ve tarih değişikliği");
+    try {
+      await ogrenci.goto("/basvurum");
+      await talepler.getByRole("button", { name: "Tarih değişikliği iste" }).click();
+      await talepler.getByLabel("Yeni başlangıç günü").fill("2027-07-19");
+      await expect(talepler.getByText("13 Ağustos 2027 Cuma")).toBeVisible();
+      await talepler.getByRole("button", { name: "Talebi gönder" }).click();
+      await expect(talepler.getByText("Talebinin nedenini seç.")).toBeVisible();
+      await talepler.getByLabel("İşyerinden kaynaklı").check();
+      await talepler.getByLabel("Açıklama").fill("İşyeri taşınıyor, iki hafta sonra başlatabiliyor.");
+      await yatayKaydirmaYok(ogrenci);
+      await talepler.getByRole("button", { name: "Talebi gönder" }).click();
+      await expect(talepler.getByText("Karar bekliyor")).toBeVisible();
+
+      await page.goto("/hoca/basvurular");
+      await expect(kart(page, "Bildirimler").getByText("Yeni talep: tarih değişikliği")).toBeVisible();
+      await page.getByRole("button", { name: /^Talepler 1$/ }).click();
+      await expect(page.getByText("Tarih değişikliği talebi var")).toBeVisible();
+      await page.getByRole("link", { name: "Deniz Uydurma başvurusunu incele" }).click();
+      const bolum = kart(page, "Öğrenci tarihini değiştirmek istiyor");
+      await expect(bolum.getByText("İşyeri taşınıyor")).toBeVisible();
+      await bolum.getByRole("button", { name: "Yeni tarihi kabul et" }).click();
+      await expect(page.getByText("Staj tarihi değişti; öğrenciye bildirildi.")).toBeVisible();
+      await yatayKaydirmaYok(page);
+
+      await page.goto("/hoca/toplu-islem");
+      const hafta = page.getByRole("listitem").filter({ hasText: "19 Temmuz Pazartesi haftası" });
+      await expect(hafta.getByText("En geç 14 Temmuz Çarşamba hazır olmalı.")).toBeVisible();
+      const indirme = page.waitForEvent("download");
+      await hafta.getByRole("button", { name: "19 Temmuz haftasının SGK listesini indir" }).click();
+      expect((await indirme).suggestedFilename()).toBe("SGK_giris_listesi_2027-07-19.xlsx");
+      await expect(hafta.getByText("İletildi", { exact: true })).toBeVisible();
+      await yatayKaydirmaYok(page);
+
+      // İptal talebi kabul edilmezse staj sürer, öğrenci notu görür.
+      await ogrenci.reload();
+      await expect(kart(ogrenci, "Bildirimler").getByText("Staj tarihin değişti")).toBeVisible();
+      await talepler.getByRole("button", { name: "Stajı iptal etmek iste" }).click();
+      await talepler.getByLabel("Başka geçerli bir neden").check();
+      await talepler.getByLabel("Açıklama").fill("Başka bir işyeriyle görüşüyorum.");
+      await talepler.getByRole("button", { name: "Talebi gönder" }).click();
+      await expect(talepler.getByText("Karar bekliyor")).toBeVisible();
+      await page.goto("/hoca/basvurular");
+      await page.getByRole("button", { name: /^Talepler 1$/ }).click();
+      await page.getByRole("link", { name: "Deniz Uydurma başvurusunu incele" }).click();
+      await page.getByRole("button", { name: "Kabul etme" }).click();
+      await expect(page.getByText("Talebi neden kabul etmediğini yaz; öğrenci bunu görecek.")).toBeVisible();
+      await page.getByRole("textbox", { name: /Öğrenciye not/ }).fill("Bu neden yeterli değil.");
+      await page.getByRole("button", { name: "Kabul etme" }).click();
+      await expect(page.getByText("Talep kabul edilmedi; öğrenciye bildirildi.")).toBeVisible();
+      await ogrenci.goto("/basvurum/sonuc");
+      await expect(talepler.getByText("Bu neden yeterli değil.")).toBeVisible();
+      await expect(talepler.getByText("Kabul edilmedi", { exact: true })).toBeVisible();
+      await yatayKaydirmaYok(ogrenci);
+    } finally {
+      await ogrenci.close();
+    }
   });
 
   test("dönem içi başvuruda ders programını, transkripti ve gün çakışmasını görüyor", async () => {

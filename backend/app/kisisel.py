@@ -43,6 +43,9 @@ def inceleme_gizle(veri: dict) -> dict:
         "duzeltilen_bilgiler": [_ort(d, "okunan", "duzeltilen") if d["alan"] in KISISEL_ALANLAR else d
                                 for d in veri["duzeltilen_bilgiler"]],
         "kontroller": [{**k, "mesaj": None} if kisisel_mi(k["alanlar"]) else k for k in veri["kontroller"]],
+        # Talebin nedeni sağlıkla ilgili olabilir
+        "talepler": [{**t, "aciklama": None, "neden": GIZLI, "neden_turu": None, "baslangic_gerekcesi": None,
+                      "cevap_notu": None, "uyarilar": []} for t in veri["talepler"]],
         # Raporun gerekçelerinde okunan değerler yazar
         "denetim_raporu": [],
     }

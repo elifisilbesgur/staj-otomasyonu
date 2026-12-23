@@ -7,6 +7,7 @@ import {
 import { gunAy, gunAyHafta, tamTarih } from "../../bicim";
 import { Kutu, Rozet, Yukleniyor } from "../../ortak";
 import { Bag, incelemeAdresi } from "../../yonlendirme";
+import { Bildirimler } from "../Bildirimler";
 
 const TURLER: Record<string, string> = { yaz: "yaz", donem_ici: "dönem içi" };
 
@@ -142,6 +143,8 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
         </Kutu>
       )}
 
+      <Bildirimler ilk={1} />
+
       {liste && (
         <>
           <div className="suzgec">
@@ -171,7 +174,11 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
           {raporHatasi && <Kutu renk="hata">{raporHatasi}</Kutu>}
 
           <div className="sekmeler" role="group" aria-label="Başvuru durumu">
-            {[...liste.sekmeler, { ad: "hepsi", metin: "Hepsi", sayi: liste.sekmeler.reduce((t, s) => t + s.sayi, 0) }].map((s) => (
+            {[
+              ...liste.sekmeler,
+              { ad: "talep", metin: "Talepler", sayi: liste.talep_sayisi },
+              { ad: "hepsi", metin: "Hepsi", sayi: liste.sekmeler.reduce((t, s) => t + s.sayi, 0) },
+            ].map((s) => (
               <button key={s.ad} type="button" aria-pressed={sekme === s.ad} onClick={() => setSekme(s.ad)}>
                 {s.metin} <span className="sayi">{s.sayi}</span>
               </button>
@@ -184,7 +191,7 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
             )}
           </div>
           <Tablo baslik="Dikkat isteyenler" satirlar={dikkatli}
-            aciklama="Öğrencinin düzelttiği bilgi, net görülemeyen kaşe ya da imza, yurt dışı stajı ya da pazartesi dışında başlayan staj gibi bu başvuruya özgü konular." />
+            aciklama="Öğrencinin düzelttiği bilgi, net görülemeyen kaşe ya da imza, yurt dışı stajı, pazartesi dışında başlayan staj ya da iptal ve tarih talebi gibi bu başvuruya özgü konular." />
           <Tablo baslik="Rutin bakılacaklar" satirlar={rutin}
             aciklama="Yalnızca her başvuruda bakılan maddeler var (ör. 10. madde: işyerinin alanı)." />
         </>

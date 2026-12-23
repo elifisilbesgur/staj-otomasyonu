@@ -1,12 +1,11 @@
-// Öğrencinin ana sayfasındaki bildirimler: incelemeye alma ve hocanın kararları. Görülünce okundu sayılır.
+// Bildirimler: öğrencinin ana sayfasında, komisyonun ve büronun başvurular sayfasında. Görülünce okundu sayılır.
 import { useEffect, useState } from "react";
 import { bildirimleriGetir, bildirimleriOku, type Bildirim } from "../api";
 import { gunSaat } from "../bicim";
 import { Rozet } from "../ortak";
 
-const ILK_GOSTERILEN = 3;
-
-export function Bildirimler() {
+/** ilk: açılışta kaç bildirim görünür; kalanı düğmeyle açılır. */
+export function Bildirimler({ ilk = 3 }: { ilk?: number }) {
   const [liste, setListe] = useState<Bildirim[]>([]);
   const [hepsi, setHepsi] = useState(false);
 
@@ -25,7 +24,7 @@ export function Bildirimler() {
     <section className="kart" aria-labelledby="bildirim-baslik">
       <h2 id="bildirim-baslik">Bildirimler</h2>
       <ul className="adimlar">
-        {(hepsi ? liste : liste.slice(0, ILK_GOSTERILEN)).map((b) => (
+        {(hepsi ? liste : liste.slice(0, ilk)).map((b) => (
           <li key={b.id}>
             <div>
               <div className="ad">{b.baslik}</div>
@@ -36,7 +35,7 @@ export function Bildirimler() {
           </li>
         ))}
       </ul>
-      {!hepsi && liste.length > ILK_GOSTERILEN && (
+      {!hepsi && liste.length > ilk && (
         <button type="button" className="baglanti" onClick={() => setHepsi(true)}>Öncekileri göster</button>
       )}
     </section>

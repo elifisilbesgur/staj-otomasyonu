@@ -6,6 +6,7 @@ import { useBasvuru } from "../kancalar";
 import { belgeAdresi, geriCek, type Basvuru, type BelgeTuru } from "../api";
 import { Kutu, SayfaBasi, SureUyarisi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag, git } from "../yonlendirme";
+import { Talepler } from "./Talepler";
 
 const DURUM_ACIKLAMASI: Record<string, string> = {
   komisyonda: "Hocan henüz incelemeye almadı.",
@@ -127,6 +128,8 @@ export function Sonuc() {
       )}
 
       {b.geri_cekilebilir && <GeriCek basvuru={b} yenile={yenile} />}
+
+      <Talepler degisti={yenile} />
 
       <section className="kart" aria-labelledby="ozet-baslik">
         <h2 id="ozet-baslik">Stajın</h2>

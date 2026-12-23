@@ -1,7 +1,9 @@
-"""Öğrenciye giden bildirimler: ana sayfasında görünür, e-posta sunucusu ayarlıysa e-postayla da gider.
+"""Bildirimler: öğrencinin ana sayfasında, komisyonun ve büronun "Başvurular" sayfasında görünür; e-posta sunucusu
+ayarlıysa e-postayla da gider.
 
 Bildirim, durum değişikliğiyle aynı işlemde kaydedilir; e-posta kayıttan sonra arka planda gönderilir.
-E-posta gidemezse karar etkilenmez, bildirim ana sayfada durur. Metinlere T.C. kimlik no ve belge içeriği yazılmaz.
+E-posta gidemezse karar etkilenmez, bildirim ana sayfada durur. Metinlere T.C. kimlik no, belge
+içeriği ve talebin nedeni yazılmaz.
 """
 
 import logging
@@ -11,7 +13,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app import eposta, saat
-from app.modeller import Basvuru, BasvuruDurumu, Bildirim, Kullanici
+from app.modeller import KOMISYON, Basvuru, BasvuruDurumu, Bildirim, Kullanici, Rol
 from app.veritabani import OturumYap
 
 gunluk = logging.getLogger("bildirimler")
@@ -33,12 +35,29 @@ METINLER = {
 }
 
 
-def ekle(db: Session, basvuru: Basvuru, durum: BasvuruDurumu, ek: str = "") -> Bildirim:
-    baslik, metin = METINLER[durum]
-    bildirim = Bildirim(kullanici_id=basvuru.ogrenci_id, basvuru_id=basvuru.id, baslik=baslik,
-                        metin=f"{metin} {ek}".strip(), zaman=saat.simdi(), eposta_durumu="bekliyor")
+def yaz(db: Session, kullanici_id: int, baslik: str, metin: str, basvuru_id: int | None = None) -> Bildirim:
+    bildirim = Bildirim(kullanici_id=kullanici_id, basvuru_id=basvuru_id, baslik=baslik, metin=metin,
+                        zaman=saat.simdi(), eposta_durumu="bekliyor")
     db.add(bildirim)
     return bildirim
+
+
+def _rollere(db: Session, roller: tuple[Rol, ...], baslik: str, metin: str, basvuru_id: int | None) -> None:
+    for kullanici_id in db.scalars(select(Kullanici.id).where(Kullanici.rol.in_(roller), Kullanici.aktif)):
+        yaz(db, kullanici_id, baslik, metin, basvuru_id)
+
+
+def komisyona(db: Session, baslik: str, metin: str, basvuru_id: int | None = None) -> None:
+    _rollere(db, KOMISYON, baslik, metin, basvuru_id)
+
+
+def buroya(db: Session, baslik: str, metin: str, basvuru_id: int | None = None) -> None:
+    _rollere(db, (Rol.buro,), baslik, metin, basvuru_id)
+
+
+def ekle(db: Session, basvuru: Basvuru, durum: BasvuruDurumu, ek: str = "") -> Bildirim:
+    baslik, metin = METINLER[durum]
+    return yaz(db, basvuru.ogrenci_id, baslik, f"{metin} {ek}".strip(), basvuru.id)
 
 
 def son_bildirimler(db: Session, kullanici: Kullanici) -> dict:

@@ -1,6 +1,6 @@
 # Durum (yeni oturumda önce bunu oku)
 
-Son güncelleme: 23 Aralık 2026. Portal (planın 3. adımı) bitti, kullanıcının denemesi bekleniyor. Sıradaki: chatbot (planın 4. adımı).
+Son güncelleme: 23 Aralık 2026. SGK giriş listesi ile iptal ve tarih talebi bitti, kullanıcının denemesi bekleniyor. Sıradaki: chatbot (planın 4. adımı).
 
 ## Bitti
 - ADIM 1-2 (kullanıcı commitledi): API katmanı, adresler, giriş, ana sayfa, staj günleri, yükleme.
@@ -648,6 +648,41 @@ komisyon süreyi değiştirince rehber de değişir.
 3. `frontend/src/` — "Ana sayfa, staj rehberi, belgeler ve duyuru ekranı eklendi"
 4. `e2e/testler/` — "Portal senaryoları eklendi"
 5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Portal belgeleri güncellendi"
+
+## SGK listesi, iptal ve tarih değişikliği talebi (23 Ara; bitti, commitlenmedi)
+Hocanın 10. isteği.
+
+### Ne yapıldı
+- `app/sgk_listesi.py`: onaylı stajları başladıkları haftaya göre toplar ve EK-3 şablonuyla Excel yapar. Belgelerde ayrı SGK formu olmadığı
+  için şablon aynıdır. Hatırlatma aynı dosyadadır; zamanlayıcı 5 dakikada bir bakar, günde en çok bir bildirim yazar.
+- `app/talepler.py`, `app/talep_api.py`: `GET /api/talepler`, `POST /api/basvurular/{id}/talep` ve `/talep/geri-al`,
+  `POST /api/hoca/basvurular/{id}/talep-karari`.
+- `talepler` tablosu ve `talep_en_az_gun_once` ayarı (5), göç `c1d6e8f3a254` (ileri, geri, ileri denendi). Bir başvurunun tek bekleyen talebi
+  olur; bunu veritabanındaki koşullu tekil dizin de sağlar.
+- Bildirimler artık komisyona ve büroya da gider; "Başvurular" sayfasında görünür.
+- Ekran: "Toplu işlem"in 1. adımı haftalık listeler oldu, bütün dönemi indirme düğmesi duruyor. "Başvurular"a "Talepler" sekmesi, incelemeye
+  talep kartı, öğrencinin ana sayfasına ve sonuç sayfasına "İptal ve tarih değişikliği" kartı eklendi.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_sgk_listesi.py`, `test_talepler.py`). Playwright 19 senaryo geçiyor (yeni: tarih değişikliği
+talebi).
+
+### Nasıl denenir (SGK ve talep)
+1. `ogrenci1@ornek.test` ile başvuru gönder, `uye@ornek.test` ile incelemeye alıp onayla (kod 246810).
+2. "Toplu işlem"de haftanın satırından "Listeyi indir".
+3. Öğrencide "Tarih değişikliği iste", nedenini yaz, gönder. Komisyonda "Başvurular" > "Talepler" > İncele > "Yeni tarihi kabul et".
+4. "Toplu işlem"de öğrenci yeni haftasında ve iletilmemiş görünür.
+
+### Sınav için kısa özet (SGK ve talep)
+Liste ayrı bir yerde tutulmaz, her açılışta başvurulardan hesaplanır; bu yüzden geç onaylanan ya da tarihi değişen öğrenci kendiliğinden doğru
+haftada görünür. Hatırlatmanın aynı gün ikinci kez gitmemesi işlem kaydına bakılarak sağlanır.
+
+### Commit önerisi (SGK ve talep, sırayla)
+1. `backend/app/`, `backend/alembic/versions/c1d6e8f3a254_sgk_ve_talepler.py` — "Haftalık SGK listesi, iptal ve tarih değişikliği talebi eklendi"
+2. `backend/tests/` — "SGK listesi ve talep testleri eklendi"
+3. `frontend/src/` — "SGK listeleri ve talep ekranları eklendi"
+4. `e2e/testler/` — "Tarih değişikliği talebi senaryosu eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "SGK ve talep kuralları güncellendi"
 
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.

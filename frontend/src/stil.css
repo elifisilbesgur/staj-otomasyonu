@@ -633,6 +633,7 @@ details > summary { cursor: pointer; min-height: 44px; display: flex; align-item
 .adim-karti { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; }
 .kart.adim-karti > * + * { margin-top: 0; }
 .adim-karti > div { flex: 1 1 280px; min-width: 0; }
+.adim-karti > .tam-satir { flex: 1 1 100%; }
 .adim-karti h2 { font-size: 18px; }
 .adim-karti p { color: var(--soluk); }
 .adim-no {

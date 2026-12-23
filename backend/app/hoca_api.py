@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app import basvuru_islemleri as bi, bildirimler, denetim_raporu, kisisel
+from app import basvuru_islemleri as bi, bildirimler, denetim_raporu, kisisel, talepler
 from app.basvuru_api import _hata, basvuru_detay, gizli_ek3, tam_degerler
 from app.basvuru_formu import okunur_bilgiler
 from app.giris import rol_gerekli
@@ -61,6 +61,8 @@ SEKMELER = {
 }
 SEKME_ADLARI = {"bekleyen": "Bekleyen", "incelenen": "İncelenen", "ogrencide": "Öğrencide", "onaylanan": "Onaylanan",
                 "reddedilen": "Reddedilen"}
+
+TALEP_SEKMESI = "talep"
 
 IZIN_TURLERI = {"gec_basvuru": "Dönem kapandıktan sonra başvuru", "sure_esnetme": "Süre esnetildi"}
 
@@ -115,7 +117,9 @@ def _liste_satiri(db: Session, basvuru: Basvuru, kisisel_gorur: bool) -> dict:
             return f"{s.madde_no}. madde: ayrıntısını komisyon görür"
         return s.mesaj
 
-    dikkat = [f"{a} bilgisini öğrenci düzeltti" for a in _duzeltilen_alanlar(basvuru)]
+    talep = talepler.bekleyen(basvuru)
+    dikkat = [f"{talepler.TURLER[talep.tur]} talebi var"] if talep else []
+    dikkat += [f"{a} bilgisini öğrenci düzeltti" for a in _duzeltilen_alanlar(basvuru)]
     dikkat += [mesaj(s) for s in sonuclar if s.dikkat and s.mesaj]
     rutin = [mesaj(s) for s in sonuclar if not s.dikkat and s.mesaj]
     ogrenci = basvuru.ogrenci
@@ -142,7 +146,7 @@ def basvurular(
 ) -> dict:
     """İşaretli (dikkat isteyen) başvurular üstte. Durum sekmesine, öğrenci adına ya da numarasına
     ve döneme göre süzülür."""
-    if sekme not in SEKMELER and sekme != "hepsi":
+    if sekme not in (*SEKMELER, TALEP_SEKMESI, "hepsi"):
         raise HTTPException(422, "Bilinmeyen sekme.")
     donemler = db.scalars(select(Donem).order_by(Donem.yil.desc(), Donem.staj_turu)).all()
     sorgu = select(Basvuru).join(Kullanici, Kullanici.id == Basvuru.ogrenci_id)
@@ -154,7 +158,11 @@ def basvurular(
     hepsi = db.scalars(sorgu.order_by(Basvuru.id)).all()
 
     sayilar = {s: sum(BasvuruDurumu(b.durum) in d for b in hepsi) for s, d in SEKMELER.items()}
-    secili = hepsi if sekme == "hepsi" else [b for b in hepsi if BasvuruDurumu(b.durum) in SEKMELER[sekme]]
+    talepli = [b for b in hepsi if talepler.bekleyen(b)]
+    if sekme == TALEP_SEKMESI:
+        secili = talepli
+    else:
+        secili = hepsi if sekme == "hepsi" else [b for b in hepsi if BasvuruDurumu(b.durum) in SEKMELER[sekme]]
 
     satirlar = [_liste_satiri(db, b, kisisel.gorebilir(kullanici)) for b in secili]
     # İşaretliler üstte; sonra gönderim sırası (önce gönderen önce)
@@ -166,6 +174,8 @@ def basvurular(
     return {
         "sekme": sekme,
         "sekmeler": [{"ad": s, "metin": SEKME_ADLARI[s], "sayi": sayilar[s]} for s in SEKMELER],
+        # Onaylananların içinden, talebi karar bekleyenler; toplam sayıya katılmaz
+        "talep_sayisi": len(talepli),
         "donemler": [{"id": d.id, "yil": d.yil, "staj_turu": d.staj_turu.value, "kapanis": d.kapanis,
                       "acilis": d.acilis} for d in donemler],
         "basvurular": satirlar,
@@ -214,6 +224,8 @@ def basvuru_incele(basvuru_id: int, kullanici: Kullanici = Depends(HOCA),
         "ek3": gizli_ek3(bi.ek3_olustur(durum)),
         "form_bilgileri": okunur_bilgiler(basvuru.form),
         "gecmis": _gecmis(db, basvuru),
+        "talepler": [talepler.gorunum(db, t, komisyona=True) for t in basvuru.talepler],
+        "talebe_karar_verebilir": komisyon and talepler.bekleyen(basvuru) is not None,
         "denetim_raporu": denetim_raporu.basvuru_raporu(db, basvuru),
         "belge_acabilir": komisyon,
         "inceleyen": _inceleyen(basvuru),

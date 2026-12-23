@@ -1,19 +1,21 @@
 """Toplu işlem uçları (taslak 7) ve staj bürosunun SGK işareti.
 
 Kim ne yapar:
-- Komisyon üyesi: listeyi görür, EK-3 Excel'ini indirir ("Onaylandı" -> "Büroda"), imzalanacak
+- Komisyon üyesi: haftalık SGK giriş listesini indirir (app.sgk_listesi), dönemin bütün EK-3 Excel'ini indirir ("Onaylandı" -> "Büroda"), imzalanacak
   EK-1'leri tek PDF indirir, imzalı taramayı yükler ve öğrencilere dağıtır.
 - Staj bürosu: yalnızca onaylanmış başvuruları görür ve "SGK girişi yapıldı" işaretler ("Büroda" -> "Stajda").
   EK-3 Excel'inde TC kimlik no yazdığı için onu indiremez, dosyayı komisyondan alır. Belge açamaz.
 - Danışman ve öğrenci bu uçlara giremez.
 """
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import ayarlar, belge_dosyasi, toplu_islem as ti
+from app import ayarlar, belge_dosyasi, sgk_listesi, toplu_islem as ti
 from app.basvuru_api import _hata
 from app.basvuru_islemleri import DURUM_METINLERI, IsKuraliHatasi
 from app.giris import rol_gerekli
@@ -99,6 +101,25 @@ def ek3_indir(donem_id: int | None = None, kullanici: Kullanici = Depends(KOMISY
     ti.ek3_indirildi(db, basvurular, kullanici)
     db.commit()
     ad = f"EK-3_{donem.yil}_{donem.staj_turu.value}.xlsx"
+    return Response(icerik, media_type=ti.EXCEL_TURU, headers={"Content-Disposition": f'attachment; filename="{ad}"'})
+
+
+@router.get("/sgk-listeleri")
+def sgk_listeleri(_: Kullanici = Depends(KOMISYON_YETKISI), db: Session = Depends(db_oturumu)) -> list[dict]:
+    """Haftalara göre SGK giriş listeleri; bütün dönemler birlikte."""
+    return sgk_listesi.haftalar(db)
+
+
+@router.get("/sgk.xlsx")
+def sgk_indir(hafta: date, kullanici: Kullanici = Depends(KOMISYON_YETKISI),
+              db: Session = Depends(db_oturumu)) -> Response:
+    """hafta: o haftanın pazartesisi (haftanın başka bir günü de olur)."""
+    try:
+        icerik, pazartesi = sgk_listesi.excel(db, hafta, kullanici)
+    except IsKuraliHatasi as e:
+        raise _hata(e)
+    db.commit()
+    ad = f"SGK_giris_listesi_{pazartesi.isoformat()}.xlsx"
     return Response(icerik, media_type=ti.EXCEL_TURU, headers={"Content-Disposition": f'attachment; filename="{ad}"'})
 
 

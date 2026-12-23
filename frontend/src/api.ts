@@ -333,6 +333,59 @@ export const onayVer = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/ona
 export const gonder = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/gonder`);
 export const geriCek = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/geri-cek`);
 
+// --- onaydan sonra iptal ve tarih değişikliği talebi ---
+
+export type TalepTuru = "iptal" | "tarih";
+export type NedenTuru = "isyeri" | "saglik" | "diger";
+
+export type Talep = {
+  id: number;
+  tur: TalepTuru;
+  tur_metni: string;
+  neden_turu: NedenTuru | null;
+  neden: string;
+  aciklama: string | null;
+  eski_baslangic: string;
+  eski_bitis: string;
+  yeni_baslangic: string | null;
+  yeni_bitis: string | null;
+  baslangic_gerekcesi: string | null;
+  durum: "bekliyor" | "onaylandi" | "reddedildi" | "geri_alindi";
+  durum_metni: string;
+  zaman: string;
+  cevap_zamani: string | null;
+  cevap_notu: string | null;
+};
+
+/** Komisyonun gördüğü talep: kararı veren üye ve bakılması gerekenler */
+export type HocaTalebi = Talep & { cevaplayan: string | null; uyarilar: string[] };
+
+/** Öğrencinin talep açabildiği ya da daha önce talep açtığı staj */
+export type TalepliStaj = {
+  basvuru_id: number;
+  staj_turu: StajTuru;
+  kacinci_staj: number;
+  baslangic: string;
+  bitis: string;
+  cumartesi: boolean;
+  isaretli_gunler: number[] | null;
+  gun_sayisi: number;
+  durum: string;
+  acilabilen: TalepTuru[];
+  /** Talep staj başlangıcından en az bu kadar gün önce yapılmalı */
+  en_az_gun: number;
+  gec: boolean;
+  talepler: Talep[];
+};
+
+export type YeniTalep = {
+  tur: TalepTuru; neden_turu: NedenTuru; aciklama: string; yeni_baslangic: string | null; baslangic_gerekcesi: string | null;
+};
+
+export const taleplerimiGetir = () => al<TalepliStaj[]>("/api/talepler");
+export const talepAc = (basvuruId: number, yeni: YeniTalep) => istek<TalepliStaj[]>(`/api/basvurular/${basvuruId}/talep`, yeni);
+export const talepGeriAl = (basvuruId: number) => istek<TalepliStaj[]>(`/api/basvurular/${basvuruId}/talep/geri-al`);
+
 export type Bildirim = { id: number; baslik: string; metin: string; zaman: string; okundu: boolean };
 type BildirimCevabi = { okunmamis: number; bildirimler: Bildirim[] };
 export const bildirimleriGetir = () => al<BildirimCevabi>("/api/bildirimler");
@@ -392,6 +445,8 @@ export type HocaSatiri = {
 export type HocaListesi = {
   sekme: string;
   sekmeler: { ad: string; metin: string; sayi: number }[];
+  /** Onaylananların içinde iptal ya da tarih talebi karar bekleyenler */
+  talep_sayisi: number;
   donemler: { id: number; yil: number; staj_turu: string; acilis: string | null; kapanis: string | null }[];
   basvurular: HocaSatiri[];
   karar_verebilir: boolean;
@@ -417,6 +472,8 @@ export type Inceleme = Omit<Basvuru, "belgeler"> & {
   donem: { id: number; yil: number; staj_turu: string };
   ek3: Omit<Ek3, "onay">;
   gecmis: GecmisKaydi[];
+  talepler: HocaTalebi[];
+  talebe_karar_verebilir: boolean;
   denetim_raporu: DenetimMaddesi[];
   belge_acabilir: boolean;
   inceleyen: string | null;
@@ -458,6 +515,9 @@ export const kararVer = (id: number, karar: Karar, gerekce: string | null, kisim
 
 export const donemAc = (id: number, gerekce: string) =>
   istek<Inceleme>(`/api/hoca/basvurular/${id}/donem-ac`, { gerekce });
+
+export const talepKarari = (id: number, talep_id: number, kabul: boolean, notu: string | null) =>
+  istek<Inceleme>(`/api/hoca/basvurular/${id}/talep-karari`, { talep_id, kabul, notu });
 
 export const denetimRaporuAdresi = (donemId?: number) =>
   `/api/hoca/denetim-raporu.xlsx${donemId ? `?donem_id=${donemId}` : ""}`;
@@ -522,6 +582,22 @@ const donemSorgusu = (donemId?: number) => (donemId ? `?donem_id=${donemId}` : "
 
 export const topluDurum = (donemId?: number) => al<TopluDurum>(`/api/hoca/toplu${donemSorgusu(donemId)}`);
 export const ek3ExcelAdresi = (donemId?: number) => `/api/hoca/toplu/ek3.xlsx${donemSorgusu(donemId)}`;
+/** Bir haftada başlayacak stajların SGK giriş listesi; bütün dönemler birlikte */
+export type SgkHaftasi = {
+  /** Haftanın pazartesisi */
+  hafta: string;
+  /** Listenin hazır olması gereken gün: bir önceki çarşamba */
+  son_gun: string;
+  kalan_gun: number;
+  ogrenci: number;
+  iletilmeyen: number;
+  karar_bekleyen: number;
+  talep_bekleyen: number;
+  yurt_disi: number;
+};
+
+export const sgkListeleri = () => al<SgkHaftasi[]>("/api/hoca/toplu/sgk-listeleri");
+export const sgkExcelAdresi = (hafta: string) => `/api/hoca/toplu/sgk.xlsx?hafta=${hafta}`;
 export const ek1PdfAdresi = (donemId?: number) => `/api/hoca/toplu/ek1.pdf${donemSorgusu(donemId)}`;
 export const taramaAdresi = (taramaId: number) => `/api/hoca/toplu/tarama/${taramaId}/dosya`;
 
@@ -627,6 +703,7 @@ export type Portal = {
     is_gunu: number;
     en_az_gun_once: number;
     haftalik_en_az_gun: number;
+    talep_en_az_gun: number;
     vlog_dakika: number;
     sartlar: { staj_defteri: boolean; vlog: boolean; sicil_fisi: boolean; ek2: boolean };
     form_surumleri: Record<string, { dokuman_no: string; revizyon_no: string; revizyon_tarihi: string | null }>;

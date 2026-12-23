@@ -41,6 +41,8 @@ VARSAYILAN_AYARLAR: list[tuple[str, Any, bool]] = [
     ("en_buyuk_dosya_mb", 10, True),
     # Başvuru staj başlangıcından en az bu kadar takvim günü önce yapılmalı; geç kalan uyarılır (54. kontrol)
     ("teslim_en_az_gun_once", 10, True),
+    # İptal ve tarih değişikliği talebi staj başlangıcından en az bu kadar gün önce; geç talep komisyona işaretlenir
+    ("talep_en_az_gun_once", 5, True),
     # Güncel form sürümleri (4. bölüm)
     ("form_surumleri", VARSAYILAN_FORM_SURUMLERI, True),
     # EK-2

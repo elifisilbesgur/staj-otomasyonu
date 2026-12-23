@@ -1,6 +1,6 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 11. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 12. sürüm.
 
 **23 Aralık 2026 kararı:** Hocanın başvuru süresi kuralları geldi (3. bölüm): en az 10 gün önce başvuru, geç başvuruda uyarı, son gün 15 Temmuz, iki kişilik komisyon. Formlarda ve EK-1 denetim kurallarının 21. maddesinde yazan 20 gün yerine **10 gün** esas alınır.
 
@@ -178,6 +178,12 @@ Eski form kontrolü, formun sağ üstündeki doküman no ve revizyon bilgisinden
 
 N-U sütunları yalnızca EK-2 verilen stajda doldurulur. Diğerlerinde A-M yeterlidir.
 
+**SGK giriş listesi (hocanın isteği, 23 Aralık 2026):** Belgelerde SGK girişi için EK-3'ten ayrı bir form yoktur; T.C. no, staj tarihleri ve işe giriş bildirgesinin gideceği e-posta EK-3'tedir. Bu yüzden liste EK-3 dosyasıdır, ama hafta hafta çıkar.
+
+- Pazartesi başlayan haftanın listesi en geç bir önceki çarşamba hazır olur. O haftanın başka bir gününde başlayan da aynı listededir. **Karar**
+- Liste yalnızca SGK girişi yapılmamış onaylı stajları içerir; yaz ve dönem içi birliktedir. Yurt dışı stajı girmez.
+- Komisyon indirince başvuru "Büroda" olur. Sonradan onaylanan öğrenci yüzünden liste yeniden "iletilmedi" görünür.
+
 ## 7. Boş kalabilen alanlar
 
 Şu alanlar boşsa öğrenciye mesaj gitmez:
@@ -232,8 +238,21 @@ Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor
 |---|---|
 | Onay gelmediyse komisyona yaz | Staja 10 gün kala |
 | SGK kaydını e-Devlet'ten kontrol et | Staja 3 gün kala |
-| Tarih değişikliğini ya da vazgeçmeyi dilekçeyle bildir | En az 5 gün önce |
+| Tarih değişikliğini ya da vazgeçmeyi sistemden iste | En az 5 gün önce |
 | Defter ve sicil fişini teslim et | Bitişten sonra 2 ay içinde |
+
+Komisyona yapılan hatırlatma (hocanın isteği, 23 Aralık 2026): gelecek pazartesinin SGK listesi iletilmediyse hafta başında ve çarşamba birer kez, çarşamba geçtiyse iletilmeyen öğrenci kaldıkça her gün. Saat 08.00'den önce gitmez. İki komisyon üyesine de gider.
+
+### Onaydan sonra iptal ve tarih değişikliği (hocanın isteği, 23 Aralık 2026)
+
+- Öğrenci, onaylanmış stajı için iptal ya da tarih değişikliği talep eder. İşyerinden kaynaklı, sağlık ya da başka çok geçerli bir neden seçip açıklaması zorunludur. **Karar**
+- Kararı komisyon verir, birinin kararı yeterlidir. Kabul edilmezse not yazmak zorunludur. Karar verilene kadar staj aynen geçerlidir. **Karar**
+- Talep staja en az 5 gün kala yapılmalıdır; geç talep durdurulmaz, komisyona işaretlenir. Panelden değişir. **Karar**
+- Başlamış stajın tarihi değişmez. İptal, stajın son gününe kadar istenebilir.
+- Yeni tarih başvurudaki kurallara uyar (tatil, bütünleme, güz dersleri, gerekçe, diğer stajla çakışma). Bitişi sistem hesaplar.
+- Tarih değişince başvuru "Onaylandı" olur ve yeni haftasının SGK listesine girer. Bilgisi daha önce büroya iletildiyse büroya bildirim gider.
+- Nedeni yalnızca öğrenci ve komisyon görür; bildirimde yazmaz.
+- EK-1 formunda ayrıca Fakülteye dilekçe isteniyor. Sistemdeki talep dilekçenin yerine geçer mi, hoca söylemedi; rehber ikisini de yazar.
 
 ## 11. Staj sonu kuralları
 
@@ -385,6 +404,7 @@ Kuralların hepsi karara bağlandı. Yalnızca şunlar ileride değişebilir:
 - Hocanın staj tarihleri ve tatil isteği (23 Aralık 2026)
 - Hocanın dönem içi staj belgeleri isteği (23 Aralık 2026)
 - Hocanın komisyon incelemesi isteği (23 Aralık 2026)
+- Hocanın SGK listesi ve onay sonrası talep isteği (23 Aralık 2026)
 - [17 adımlık staj süreci](https://civa.gen.tr/ceng_staj/staj_sureci.html)
 - [Öğrenci e-posta adresinin biçimi](https://uzem.balikesir.edu.tr/en/information-for-newly-enrolled-students)
 - [Bölüm staj sayfası](https://ceng.balikesir.edu.tr/staj)

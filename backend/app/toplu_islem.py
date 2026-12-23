@@ -43,7 +43,7 @@ EK3_ILK_SATIR = 3                   # şablonda 1. satır bölüm başlıkları,
 EXCEL_TURU = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def _ogrenci_sirasi(b: Basvuru) -> tuple:
+def ogrenci_sirasi(b: Basvuru) -> tuple:
     return (b.ogrenci.ogrenci_no or "", b.ogrenci.ad_soyad or "", b.id)
 
 
@@ -52,7 +52,7 @@ def liste(db: Session, donem_id: int, durumlar=LISTEDEKI_DURUMLAR) -> list[Basvu
     basvurular = db.scalars(select(Basvuru).where(
         Basvuru.donem_id == donem_id, Basvuru.durum.in_(durumlar),
     )).all()
-    return sorted(basvurular, key=_ogrenci_sirasi)
+    return sorted(basvurular, key=ogrenci_sirasi)
 
 
 def imzali_ek1(basvuru: Basvuru) -> Belge | None:
@@ -87,9 +87,15 @@ def _ek3_degerleri(db: Session, basvuru: Basvuru) -> list[list]:
     """Öğrencinin onayladığı EK-3; onay yoksa (eski kayıt) belgelerden hesaplanır."""
     onay = gecerli_onay(db, basvuru)
     if onay is not None:
-        return onay.bilgiler
-    ek3 = ek3_olustur(durum_hesapla(db, basvuru))
-    return [[h["sutun"], h["deger"]] for h in ek3["ogrenci_bilgileri"] + ek3["isletme_bilgileri"]]
+        degerler = onay.bilgiler
+    else:
+        ek3 = ek3_olustur(durum_hesapla(db, basvuru))
+        degerler = [[h["sutun"], h["deger"]] for h in ek3["ogrenci_bilgileri"] + ek3["isletme_bilgileri"]]
+    if any(t.tur == "tarih" and t.durum == "onaylandi" for t in basvuru.talepler):
+        # Formda eski tarih yazar; komisyonun kabul ettiği yeni tarih geçerlidir
+        yeni = {"staj_baslama": f"{basvuru.baslangic:%d.%m.%Y}", "staj_bitis": f"{basvuru.bitis:%d.%m.%Y}"}
+        degerler = [[s, yeni.get(ALAN_ADLARI.get(s, ""), d)] for s, d in degerler]
+    return degerler
 
 
 def ek3_excel(db: Session, basvurular: list[Basvuru]) -> bytes:
@@ -116,16 +122,17 @@ def ek3_excel(db: Session, basvurular: list[Basvuru]) -> bytes:
     return cikti.getvalue()
 
 
-def ek3_indirildi(db: Session, basvurular: list[Basvuru], kullanici: Kullanici) -> int:
+def ek3_indirildi(db: Session, basvurular: list[Basvuru], kullanici: Kullanici, *,
+                  islem: str = "ek3_excel_indirildi", ad: str = "EK-3 Excel listesi", ayrinti: dict | None = None) -> int:
     """Komisyon indirince "Onaylandı" olanlar "Büroda" olur. Kaç başvurunun değiştiğini döndürür."""
     degisen = 0
     for b in basvurular:
         if b.durum == BasvuruDurumu.onaylandi.value:
             durum_degistir(db, b, BasvuruDurumu.buroda, kullanici.id,
-                           "EK-3 Excel listesi indirildi; staj bürosuna iletildi.")
+                           f"{ad} indirildi; staj bürosuna iletildi.")
             degisen += 1
-    islem_yaz(db, "ek3_excel_indirildi", kullanici_id=kullanici.id, yeni=str(len(basvurular)),
-              ayrinti={"basvurular": [b.id for b in basvurular]})
+    islem_yaz(db, islem, kullanici_id=kullanici.id, yeni=str(len(basvurular)),
+              ayrinti={**(ayrinti or {}), "basvurular": [b.id for b in basvurular]})
     return degisen
 
 

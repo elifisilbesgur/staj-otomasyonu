@@ -10,6 +10,10 @@ import { useBasvuru } from "../kancalar";
 import { Kutu, Rozet, SureUyarisi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag, git } from "../yonlendirme";
 import { Bildirimler } from "./Bildirimler";
+import { Talepler } from "./Talepler";
+
+/** Onaydan sonraki, tarih değişikliği ya da iptal istenebilen durumlar */
+const ONAYLI = new Set(["onaylandi", "buroda", "stajda"]);
 
 type Is = { baslik: string; metin: ReactNode; dugme?: { yazi: string; adres: string } };
 
@@ -46,7 +50,8 @@ function siradakiIs(form: BasvuruFormu | null, b: Basvuru | null, donem: Donem |
       baslik: b.siradaki_adim ?? `Başvurun: ${b.durum_metni}`,
       metin: b.gonderim_zamani
         ? `Başvurunu ${gunSaat(b.gonderim_zamani)} tarihinde gönderdin. ${b.geri_cekilebilir
-          ? "Hocan incelemeye alana kadar geri çekip değiştirebilirsin." : "Artık değişiklik yapamazsın."}`
+          ? "Hocan incelemeye alana kadar geri çekip değiştirebilirsin."
+          : ONAYLI.has(b.durum) ? "Tarih değişikliği ya da iptal için bu sayfadan talep gönderebilirsin." : "Artık değişiklik yapamazsın."}`
         : "Başvurun hocanda. Artık değişiklik yapamazsın.",
       dugme: { yazi: "Başvurunun durumu", adres: ADRESLER.sonuc },
     };
@@ -323,6 +328,7 @@ export function AnaSayfa({ kullanici, kullaniciDegisti }: { kullanici: Kullanici
         </div>
       )}
       <Bildirimler />
+      <Talepler />
       {(form || basvuru) && <Surec form={form} basvuru={basvuru} />}
       {basvuru && (
         <div className="iki-sutun">
