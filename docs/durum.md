@@ -1,6 +1,6 @@
 # Durum (yeni oturumda önce bunu oku)
 
-Son güncelleme: 23 Aralık 2026. Komisyon incelemesi (hocanın 8. promptu) bitti, kullanıcının denemesi bekleniyor. Sıradaki: portal (planın 3. adımı).
+Son güncelleme: 23 Aralık 2026. Portal (planın 3. adımı) bitti, kullanıcının denemesi bekleniyor. Sıradaki: chatbot (planın 4. adımı).
 
 ## Bitti
 - ADIM 1-2 (kullanıcı commitledi): API katmanı, adresler, giriş, ana sayfa, staj günleri, yükleme.
@@ -16,11 +16,11 @@ Son güncelleme: 23 Aralık 2026. Komisyon incelemesi (hocanın 8. promptu) bitt
 - Tema seçimi: `index.html` içindeki küçük betik sayfa çizilmeden `<html data-tema>` koyar (önce
   localStorage "tema", yoksa sistem teması). `tema.ts` (useTema) düğmeyle değiştirir ve saklar; kullanıcı
   seçim yapmadıysa sistem teması değişince sayfa da değişir.
-- `menu.ts`: menünün tek listesi (ad, adres, kimin: herkes/ogrenci, hazir). Ana sayfa, Staj süreci, Soru sor
+- `menu.ts`: menünün tek listesi (ad, adres, kimin: herkes/ogrenci/hoca, hazir). Soru sor
   `hazir: false` (görünmez). Yeni sayfa: listeye satır + `main.tsx`'te sayfa seçimi.
 - `bilgiler.ts`: komisyon e-postası, oda (uydurma, kullanıcı dolduracak) ve giriş ekranının örnek e-postaları.
 - `sayfalar/BizeUlasin.tsx` (`/bize-ulasin`): girişsiz de açılır (`yonlendirme.tsx` HERKESE_ACIK).
-- `ortak.tsx` Cerceve: üst çubuk (☰ yalnızca ≤900 px, "Staj Portalı · Bilgisayar Mühendisliği", tema
+- `ortak.tsx` Cerceve: üst çubuk (☰ yalnızca ≤1100 px, "Staj Portalı · Bilgisayar Mühendisliği", tema
   düğmesi), sol menü (genel öğeler, "Başvuru" başlığıyla öğrenci sayfaları, altta giriş yoksa "Giriş yap"
   bağlantısı; varsa BAÜN yer tutucusu, ad soyad, numara, rol, "Çıkış yap"). Giriş ve ilk giriş de çerçevede.
   Telefonda menü üstten açılır; Esc kapatır ve odağı ☰'ye döndürür, sayfa değişince kapanır, örtüye basınca kapanır.
@@ -616,10 +616,45 @@ bekletir, ikincisi yeni durumu görüp reddedilir.
 4. `e2e/testler/` — "İnceleme senaryoları eklendi"
 5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "İnceleme kuralları ve durum belgesi güncellendi"
 
+## Portal (23 Ara; bitti, commitlenmedi)
+Planın 3. adımı: ana sayfa, belgeler, 17 adımlık rehber. Üçü de giriş istemez.
+
+### Ne yapıldı
+- `app/portal_api.py`: `GET /api/portal` başvuru dönemini, rehberde geçen sayıları, form sürümlerini ve yayındaki duyuruları verir. Kişisel
+  bilgi ve duyuruyu ekleyenin adı yoktur. `/api/duyurular` yalnızca komisyona açıktır.
+- `duyurular` tablosu, göç `b9c4d1e7f238` (ileri, geri, ileri denendi). Duyuru silinmez, yayından kalkar; işlemler kayda geçer.
+- `/api/bos-formlar/{tur}` artık giriş istemez ve sicil fişini de verir. El kitabı, yönerge, zorunluluk belgesi, defter kapağı ve defter
+  sayfası okulun sitesine bağlantıdır (`bilgiler.ts`).
+- `rehber.tsx`: sıra bölümün staj süreci sayfasından, kurallar `güncel_ayarlar.md`'den. Süre, tarih ve şartlar panelden okunur; kapatılan
+  şartın adımında "Bu dönem istenmiyor" yazar.
+- `/` adresi giriş yapanlara da açılır; girişten sonra herkes yine kendi sayfasına gider. Üstteki ad ana sayfaya bağlantıdır.
+- Menüye üç öğe geldiği için ☰ 1100 pikselde başlar. Hoca menüsünde genel sayfalardan yalnızca "Ana sayfa" görünür.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_portal.py`, 23 test). Playwright 18 senaryo geçiyor (yeni: portal, duyuru).
+
+### Nasıl denenir (portal)
+1. Giriş yapmadan `http://localhost:5174` adresini aç; "Staj rehberi" ve "Belgeler" sayfalarına gir, bir form indir.
+2. `baskan@ornek.test` ile gir (kod 246810), "Duyurular"dan duyuru ekle; girişsiz pencerede ana sayfayı yenile.
+3. "Yönetim paneli"nden vlogu kapat; rehberin 16. adımında "Bu dönem istenmiyor" yazar.
+
+### Sınav için kısa özet (portal)
+Ana sayfa herkese açıktır, bu yüzden tek bir uç yalnızca gösterilecek bilgiyi döndürür. Rehberdeki sayılar metne yazılmaz, ayarlardan gelir:
+komisyon süreyi değiştirince rehber de değişir.
+
+### Commit önerisi (portal, sırayla)
+1. `backend/app/`, `backend/alembic/versions/b9c4d1e7f238_duyurular.py` — "Portal bilgileri ve duyurular eklendi"
+2. `backend/tests/` — "Portal testleri eklendi"
+3. `frontend/src/` — "Ana sayfa, staj rehberi, belgeler ve duyuru ekranı eklendi"
+4. `e2e/testler/` — "Portal senaryoları eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Portal belgeleri güncellendi"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
-- 4. aşama ve arayüz yenileme bitti; 5. aşama (portal ve chatbot) kullanıcı onaylayınca.
-- Onaylı planın sırası: portal, chatbot, bildirim, staj sonu, yerel yapay zekâ ve PWA, prova.
+- 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.
+- Rehberin 17. adımında teslim süresi sayıyla yazmaz, "Başvurum" sayfasına yönlendirir. Onaylı plandaki 1 aylık teslim süresi staj sonu
+  adımında (planın 6. adımı) işlenecek; `teslim_suresi_ay` şu an 2.
+- Onaylı planın sırası: chatbot, bildirim, staj sonu, yerel yapay zekâ ve PWA, prova.
 
 ## Dosyalar
 - frontend/src: `api.ts` (istekler, tipler), `yonlendirme.tsx` (adresler), `main.tsx` (giriş/rol
@@ -628,7 +663,7 @@ bekletir, ikincisi yeni durumu görüp reddedilir.
   `stil.css`, `tema.ts` (tema seçimi), `menu.ts` (menü listesi), `bilgiler.ts` (iletişim),
   `adimlar.tsx` (adım çubuğu),
   `sayfalar/` (Giris, AnaSayfa, BasvuruAdimlari, StajGunleri, OkulBelgeleri, Belgeler, Ek3, Sonuc, Bildirimler,
-  BizeUlasin).
+  BizeUlasin, Portal, Rehber, Formlar), `rehber.tsx` (17 adımın metni).
 - `docker-compose.sahte.yml`: geliştirme ortamını sahte okuyucuyla açar.
 - `docker-compose.e2e.yml`: ayrı test ortamı (backend-e2e, frontend-e2e :5174, playwright).
   Veritabanı staj_e2e her açılışta sıfırlanır (`backend/app/e2e_hazirla.py`), belgeler veri/e2e.
@@ -636,10 +671,11 @@ bekletir, ikincisi yeni durumu görüp reddedilir.
 - `e2e/`: package.json (@playwright/test 1.66.0), playwright.config.ts, testler/.
 
 ## Adresler
+Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 `/giris`, `/uye-ol`, `/ilk-giris`, `/basvurum`, `/basvurum/form`, `/basvurum/bilgiler`,
 `/basvurum/isyeri`, `/basvurum/yetkili`, `/basvurum/staj-gunleri`, `/basvurum/okul-belgeleri`, `/basvurum/belgeler`,
 `/basvurum/ek3`, `/basvurum/sonuc`, `/bize-ulasin` (girişsiz), `/hoca/basvurular`, `/hoca/basvurular/{id}`,
-`/hoca/toplu-islem` (komisyon, büro), `/hoca/yonetim` (komisyon), `/hoca/hesaplar` (başkan).
+`/hoca/toplu-islem` (komisyon, büro), `/hoca/yonetim` (komisyon), `/hoca/duyurular` (komisyon), `/hoca/hesaplar` (başkan).
 
 ## Komutlar
 - Sahte okuyucuyla geliştirme: `docker compose -f docker-compose.yml -f docker-compose.sahte.yml up -d`

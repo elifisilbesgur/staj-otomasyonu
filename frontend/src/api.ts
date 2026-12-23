@@ -344,7 +344,7 @@ export const gizliBilgiler = (id: number) => al<GizliBilgiler>(`/api/basvurular/
 export const hocaGizliBilgiler = (id: number) => al<GizliBilgiler>(`/api/hoca/basvurular/${id}/gizli-bilgiler`);
 
 export const belgeAdresi = (belgeId: number) => `/api/belgeler/${belgeId}/dosya`;
-export const bosFormAdresi = (tur: BelgeTuru) => `/api/bos-formlar/${tur}`;
+export const bosFormAdresi = (tur: BelgeTuru | "SICIL-FISI") => `/api/bos-formlar/${tur}`;
 
 // --- hesaplar (yalnızca komisyon başkanı) ---
 
@@ -617,3 +617,27 @@ export const maddeEkle = (donemId: number, belge: string, aciklama: string) =>
 export const geriAlOnizle = (gecmisId: number) => istek<Onizleme>(`/api/yonetim/gecmis/${gecmisId}/geri-al/onizle`);
 export const geriAl = (gecmisId: number) =>
   istek<{ gecmis_id: number; etkilenen: number }>(`/api/yonetim/gecmis/${gecmisId}/geri-al`);
+
+// --- portal (giriş istemez) ve duyurular (komisyon) ---
+
+export type Portal = {
+  yaz: { yil: number; acilis: string | null; kapanis: string | null; acik: boolean; acilacak: boolean; kalan_gun: number | null } | null;
+  kurallar: {
+    staj_sayisi: number;
+    is_gunu: number;
+    en_az_gun_once: number;
+    haftalik_en_az_gun: number;
+    vlog_dakika: number;
+    sartlar: { staj_defteri: boolean; vlog: boolean; sicil_fisi: boolean; ek2: boolean };
+    form_surumleri: Record<string, { dokuman_no: string; revizyon_no: string; revizyon_tarihi: string | null }>;
+  } | null;
+  duyurular: { id: number; baslik: string; metin: string; zaman: string }[];
+};
+
+export type DuyuruIstegi = { baslik: string; metin: string; yayinda: boolean };
+export type Duyuru = DuyuruIstegi & { id: number; zaman: string; degisiklik_zamani: string | null; ekleyen: string };
+
+export const portalGetir = () => istek<Portal>("/api/portal", undefined, "GET");
+export const duyurulariGetir = () => istek<Duyuru[]>("/api/duyurular", undefined, "GET");
+export const duyuruEkle = (d: DuyuruIstegi) => istek<Duyuru>("/api/duyurular", d);
+export const duyuruDegistir = (id: number, d: DuyuruIstegi) => istek<Duyuru>(`/api/duyurular/${id}`, d, "PUT");

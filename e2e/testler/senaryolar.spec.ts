@@ -260,7 +260,7 @@ test.describe("telefonda menü", () => {
     await page.keyboard.press("Enter");
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     await expect(bizeUlasin).toBeVisible();
-    await expect(bizeUlasin).toBeFocused();
+    await expect(page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Ana sayfa" })).toBeFocused();
     await expect(page.getByRole("link", { name: "Giriş yap" })).toBeVisible();
     await yatayKaydirmaYok(page);
 
@@ -277,6 +277,37 @@ test.describe("telefonda menü", () => {
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await yatayKaydirmaYok(page);
   });
+});
+
+test("portal: giriş yapmadan ana sayfa, 17 adımlık rehber ve belgeler açılıyor, form iniyor", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "Staj başvurunu buradan yap" })).toBeVisible();
+  await expect(page.getByText("44 gün kaldı")).toBeVisible();
+  await expect(page.getByText("Son gün 15 Temmuz Perşembe")).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Staj rehberi" }).click();
+  await expect(page.locator(".rehber-adim")).toHaveCount(17);
+  await expect(page.getByText("SGK girişin yapılmadan staja başlama.")).toBeHidden();
+  await page.getByText("SGK girişini kontrol et").click();
+  await expect(page.getByText("SGK girişin yapılmadan staja başlama.")).toBeVisible();
+  await page.getByRole("button", { name: "Hepsini aç" }).click();
+  await expect(page.locator(".rehber-adim[open]")).toHaveCount(17);
+
+  await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Belgeler" }).click();
+  await expect(page.getByRole("link", { name: "Staj El Kitabı" })).toHaveAttribute("href", /\.pdf$/);
+  for (const [ad, dosya] of [["EK-1,", "EK-1.docx"], ["EK-1A,", "EK-1A.docx"], ["EK-2,", "EK-2.docx"], ["Staj sicil fişi", "Sicil_fisi.docx"]]) {
+    const inen = page.waitForEvent("download");
+    await page.getByRole("link", { name: ad }).click();
+    expect((await inen).suggestedFilename()).toBe(dosya);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const adres of ["/", "/staj-rehberi", "/belgeler"]) {
+    await page.goto(adres);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await yatayKaydirmaYok(page);
+  }
 });
 
 test("üyelik: numara kullanıcı adı oluyor, e-posta kodla doğrulanıyor", async ({ page }) => {
@@ -420,6 +451,24 @@ test.describe("komisyon üyesi", () => {
     } finally {
       await ogrenci.close();
     }
+  });
+
+  test("duyuru ekliyor, girişsiz ana sayfada görünüyor; kaldırınca kayboluyor", async ({ browser }) => {
+    await page.goto("/hoca/duyurular");
+    await page.getByLabel("Başlık").fill("Staj toplantısı");
+    await page.getByLabel("Metin").fill("Toplantı pazartesi yapılacak.");
+    await page.getByRole("button", { name: "Yayınla" }).click();
+    await expect(page.getByText("Duyuru yayınlandı.")).toBeVisible();
+
+    const ziyaretci = await browser.newPage();
+    await ziyaretci.goto("/");
+    await expect(ziyaretci.getByRole("heading", { name: "Staj toplantısı" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Staj toplantısı: yayından kaldır" }).click();
+    await expect(page.getByText("Yayında değil")).toBeVisible();
+    await ziyaretci.reload();
+    await expect(ziyaretci.getByText("Şu an duyuru yok.")).toBeVisible();
+    await ziyaretci.close();
   });
 
   test("panelden teslim süresini değiştiriyor, değişiklik geçmişte görünüyor", async () => {

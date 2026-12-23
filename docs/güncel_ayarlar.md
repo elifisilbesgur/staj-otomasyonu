@@ -1,6 +1,6 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 10. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 11. sürüm.
 
 **23 Aralık 2026 kararı:** Hocanın başvuru süresi kuralları geldi (3. bölüm): en az 10 gün önce başvuru, geç başvuruda uyarı, son gün 15 Temmuz, iki kişilik komisyon. Formlarda ve EK-1 denetim kurallarının 21. maddesinde yazan 20 gün yerine **10 gün** esas alınır.
 
@@ -130,6 +130,8 @@ Eski form kontrolü, formun sağ üstündeki doküman no ve revizyon bilgisinden
 **Microsoft (Teams) ile giriş:** Hazır, kapalı. Okulun Bilgi İşlem birimi uygulama kaydını yapıp üç değeri verince açılır; normal girişi etkilemez. **Geçici**
 
 **Kişisel bilgiler:** T.C. kimlik no, IBAN, doğum tarihi ve öğrencinin cep telefonunu yalnızca öğrencinin kendisi ve komisyon görür. Danışman ve staj bürosu "Gizli" yazısını görür. EK-3 Excel'inde T.C. kimlik no olduğu için listeyi yalnızca komisyon indirir ve büroya iletir. T.C. kimlik no ve IBAN ekranda kapalı durur, "Göster" ile açılır; komisyonun açması kayda geçer. **Karar** (23 Aralık 2026)
+
+**Portal (planın 3. adımı):** Ana sayfa, 17 adımlık staj rehberi ve belgeler sayfası giriş istemez. Boş EK-1, EK-1A, EK-2 ve sicil fişi buradan iner; el kitabı ve yönerge okulun sitesinden açılır. Duyuruları komisyon ekler, düzeltir ve yayından kaldırır; duyuru silinmez. **Karar** (23 Aralık 2026)
 
 ## 5. EK-2
 
@@ -383,6 +385,7 @@ Kuralların hepsi karara bağlandı. Yalnızca şunlar ileride değişebilir:
 - Hocanın staj tarihleri ve tatil isteği (23 Aralık 2026)
 - Hocanın dönem içi staj belgeleri isteği (23 Aralık 2026)
 - Hocanın komisyon incelemesi isteği (23 Aralık 2026)
+- [17 adımlık staj süreci](https://civa.gen.tr/ceng_staj/staj_sureci.html)
 - [Öğrenci e-posta adresinin biçimi](https://uzem.balikesir.edu.tr/en/information-for-newly-enrolled-students)
 - [Bölüm staj sayfası](https://ceng.balikesir.edu.tr/staj)
 - Formlar: KDYS.FR.0296, 0297, 0298, EK-3 Excel listesi ve sicil fişi

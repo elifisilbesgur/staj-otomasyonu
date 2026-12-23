@@ -94,7 +94,7 @@ def basvuru_donemi(
 ) -> dict:
     """Ana sayfa ve staj günleri ekranı için: dönemin tarihleri, en erken başlangıç, seçenekler."""
     bugun = saat.bugun()
-    yil = bugun.year if bugun.month <= 9 else bugun.year + 1
+    yil = bi.guncel_yaz_yili()
     try:
         donem = bi.yaz_donemi(db, yil)
     except bi.IsKuraliHatasi as e:
@@ -550,12 +550,13 @@ def geri_cek(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Sessi
 
 # --- boş formlar ---------------------------------------------------------------------
 
-BOS_FORMLAR = {"EK-1": "EK-1.docx", "EK-1A": "EK-1A.docx", "EK-2": "EK-2.docx"}
+BOS_FORMLAR = {"EK-1": "EK-1.docx", "EK-1A": "EK-1A.docx", "EK-2": "EK-2.docx",
+               "SICIL-FISI": "Sicil_fisi.docx"}
 
 
 @router.get("/bos-formlar/{tur}")
-def bos_form(tur: str, _: Kullanici = Depends(gecerli_kullanici)):
-    """Kökteki bos_formlar/ klasöründeki boş EK-1, EK-1A ve EK-2 formları indirilir."""
+def bos_form(tur: str):
+    """Kökteki bos_formlar/ klasöründeki boş resmî formlar. Okulun sitesinde de açık oldukları için giriş istenmez."""
     ad = BOS_FORMLAR.get(tur.upper())
     yol = Path(yapilandirma().bos_formlar_klasoru) / ad if ad else None
     if yol is None or not yol.is_file():

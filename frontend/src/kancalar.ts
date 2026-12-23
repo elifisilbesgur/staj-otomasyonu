@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   adimKaydet, basvuruDonemi, basvuruFormu, type Basvuru, type BasvuruFormu, type Donem, type FormBilgileri,
-  type FormCevabi, type FormDegeri, type YaziliAdim,
+  portalGetir, type FormCevabi, type FormDegeri, type Portal, type YaziliAdim,
 } from "./api";
 import { okumaSuruyor } from "./durum";
 
@@ -122,4 +122,16 @@ export function useAdimKaydi(form: BasvuruFormu, adim: YaziliAdim, cevabiKoy: (c
   useEffect(() => () => { kaydet().catch(() => undefined); }, [kaydet]);
 
   return { degerler, yaz, kaydet, hal, hata };
+}
+
+/** Girişsiz sayfaların ortak verisi: başvuru dönemi, kurallar, duyurular. */
+export function usePortal(): { veri: Portal | null; hata: string } {
+  const [veri, setVeri] = useState<Portal | null>(null);
+  const [hata, setHata] = useState("");
+  useEffect(() => {
+    let iptal = false;
+    portalGetir().then((v) => { if (!iptal) setVeri(v); }).catch((e) => { if (!iptal) setHata((e as Error).message); });
+    return () => { iptal = true; };
+  }, []);
+  return { veri, hata };
 }

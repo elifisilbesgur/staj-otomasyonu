@@ -422,6 +422,20 @@ class Bildirim(Taban):
     eposta_durumu: Mapped[str] = mapped_column(String(20), index=True)
 
 
+class Duyuru(Taban):
+    """Portalın ana sayfasındaki duyuru. Silinmez, yayından kaldırılır."""
+
+    __tablename__ = "duyurular"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    baslik: Mapped[str] = mapped_column(String(150))
+    metin: Mapped[str] = mapped_column(Text)
+    yayinda: Mapped[bool] = mapped_column(Boolean, default=True)
+    ekleyen_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
+    zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    degisiklik_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class IslemKaydi(Taban):
     __tablename__ = "islem_kaydi"
 

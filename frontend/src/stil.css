@@ -77,7 +77,8 @@ h3 { font-size: 17px; line-height: 1.3; font-weight: 650; }
   background: var(--ust-zemin); border: 1px solid var(--cizgi); border-radius: var(--kose-hap); box-shadow: var(--golge);
   -webkit-backdrop-filter: var(--bulaniklik); backdrop-filter: var(--bulaniklik);
 }
-.marka { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.marka { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.marka:hover { color: inherit; }
 .marka-yazi { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .marka b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
 .marka-ust { font-size: 12.5px; color: var(--soluk); }
@@ -115,6 +116,8 @@ h3 { font-size: 17px; line-height: 1.3; font-weight: 650; }
 }
 .kimlik-yazi { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; line-height: 1.3; }
 .kimlik-ad { font-weight: 600; font-size: 14px; color: var(--metin); }
+.ust-kimlik .kimlik-yazi { max-width: 128px; }
+.ust-kimlik .kimlik-yazi span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .perde { display: none; }
 
 /* Sayfa geçişi: üst çubuk yerinde kalır, içerik yumuşakça değişir (yonlendirme.tsx). */
@@ -162,6 +165,8 @@ main {
 .siradaki h1 { font-size: 52px; }
 .siradaki p { font-size: 17px; color: var(--soluk); max-width: 52ch; }
 .siradaki .dugme { margin-top: 12px; }
+.siradaki .dugmeler { margin-top: 12px; }
+.siradaki .dugmeler .dugme { margin-top: 0; }
 .selam { font-size: 17px; font-weight: 550; }
 .durum-hap {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--kose-hap);
@@ -486,10 +491,10 @@ legend { font-weight: 600; padding: 0; margin-bottom: 10px; }
 
 /* --- Telefon ve tablet: menü ☰ ile çubuğun altında açılır ------------------------------ */
 
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
   .ust-kimlik .kimlik-yazi { display: none; }
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   :root { --ust-yukseklik: 60px; --ust-bosluk: 10px; }
   .ust { width: calc(100% - 20px); display: flex; gap: 10px; padding: 0 8px; }
   .menu-dugme { display: inline-grid; }
@@ -779,3 +784,34 @@ main:has(> .giris-sahne) { max-width: none; padding: 0; }
 .tatil-tablosu td:last-child { text-align: right; padding-right: 0; width: 1%; }
 .tatil-ekle { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .tatil-ekle .panel-izgara { width: 100%; }
+
+/* --- Portal: ana sayfa, belgeler, staj rehberi, duyurular --------------------------------- */
+
+.sayfa-bag { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; color: var(--metin); text-decoration: none; }
+.sayfa-bag:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.sayfa-bag span { display: flex; flex-direction: column; min-width: 0; }
+.sayfa-bag small { font-size: 14.5px; color: var(--soluk); }
+.bag-listesi { list-style: none; padding: 0; }
+.bag-listesi li + li { border-top: 1px solid var(--cizgi); }
+.duyuru { padding: 16px 0; overflow-wrap: anywhere; }
+.duyuru h3 { margin-bottom: 4px; }
+.duyuru p { white-space: pre-line; max-width: 70ch; }
+.duyuru time { font-size: 14px; color: var(--soluk); }
+.form-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 18px 0; }
+.form-satiri > div { flex: 1 1 320px; min-width: 0; }
+.form-satiri h3 { margin-bottom: 2px; }
+.rehber-adim summary { gap: 14px; padding: 10px 0; list-style: none; font-weight: 600; font-size: 17px; }
+.rehber-adim summary::-webkit-details-marker { display: none; }
+.rehber-adim summary::after {
+  content: ""; flex: none; width: 9px; height: 9px; margin: 0 6px 0 auto; border: solid var(--soluk); border-width: 0 2px 2px 0;
+  transform: rotate(45deg); transition: transform var(--gecis);
+}
+.rehber-adim[open] summary::after { transform: rotate(-135deg); }
+.rehber-adim .nokta {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--kenar-girdi); font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.rehber-icerik { padding: 0 0 18px 48px; display: flex; flex-direction: column; gap: 10px; max-width: 78ch; }
+.rehber-icerik ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.rehber-icerik .dikkat { color: var(--uyari); font-weight: 600; }
+@media (max-width: 640px) { .rehber-icerik { padding-left: 0; } }

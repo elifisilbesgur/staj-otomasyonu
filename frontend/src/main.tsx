@@ -8,14 +8,18 @@ import { Belgeler } from "./sayfalar/Belgeler";
 import { Bilgilerin, Isyeri, KalinanAdim, Yetkili } from "./sayfalar/BasvuruAdimlari";
 import { BizeUlasin } from "./sayfalar/BizeUlasin";
 import { Ek3Onayi } from "./sayfalar/Ek3";
+import { Formlar } from "./sayfalar/Formlar";
 import { Giris, IlkGiris } from "./sayfalar/Giris";
 import { Hesaplar } from "./sayfalar/hoca/Hesaplar";
+import { Duyurular } from "./sayfalar/hoca/Duyurular";
 import { HocaBasvurular } from "./sayfalar/hoca/Basvurular";
 import { Inceleme } from "./sayfalar/hoca/Inceleme";
 import { TopluIslem } from "./sayfalar/hoca/TopluIslem";
 import { YonetimPaneli } from "./sayfalar/hoca/YonetimPaneli";
 import { Sonuc } from "./sayfalar/Sonuc";
 import { OkulBelgeleri } from "./sayfalar/OkulBelgeleri";
+import { Portal } from "./sayfalar/Portal";
+import { Rehber } from "./sayfalar/Rehber";
 import { StajGunleri } from "./sayfalar/StajGunleri";
 import { Uyelik } from "./sayfalar/Uyelik";
 import { ADRESLER, git, HERKESE_ACIK, incelemeNo, useAdres } from "./yonlendirme";
@@ -29,7 +33,7 @@ const OGRENCI_SAYFALARI: string[] = [
 
 const hocaSayfasi = (adres: string) =>
   adres === ADRESLER.hocaBasvurular || incelemeNo(adres) !== null || adres === ADRESLER.topluIslem || adres === ADRESLER.yonetim
-  || adres === ADRESLER.hesaplar;
+  || adres === ADRESLER.hesaplar || adres === ADRESLER.duyurular;
 const hocaMi = (k: Kullanici) => HOCA_ROLLERI.includes(k.rol);
 
 /** Hoca sayfasını bu rol açabilir mi? Toplu işlem komisyon ve büroda, yönetim paneli komisyonda, hesaplar başkanda. */
@@ -118,7 +122,10 @@ function Uygulama() {
   if (HERKESE_ACIK.includes(adres)) {
     return (
       <Cerceve kullanici={kullanici} cikisYap={cikisYap}>
-        <BizeUlasin />
+        {adres === ADRESLER.portal ? <Portal kullanici={kullanici} />
+          : adres === ADRESLER.rehber ? <Rehber />
+          : adres === ADRESLER.formlar ? <Formlar />
+          : <BizeUlasin />}
       </Cerceve>
     );
   }
@@ -145,6 +152,7 @@ function Uygulama() {
           : adres === ADRESLER.topluIslem ? <TopluIslem kullanici={kullanici} />
           : adres === ADRESLER.yonetim ? <YonetimPaneli />
           : adres === ADRESLER.hesaplar ? <Hesaplar />
+          : adres === ADRESLER.duyurular ? <Duyurular />
           : <HocaBasvurular kullanici={kullanici} />}
       </Cerceve>
     );

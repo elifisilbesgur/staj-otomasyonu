@@ -6,7 +6,7 @@ import { hocaOgesiAcik, MENU, type MenuOgesi } from "./menu";
 import { useTema } from "./tema";
 import { ADRESLER, Bag, useAdres } from "./yonlendirme";
 
-const TELEFON = "(max-width: 900px)";
+const TELEFON = "(max-width: 1100px)";
 
 function MenuListesi({ ogeler, secili, etiket }: { ogeler: MenuOgesi[]; secili: (o: MenuOgesi) => boolean; etiket?: string }) {
   if (ogeler.length === 0) return null;
@@ -41,7 +41,8 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
   const ogrenci = kullanici?.rol === "ogrenci" && !kullanici.profil_eksik;
   const hoca = !!kullanici && HOCA_ROLLERI.includes(kullanici.rol);
   const gorunen = MENU.filter((o) => o.hazir);
-  const genel = gorunen.filter((o) => o.kimin === "herkes");
+  // Hoca menüsü dolu olduğu için genel sayfalardan yalnızca ana sayfa görünür; ötekilere oradan gidilir.
+  const genel = gorunen.filter((o) => o.kimin === "herkes" && (!hoca || o.adres === ADRESLER.portal));
   const ogrenciye = ogrenci ? gorunen.filter((o) => o.kimin === "ogrenci") : [];
   const hocaya = hoca
     ? gorunen.filter((o) => hocaOgesiAcik(o, kullanici!.rol))
@@ -104,13 +105,13 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
             {acik ? <path d="M5 5l10 10M15 5L5 15" /> : <path d="M3 7h14M3 13h14" />}
           </svg>
         </button>
-        <div className="marka">
+        <Bag className="marka" href={ADRESLER.portal} aria-label="Staj Yönetim Sistemi, ana sayfa">
           <span className="logo-yeri" aria-hidden="true">BAÜN</span>
           <div className="marka-yazi">
             <b>Staj Yönetim Sistemi</b>
             <span className="marka-ust">Bilgisayar Mühendisliği</span>
           </div>
-        </div>
+        </Bag>
         <nav ref={yanMenu} id="yan-menu" className={acik ? "yan acik" : "yan"} aria-label="Ana menü">
           <MenuListesi ogeler={ogrenciye} secili={secili} etiket="Başvuru" />
           <MenuListesi ogeler={hocaya} secili={secili} etiket="Komisyon" />
@@ -120,7 +121,7 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
             {kullanici ? (
               <>
                 <div className="kimlik-yazi">
-                  <span className="kimlik-ad">{gorunenAd}</span>
+                  <span className="kimlik-ad" title={gorunenAd}>{gorunenAd}</span>
                   {kimlikAltYazi && <span className="soluk">{kimlikAltYazi}</span>}
                 </div>
                 <button type="button" className="ikincil kucuk" onClick={cikisYap}>Çıkış yap</button>
@@ -142,7 +143,7 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
             <div className="ust-kimlik">
               <span className="basharf" aria-hidden="true">{basHarfler(gorunenAd)}</span>
               <div className="kimlik-yazi">
-                <span className="kimlik-ad">{gorunenAd}</span>
+                <span className="kimlik-ad" title={gorunenAd}>{gorunenAd}</span>
                 {kimlikAltYazi && <span className="soluk">{kimlikAltYazi}</span>}
               </div>
               <button type="button" className="ikincil kucuk" onClick={cikisYap}>Çıkış yap</button>

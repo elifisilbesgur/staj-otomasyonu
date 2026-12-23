@@ -135,6 +135,12 @@ def yaz_donemi(db: Session, yil: int) -> Donem:
     return donem_bul(db, StajTuru.yaz.value, yil)
 
 
+def guncel_yaz_yili() -> int:
+    """Öğrenciye gösterilen yaz dönemi: eylül bitince sıra sonraki yaza gelir."""
+    bugun = saat.bugun()
+    return bugun.year if bugun.month <= 9 else bugun.year + 1
+
+
 def akademik_yil(yil: int) -> str:
     return f"{yil - 1}-{yil}"
 

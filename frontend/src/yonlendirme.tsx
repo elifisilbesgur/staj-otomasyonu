@@ -3,6 +3,9 @@ import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from
 import { flushSync } from "react-dom";
 
 export const ADRESLER = {
+  portal: "/",
+  rehber: "/staj-rehberi",
+  formlar: "/belgeler",
   giris: "/giris",
   uyeOl: "/uye-ol",
   ilkGiris: "/ilk-giris",
@@ -22,6 +25,7 @@ export const ADRESLER = {
   topluIslem: "/hoca/toplu-islem",
   yonetim: "/hoca/yonetim",
   hesaplar: "/hoca/hesaplar",
+  duyurular: "/hoca/duyurular",
 } as const;
 
 /** Hoca inceleme ekranının adresi: /hoca/basvurular/12 */
@@ -34,7 +38,7 @@ export function incelemeNo(adres: string): number | null {
 }
 
 /** Giriş yapmadan da açılabilen sayfalar. */
-export const HERKESE_ACIK: string[] = [ADRESLER.bizeUlasin];
+export const HERKESE_ACIK: string[] = [ADRESLER.portal, ADRESLER.rehber, ADRESLER.formlar, ADRESLER.bizeUlasin];
 
 const DEGISTI = "adres-degisti";
 
