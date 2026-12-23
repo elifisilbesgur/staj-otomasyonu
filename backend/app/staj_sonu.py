@@ -146,7 +146,7 @@ def teslime_gecir(db: Session, basvuru: Basvuru) -> bool:
     son = son_teslim(db, basvuru)
     bildirimler.yaz(db, basvuru.ogrenci_id, "Stajın bitti, belgelerini teslim et", (
         f"{'Son gün ' + okunur_tarih(son) + '.' if son else teslim_kurali(db, basvuru)} Neleri teslim edeceğin "
-        "\"Staj sonu\" sayfasında yazıyor."), basvuru.id)
+        "\"Staj sonu\" sayfasında yazıyor."), basvuru.id, "hatirlatma", "/staj-sonu")
     db.flush()
     return True
 
@@ -275,7 +275,7 @@ def teslim_isaretle(db: Session, basvuru: Basvuru, uye: Kullanici, ne: str, alin
     islem_yaz(db, "elden_teslim", kullanici_id=uye.id, basvuru_id=basvuru.id, yeni=ne,
               neden="Teslim alındı." if alindi else "Teslim işareti kaldırıldı.")
     if alindi:
-        bildirimler.yaz(db, basvuru.ogrenci_id, "Belgen teslim alındı", f"{TESLIM_ADLARI[ne]} komisyona ulaştı.", basvuru.id)
+        bildirimler.yaz(db, basvuru.ogrenci_id, "Belgen teslim alındı", f"{TESLIM_ADLARI[ne]} komisyona ulaştı.", basvuru.id, adres="/staj-sonu")
     db.flush()
 
 
@@ -289,7 +289,7 @@ def defteri_iste(db: Session, basvuru: Basvuru, uye: Kullanici, notu: str | None
     islem_yaz(db, "defter_istendi", kullanici_id=uye.id, basvuru_id=basvuru.id, neden=ss.defter_istek_notu)
     bildirimler.yaz(db, basvuru.ogrenci_id, "Komisyon defterinin kendisini istiyor", (
         "Staj defterini komisyona elden teslim et." + (f" Not: {ss.defter_istek_notu}" if ss.defter_istek_notu else "")),
-        basvuru.id)
+        basvuru.id, "duzeltme", "/staj-sonu")
     db.flush()
 
 
@@ -301,7 +301,7 @@ def duzeltme_iste(db: Session, basvuru: Basvuru, uye: Kullanici, notu: str) -> N
     kayit(db, basvuru).duzeltme_notu = notu
     durum_degistir(db, basvuru, BasvuruDurumu.belgeler_bekleniyor, uye.id, notu)
     bildirimler.yaz(db, basvuru.ogrenci_id, "Defterinde düzeltme istendi", (
-        "Komisyonun notunu \"Staj sonu\" sayfasında oku, düzeltip yeniden gönder."), basvuru.id)
+        "Komisyonun notunu \"Staj sonu\" sayfasında oku, düzeltip yeniden gönder."), basvuru.id, "duzeltme", "/staj-sonu")
     db.flush()
 
 
@@ -381,13 +381,13 @@ def sonuclandir(db: Session, basvuru: Basvuru, uye: Kullanici, kabul_gun: int, n
                    notu or f"{kabul_gun} iş günü kabul edildi.")
     if basarili:
         bildirimler.yaz(db, basvuru.ogrenci_id, "Stajın kabul edildi",
-                        f"{kabul_gun} iş günün kabul edildi. OBS'ye danışmanın işleyecek.", basvuru.id)
+                        f"{kabul_gun} iş günün kabul edildi. OBS'ye danışmanın işleyecek.", basvuru.id, adres="/staj-sonu")
         _danismana(db, basvuru, "Staj başarılı, OBS'ye işlenecek", (
             f"{_kim(basvuru)}, {_hangi_staj(basvuru)} ({okunur_tarih(basvuru.baslangic)} - {okunur_tarih(basvuru.bitis)}): "
             f"{kabul_gun} iş günü kabul edildi. OBS'ye işleyebilirsin."))
     else:
         bildirimler.yaz(db, basvuru.ogrenci_id, "Stajın kabul edilmedi" if kabul_gun == 0 else "Stajının bir bölümü kabul edilmedi",
-                        f"{kabul_gun} iş günü kabul, {red} iş günü red. Nedeni \"Staj sonu\" sayfasında yazıyor.", basvuru.id)
+                        f"{kabul_gun} iş günü kabul, {red} iş günü red. Nedeni \"Staj sonu\" sayfasında yazıyor.", basvuru.id, adres="/staj-sonu")
     db.flush()
 
 
@@ -401,7 +401,7 @@ def sonucu_geri_al(db: Session, basvuru: Basvuru, uye: Kullanici, neden: str) ->
     ss.kabul_gun = ss.sonuc_notu = ss.sonuc_zamani = ss.sonuc_uye_id = None
     durum_degistir(db, basvuru, BasvuruDurumu.degerlendirmede, uye.id, neden)
     bildirimler.yaz(db, basvuru.ogrenci_id, "Staj sonucun yeniden değerlendiriliyor",
-                    "Komisyon verdiği sonucu geri aldı; yeni sonuç sana bildirilecek.", basvuru.id)
+                    "Komisyon verdiği sonucu geri aldı; yeni sonuç sana bildirilecek.", basvuru.id, adres="/staj-sonu")
     if basariliydi:
         _danismana(db, basvuru, "Staj sonucu geri alındı", (
             f"{_kim(basvuru)}, {_hangi_staj(basvuru)}: komisyon sonucu yeniden değerlendiriyor. OBS'ye işlediysen bekle."))

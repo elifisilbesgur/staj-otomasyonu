@@ -722,6 +722,28 @@ Bütün günler kabul edilince staj tamamlanır ve danışmana bildirim gider.
 4. `e2e/testler/` — "Staj sonu senaryosu eklendi"
 5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Staj sonu kuralları yazıldı"
 
+## Bildirimler: site içi ve e-posta (23 Ara; bitti, commitlenmedi)
+Hocanın bildirim isteğinin ilk yarısı. PWA, Telegram ve Teams sonraki adımda.
+
+### Ne yapıldı
+- `app/bildirimler.py`: her bildirimin bir konusu var (başvuru durumu, düzeltme isteği, süre hatırlatması, soru cevabı, komisyon işi) ve
+  tıklanınca gidilecek sayfası. Site içi bildirim her zaman yazılır; diğer kanallar kişinin ayarına göre.
+- `app/kanallar/`: her kanal (şimdilik e-posta) aynı arayüze uyar. Yeni kanal buraya eklenir.
+- `bildirim_gonderimleri` tablosu: her kanal için ayrı kayıt; gönderilemezse 1, 5, 30, 120 dakika sonra yeniden denenir, 5. denemeden
+  sonra "hata" kalır. Zamanlayıcı her dakika bakar. Göç `e7c4a1b9d260` (ileri, geri, ileri denendi).
+- `app/bildirim_api.py`: liste (sayfa sayfa), okunmamış sayısı, okundu, kişinin kanal ayarları.
+- Ekran: üst çubukta zil ve okunmamış sayısı; `/bildirimler` sayfası (öğrenci ve komisyon için), eskileri göster, "Bildirimler nereye
+  gelsin?" ayarı.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_bildirimler.py`). Playwright 20 senaryo geçiyor.
+
+### Commit önerisi (bildirimler, sırayla)
+1. `backend/app/`, `backend/alembic/versions/e7c4a1b9d260_bildirim_kanallari.py` — "Bildirim kanalları ve yeniden deneme eklendi"
+2. `backend/tests/` — "Bildirim testleri eklendi"
+3. `frontend/src/` — "Bildirim sayfası ve zil eklendi"
+4. `docs/` — "Bildirim kuralları yazıldı"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

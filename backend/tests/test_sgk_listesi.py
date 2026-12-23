@@ -139,4 +139,4 @@ def test_gece_hatirlatma_gitmez(h, okuyucu, db, monkeypatch):  # noqa: F811
     assert not hatirlatmalar(db)
     monkeypatch.setattr(saat, "simdi", lambda: datetime(2027, 6, 30, 5, 0, tzinfo=timezone.utc))
     hatirlatma.calistir_ve_gonder()
-    assert [b.eposta_durumu for b in hatirlatmalar(db)] == ["gonderilmedi"]      # uydurma adrese e-posta gitmez
+    assert [b.dagitim is not None for b in hatirlatmalar(db)] == [True]      # gönderim sırasından geçti

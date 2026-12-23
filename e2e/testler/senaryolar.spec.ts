@@ -513,6 +513,22 @@ test.describe("komisyon üyesi", () => {
       await ogrenci.reload();
       await expect(ogrenci.getByText("Stajın kabul edildi")).toBeVisible();
       await expect(ogrenci.getByText(/Sorumluluk duygusu/)).toHaveCount(0);       // sicil fişi gizli
+
+      // Zil okunmamışları sayar; Bildirimler sayfasında liste ve e-posta seçimi
+      const zil = ogrenci.getByRole("link", { name: /^Bildirimler, \d+ okunmamış$/ });
+      await expect(zil).toBeVisible();
+      await zil.click();
+      await expect(ogrenci.getByRole("heading", { name: "Bildirimler", level: 1 })).toBeVisible();
+      await expect(kart(ogrenci, "Son bildirimler").getByRole("link", { name: "Stajın kabul edildi" })).toBeVisible();
+      await expect(ogrenci.getByRole("link", { name: "Bildirimler", exact: true })).toBeVisible();      // okununca sayı kalkar
+      const ayar = kart(ogrenci, "Bildirimler nereye gelsin?");
+      await ayar.getByLabel(/E-posta/).uncheck();
+      await expect(ayar.getByText("Kaydedildi.")).toBeVisible();
+      await ogrenci.reload();
+      await expect(ayar.getByLabel(/E-posta/)).not.toBeChecked();
+      await yatayKaydirmaYok(ogrenci);
+      await kart(ogrenci, "Son bildirimler").getByRole("link", { name: "Stajın kabul edildi" }).click();
+      await expect(ogrenci).toHaveURL(/\/staj-sonu$/);
     } finally {
       await ogrenci.close();
       await page.request.put("/api/gelistirme/bugun", { data: { bugun: null } });

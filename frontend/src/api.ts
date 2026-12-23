@@ -388,9 +388,27 @@ export const taleplerimiGetir = () => al<TalepliStaj[]>("/api/talepler");
 export const talepAc = (basvuruId: number, yeni: YeniTalep) => istek<TalepliStaj[]>(`/api/basvurular/${basvuruId}/talep`, yeni);
 export const talepGeriAl = (basvuruId: number) => istek<TalepliStaj[]>(`/api/basvurular/${basvuruId}/talep/geri-al`);
 
-export type Bildirim = { id: number; baslik: string; metin: string; zaman: string; okundu: boolean };
-type BildirimCevabi = { okunmamis: number; bildirimler: Bildirim[] };
-export const bildirimleriGetir = () => al<BildirimCevabi>("/api/bildirimler");
+export type BildirimKategorisi = "durum" | "duzeltme" | "hatirlatma" | "soru" | "komisyon";
+export type Bildirim = {
+  id: number; baslik: string; metin: string; zaman: string; okundu: boolean;
+  kategori: BildirimKategorisi;
+  /** Sitede açılacak sayfa */
+  adres: string | null;
+};
+type BildirimCevabi = { okunmamis: number; bildirimler: Bildirim[]; devami_var: boolean };
+export const bildirimleriGetir = (once?: number) => al<BildirimCevabi>(`/api/bildirimler${once ? `?once=${once}` : ""}`);
+export const bildirimSayisi = () => al<{ okunmamis: number }>("/api/bildirimler/sayi");
+
+export type KanalBilgisi = { ad: string; metin: string; hazir: boolean; hedef: string | null; baglanabilir: boolean };
+export type BildirimAyarlari = {
+  kanallar: Record<string, boolean>;
+  kategoriler: Record<string, boolean>;
+  kanal_bilgileri: KanalBilgisi[];
+  kategori_adlari: Record<string, string>;
+};
+export const bildirimAyarlari = () => al<BildirimAyarlari>("/api/bildirimler/ayarlar");
+export const bildirimAyarlariniKaydet = (secim: Pick<BildirimAyarlari, "kanallar" | "kategoriler">) =>
+  istek<BildirimAyarlari>("/api/bildirimler/ayarlar", secim, "PUT");
 export const bildirimleriOku = (enSonId: number) => istek<BildirimCevabi>("/api/bildirimler/okundu", { en_son_id: enSonId });
 
 /** TC kimlik no ve IBAN'ın tamamı; anahtar alanın adıdır. */

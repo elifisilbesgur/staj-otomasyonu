@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from app import bildirimler, eposta, saat
-from app.modeller import Basvuru, Bildirim, IslemKaydi, Kullanici
+from app.modeller import Basvuru, Bildirim, BildirimGonderimi, IslemKaydi, Kullanici
 from tests.test_basvuru import (
     FORMLAR, _hazirlik, detay, okuyucu, onayla_gonder, ornek_basvuru, yukle_dosya,  # noqa: F401
 )
@@ -248,7 +248,8 @@ def test_her_karar_bildirilir_ve_okundu_isaretlenir(okuyucu):  # noqa: F811
 def test_eposta_gonderilir_hatasi_karari_bozmaz(okuyucu, db, monkeypatch):  # noqa: F811
     c, bid = gonderilmis("01", okuyucu)
     giden = []
-    monkeypatch.setattr(bildirimler.eposta, "gonder", lambda *a: giden.append(a) or True)
+    monkeypatch.setattr(eposta, "ayarli_mi", lambda: True)
+    monkeypatch.setattr(eposta, "gonder", lambda *a: giden.append(a) or True)
     b = baskan()
     incelemeye_al(b, bid)
     assert giden[-1][:2] == ("ogrenci1@ornek.test", "Staj: Başvurun incelemeye alındı")
@@ -256,7 +257,8 @@ def test_eposta_gonderilir_hatasi_karari_bozmaz(okuyucu, db, monkeypatch):  # no
     def bozuk(*_):
         raise eposta.EpostaHatasi("ConnectionError")
 
-    monkeypatch.setattr(bildirimler.eposta, "gonder", bozuk)
+    monkeypatch.setattr(eposta, "gonder", bozuk)
     assert karar_ver(b, bid, {"karar": "onayla"}).json()["durum"] == "onaylandi"
-    assert db.scalars(select(Bildirim.eposta_durumu).order_by(Bildirim.id)).all() == ["gonderildi", "hata"]
+    durumlar = db.execute(select(BildirimGonderimi.durum, BildirimGonderimi.sonraki_deneme).order_by(BildirimGonderimi.id)).all()
+    assert [d for d, _ in durumlar] == ["gonderildi", "bekliyor"] and durumlar[1][1] is not None     # yeniden denenecek
     assert bildirim_listesi(c)["bildirimler"][0]["baslik"] == "Başvurun onaylandı"

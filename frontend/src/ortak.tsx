@@ -4,6 +4,7 @@ import { HOCA_ROLLERI, type Kullanici } from "./api";
 import type { Renk } from "./durum";
 import { hocaOgesiAcik, MENU, type MenuOgesi } from "./menu";
 import { useTema } from "./tema";
+import { useOkunmamis, Zil } from "./sayfalar/Bildirimler";
 import { ADRESLER, Bag, useAdres } from "./yonlendirme";
 
 const TELEFON = "(max-width: 1100px)";
@@ -84,6 +85,7 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
     };
   }, [acik]);
 
+  const okunmamis = useOkunmamis(!!kullanici && !kullanici.profil_eksik);
   const koyu = tema === "koyu";
   const gorunenAd = kullanici ? kullanici.ad_soyad ?? kullanici.eposta : "";
   const kimlikAltYazi = [kullanici?.ogrenci_no, kullanici?.rol_metni].filter(Boolean).join(" · ");
@@ -140,6 +142,7 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
                 : <><circle cx="10" cy="10" r="3.4" /><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M15.8 4.2l-1.4 1.4M5.6 14.4l-1.4 1.4" /></>}
             </svg>
           </button>
+          {kullanici && !kullanici.profil_eksik && <Zil sayi={okunmamis} />}
           {kullanici ? (
             <div className="ust-kimlik">
               <span className="basharf" aria-hidden="true">{basHarfler(gorunenAd)}</span>

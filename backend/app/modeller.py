@@ -93,6 +93,8 @@ class Kullanici(Taban):
     # Microsoft ile bir kez girildiyse o hesabın değişmeyen kimliği
     microsoft_oid: Mapped[str | None] = mapped_column(String(36), unique=True)
     whatsapp_izni: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Kullanıcının seçtiği bildirim kanalları ve konuları; boşsa varsayılanlar (app.bildirimler.ayarlari)
+    bildirim_ayarlari: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
     olusturma: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     @property
@@ -486,8 +488,30 @@ class Bildirim(Taban):
     metin: Mapped[str] = mapped_column(Text)
     zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     okunma: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # bekliyor, gonderildi, gonderilmedi (uydurma adres ya da sunucu ayarı yok), hata
-    eposta_durumu: Mapped[str] = mapped_column(String(20), index=True)
+    # durum, duzeltme, hatirlatma, soru, komisyon (app.bildirimler.KATEGORILER)
+    kategori: Mapped[str] = mapped_column(String(20), default="durum", server_default="durum")
+    # Sitede açılacak sayfa, ör. /staj-sonu
+    adres: Mapped[str | None] = mapped_column(String(200))
+    # Dış kanallara (e-posta, Telegram ...) gönderim kayıtları açıldıysa zamanı; açılmadıysa sırada
+    dagitim: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    gonderimler: Mapped[list["BildirimGonderimi"]] = relationship(
+        back_populates="bildirim", cascade="all, delete-orphan", order_by="BildirimGonderimi.id")
+
+
+class BildirimGonderimi(Taban):
+    """Bir bildirimin bir kanaldan gönderilişi. Gidemezse artan aralıklarla yeniden denenir (app.bildirimler)."""
+
+    __tablename__ = "bildirim_gonderimleri"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bildirim_id: Mapped[int] = mapped_column(ForeignKey("bildirimler.id", ondelete="CASCADE"), index=True)
+    kanal: Mapped[str] = mapped_column(String(20))
+    # bekliyor, gonderildi, gonderilmedi (uydurma adres ya da kanal ayarsız), hata (denemeler bitti)
+    durum: Mapped[str] = mapped_column(String(20), index=True)
+    deneme: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    sonraki_deneme: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    hata: Mapped[str | None] = mapped_column(String(200))
+    bildirim: Mapped[Bildirim] = relationship(back_populates="gonderimler")
 
 
 class Duyuru(Taban):

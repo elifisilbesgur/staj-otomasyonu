@@ -227,7 +227,9 @@ Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor
 
 | Ayar | Değer | Durum |
 |---|---|---|
-| Kanal | Site içi bildirim ve e-posta; Telegram sonra | Karar |
+| Kanal | Site içi bildirim her zaman; e-posta, kullanıcı seçerse. Telegram, telefon bildirimi ve komisyon için Teams 5. işte | Karar |
+| Konular | Başvuru durumu, düzeltme, süre hatırlatması, soru-cevap; komisyonda ayrıca gelen işler. Kullanıcı konuyu dış kanallardan kapatabilir, sitede yine görünür | Karar |
+| Yeniden deneme | Gidemeyen e-posta 1, 5, 30 ve 120 dakika sonra yeniden denenir, sonra bırakılır | Karar |
 | Yedek kanal | E-posta | Karar |
 | Mesaj düzeni | Bütün eksikler tek mesajda; TC kimlik no ve belge içeriği yazılmaz | Karar |
 | Ne zaman gider | Öğrenci eksikle çıkarsa; ekrandayken eksik ekranda gösterilir | Karar |

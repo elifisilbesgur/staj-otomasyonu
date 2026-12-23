@@ -31,11 +31,11 @@ TESLIM_ESIKLERI = (3, 1)                 # ilki ayardan gelir (teslim_hatirlatma
 TASLAK = (BasvuruDurumu.taslak.value, BasvuruDurumu.eksik_var.value, BasvuruDurumu.onay_bekliyor.value)
 
 
-def _bir_kez(db: Session, basvuru: Basvuru, anahtar: str, baslik: str, metin: str) -> bool:
+def _bir_kez(db: Session, basvuru: Basvuru, anahtar: str, baslik: str, metin: str, adres: str = "/basvurum") -> bool:
     if db.scalar(select(IslemKaydi.id).where(
             IslemKaydi.basvuru_id == basvuru.id, IslemKaydi.islem == HATIRLATMA, IslemKaydi.yeni == anahtar).limit(1)):
         return False
-    bildirimler.yaz(db, basvuru.ogrenci_id, baslik, metin, basvuru.id)
+    bildirimler.yaz(db, basvuru.ogrenci_id, baslik, metin, basvuru.id, "hatirlatma", adres)
     islem_yaz(db, HATIRLATMA, kullanici_id=None, basvuru_id=basvuru.id, yeni=anahtar, neden=baslik)
     return True
 
@@ -113,13 +113,13 @@ def _teslim(db: Session, b: Basvuru) -> int:
     kalan = (son - saat.bugun()).days
     if kalan < 0:
         return _bir_kez(db, b, f"teslim:{son.isoformat()}:gecti", "Teslim süresi geçti", (
-            f"Son gün {okunur_tarih(son)} idi. {' '.join(kalanlar)} Hemen tamamla; komisyon geç kaldığını görür."))
+            f"Son gün {okunur_tarih(son)} idi. {' '.join(kalanlar)} Hemen tamamla; komisyon geç kaldığını görür."), "/staj-sonu")
     esik = _esik(kalan, (ayarlar.deger(db, b.donem_id, "teslim_hatirlatma_gun"), *TESLIM_ESIKLERI))
     if esik is None:
         return 0
     baslik = "Teslim için bugün son gün" if kalan == 0 else f"Teslim için {kalan} gün kaldı"
     return _bir_kez(db, b, f"teslim:{son.isoformat()}:{esik}", baslik,
-                    f"Son gün {okunur_tarih(son)}. {' '.join(kalanlar)}")
+                    f"Son gün {okunur_tarih(son)}. {' '.join(kalanlar)}", "/staj-sonu")
 
 
 def calistir(db: Session) -> int:

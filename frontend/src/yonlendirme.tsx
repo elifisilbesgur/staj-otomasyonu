@@ -21,6 +21,7 @@ export const ADRESLER = {
   ek3: "/basvurum/ek3",
   sonuc: "/basvurum/sonuc",
   stajSonu: "/staj-sonu",
+  bildirimler: "/bildirimler",
   bizeUlasin: "/bize-ulasin",
   hocaBasvurular: "/hoca/basvurular",
   topluIslem: "/hoca/toplu-islem",

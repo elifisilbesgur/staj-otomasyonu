@@ -6,6 +6,7 @@ import { Cerceve, Kutu, SayfaBasi } from "./ortak";
 import { AnaSayfa } from "./sayfalar/AnaSayfa";
 import { Belgeler } from "./sayfalar/Belgeler";
 import { Bilgilerin, Isyeri, KalinanAdim, Yetkili } from "./sayfalar/BasvuruAdimlari";
+import { BildirimSayfasi } from "./sayfalar/Bildirimler";
 import { BizeUlasin } from "./sayfalar/BizeUlasin";
 import { Ek3Onayi } from "./sayfalar/Ek3";
 import { Formlar } from "./sayfalar/Formlar";
@@ -29,12 +30,12 @@ import "./stil.css";
 
 const OGRENCI_SAYFALARI: string[] = [
   ADRESLER.anaSayfa, ADRESLER.form, ADRESLER.bilgiler, ADRESLER.isyeri, ADRESLER.yetkili, ADRESLER.gunler,
-  ADRESLER.okulBelgeleri, ADRESLER.belgeler, ADRESLER.ek3, ADRESLER.sonuc, ADRESLER.stajSonu,
+  ADRESLER.okulBelgeleri, ADRESLER.belgeler, ADRESLER.ek3, ADRESLER.sonuc, ADRESLER.stajSonu, ADRESLER.bildirimler,
 ];
 
 const hocaSayfasi = (adres: string) =>
   adres === ADRESLER.hocaBasvurular || incelemeNo(adres) !== null || adres === ADRESLER.topluIslem || adres === ADRESLER.yonetim
-  || adres === ADRESLER.hesaplar || adres === ADRESLER.duyurular;
+  || adres === ADRESLER.hesaplar || adres === ADRESLER.duyurular || adres === ADRESLER.bildirimler;
 const hocaMi = (k: Kullanici) => HOCA_ROLLERI.includes(k.rol);
 
 /** Hoca sayfasını bu rol açabilir mi? Toplu işlem komisyon ve büroda, yönetim paneli komisyonda, hesaplar başkanda. */
@@ -154,6 +155,7 @@ function Uygulama() {
           : adres === ADRESLER.yonetim ? <YonetimPaneli />
           : adres === ADRESLER.hesaplar ? <Hesaplar />
           : adres === ADRESLER.duyurular ? <Duyurular />
+          : adres === ADRESLER.bildirimler ? <BildirimSayfasi />
           : <HocaBasvurular kullanici={kullanici} />}
       </Cerceve>
     );
@@ -179,6 +181,7 @@ function Uygulama() {
   else if (adres === ADRESLER.ek3) sayfa = <Ek3Onayi />;
   else if (adres === ADRESLER.sonuc) sayfa = <Sonuc />;
   else if (adres === ADRESLER.stajSonu) sayfa = <StajSonu />;
+  else if (adres === ADRESLER.bildirimler) sayfa = <BildirimSayfasi />;
   else sayfa = <AnaSayfa kullanici={kullanici} kullaniciDegisti={setKullanici} />;
 
   return (
