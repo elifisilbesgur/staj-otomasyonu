@@ -1,29 +1,38 @@
-// EK-1 ve EK-2 yükleme. Belge yüklenince sunucu okur; ekran okuma bitene kadar kendini yeniler.
+// Başvurunun 5. adımı, imzalı form: dolu form indirilir, imzalatılır, hepsi tek PDF olarak yüklenir.
+// Belge yüklenince sunucu okur; ekran okuma bitene kadar kendini yeniler.
 // Her alan hatasında iki yol vardır: yeni belge yüklemek ya da "yanlış okunmuş" deyip doğrusunu yazmak.
-import { useId, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
-import { belgeAdresi, belgeYukle, bosFormAdresi, duzeltmeYap, type Basvuru, type BelgeBilgisi, type Kontrol } from "../api";
+import { useId, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
+import {
+  belgeAdresi, belgeYukle, bosFormAdresi, dosyaIndir, doluFormAdresi, duzeltmeYap, imzaliFormYukle,
+  type Basvuru, type BasvuruFormu, type BelgeBilgisi, type Kontrol,
+} from "../api";
+import { AdimBasi } from "../adimlar";
 import { gunSaat, okunur } from "../bicim";
-import { BELGE_ADI, belgeHali, belgeSorunlari, genelSorunlar, OGRENCIDE, type BelgeTuru } from "../durum";
+import { basvuruAdimlari, BELGE_ADI, belgeHali, belgeSorunlari, genelSorunlar, gerekliBelgeler, OGRENCIDE, type BelgeTuru } from "../durum";
 import { useBasvuru } from "../kancalar";
-import { Kutu, Rozet, SayfaBasi, Yukleniyor } from "../ortak";
+import { Kutu, Rozet, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag } from "../yonlendirme";
 
 const KABUL = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-const UYGUN = /\.(pdf|jpe?g|png)$/i;
+export const UYGUN = /\.(pdf|jpe?g|png)$/i;
 
 // Okunduktan sonra özet olarak gösterilen alanlar (varsa)
+const KABUL_ALANLARI = ["ad_soyad", "tc_kimlik_no", "isyeri_adi", "staj_baslama", "staj_bitis", "cumartesi", "ucret_aliyor_mu"];
 const OZET_ALANLAR: Record<BelgeTuru, string[]> = {
-  "EK-1": ["ad_soyad", "tc_kimlik_no", "isyeri_adi", "staj_baslama", "staj_bitis", "cumartesi", "ucret_aliyor_mu"],
+  "EK-1": KABUL_ALANLARI,
+  "EK-1A": [...KABUL_ALANLARI, "isaretli_gunler"],
   "EK-2": ["firma_adi", "vergi_no", "ucret", "iban"],
 };
 const BOLUNMEZ = new Set(["tc_kimlik_no", "eposta", "isyeri_eposta", "yetkili_eposta", "iban", "vergi_no"]);
 // Komisyonun dolduracağı yer öğrenciye gösterilmez.
 const GIZLI = new Set(["komisyon_onayi"]);
 
-type Yukleyici = (dosya: File) => Promise<void>;
+export type Yukleyici = (dosya: File) => Promise<void>;
 
 /** Dosya seçme düğmesi. Görünen düğme bir label; içindeki gizli girdi klavyeyle de seçilir. */
-function DosyaSec({ yazi, yukle, ana = false, devre = false }: { yazi: string; yukle: Yukleyici; ana?: boolean; devre?: boolean }) {
+export function DosyaSec({ yazi, yukle, ana = false, devre = false, kabul = KABUL }: {
+  yazi: string; yukle: Yukleyici; ana?: boolean; devre?: boolean; kabul?: string;
+}) {
   function sec(e: ChangeEvent<HTMLInputElement>) {
     const dosya = e.target.files?.[0];
     e.target.value = "";
@@ -32,12 +41,14 @@ function DosyaSec({ yazi, yukle, ana = false, devre = false }: { yazi: string; y
   return (
     <label className={`${ana ? "dugme" : "ikincil"} dosya-sec`} aria-disabled={devre || undefined}>
       {yazi}
-      <input type="file" accept={KABUL} onChange={sec} disabled={devre} />
+      <input type="file" accept={kabul} onChange={sec} disabled={devre} />
     </label>
   );
 }
 
-function Birakma({ tur, yukle, devre }: { tur: BelgeTuru; yukle: Yukleyici; devre: boolean }) {
+export function Birakma({ yazi, yukle, devre, kabul, children }: {
+  yazi: string; yukle: Yukleyici; devre: boolean; kabul?: string; children?: ReactNode;
+}) {
   const [uzerinde, setUzerinde] = useState(false);
   function birak(e: DragEvent) {
     e.preventDefault();
@@ -53,8 +64,8 @@ function Birakma({ tur, yukle, devre }: { tur: BelgeTuru; yukle: Yukleyici; devr
       onDrop={birak}
     >
       <span className="soluk">Dosyayı buraya sürükle ya da</span>
-      <DosyaSec yazi={`${tur} dosyası seç`} yukle={yukle} ana devre={devre} />
-      <a className="ikincil" href={bosFormAdresi(tur)} download>Boş formu indir</a>
+      <DosyaSec yazi={yazi} yukle={yukle} ana devre={devre} kabul={kabul} />
+      {children}
     </div>
   );
 }
@@ -258,10 +269,10 @@ function BelgeKarti({ basvuru, tur, koy, yenile, kilitli }: {
         <>
           <p className="soluk">
             {tur === "EK-2"
-              ? "EK-1'de ücret aldığını yazdığın için bu form da gerekiyor."
-              : "Boş formu indir, staj günlerini yaz, işyerine imzalatıp yükle. PDF ya da net bir fotoğraf olabilir."}
+              ? "İşyeri ücretin bir kısmını devletten isteyeceği için bu form da gerekiyor."
+              : "Formu işyerine imzalatıp yükle. PDF ya da net bir fotoğraf olabilir."}
           </p>
-          {!kilitli && <Birakma tur={tur} yukle={yukle} devre={devre} />}
+          {!kilitli && <Birakma yazi={`${tur} dosyası seç`} yukle={yukle} devre={devre} />}
         </>
       )}
 
@@ -313,54 +324,132 @@ function BelgeKarti({ basvuru, tur, koy, yenile, kilitli }: {
   );
 }
 
+/** Dolu resmî formların indirilmesi. İlk dört adım tamamlanmadan form dolmaz. */
+function DoluForm({ basvuru, form }: { basvuru: Basvuru; form: BasvuruFormu | null }) {
+  const [hata, setHata] = useState("");
+  const [iniyor, setIniyor] = useState(false);
+  const turler: BelgeTuru[] = basvuru.ek2_gerekli ? [basvuru.kabul_formu, "EK-2"] : [basvuru.kabul_formu];
+  const eksik = basvuruAdimlari(form, basvuru).slice(0, 3).filter((a) => a.hal !== "bitti");
+
+  async function indir(tur: BelgeTuru) {
+    if (!form) return;
+    setHata("");
+    setIniyor(true);
+    try {
+      await dosyaIndir(doluFormAdresi(form.id, tur), `${tur}.docx`);
+    } catch (e) {
+      setHata((e as Error).message);
+    } finally {
+      setIniyor(false);
+    }
+  }
+
+  return (
+    <section className="kart" aria-labelledby="dolu-form-baslik">
+      <h2 id="dolu-form-baslik">1. Dolu formu indir ve imzalat</h2>
+      {eksik.length > 0 ? (
+        <Kutu renk="uyari" baslik="Form henüz indirilemez"
+          sag={<Bag className="dugme" href={eksik[0].adres}>{eksik[0].ad} adımına git</Bag>}>
+          <p>Resmî form yazdıklarınla dolar. Önce şu adımları tamamla: {eksik.map((a) => a.ad).join(", ")}.</p>
+        </Kutu>
+      ) : (
+        <div className="dugmeler">
+          {turler.map((tur) => (
+            <button key={tur} type="button" className="dugme" disabled={iniyor} onClick={() => indir(tur)}>
+              Dolu {tur} formunu indir
+            </button>
+          ))}
+        </div>
+      )}
+      {hata && <Kutu renk="hata" baslik="Form indirilemedi">{hata}</Kutu>}
+      <ol className="yapilacaklar">
+        <li>Formu Word'de aç, bilgileri kontrol et ve 2 nüsha yazdır.</li>
+        <li>Sen ıslak imzanı at ve tarihi yaz. İşyeri yetkilisi ıslak imza atıp kaşe bassın.</li>
+        <li>
+          {basvuru.ek2_gerekli
+            ? `Hepsini tek PDF olarak tara: ilk sayfa ${basvuru.kabul_formu}, arkasından EK-2.`
+            : "Formu PDF olarak tara."}
+        </li>
+      </ol>
+      <p className="ipucu">Komisyon bölümünü boş bırak. Boş form: {turler.map((tur, i) => (
+        <span key={tur}>{i > 0 && ", "}<a href={bosFormAdresi(tur)} download>{tur}</a></span>
+      ))}</p>
+    </section>
+  );
+}
+
+function TekPdf({ basvuru, koy }: { basvuru: Basvuru; koy: (b: Basvuru) => void }) {
+  const [hata, setHata] = useState("");
+  const [yukleniyor, setYukleniyor] = useState(false);
+
+  async function yukle(dosya: File) {
+    setHata("");
+    if (!/\.pdf$/i.test(dosya.name)) {
+      setHata("İmzalı formu tek PDF dosyası olarak tarayıp yükle.");
+      return;
+    }
+    setYukleniyor(true);
+    try {
+      koy(await imzaliFormYukle(basvuru.id, dosya));
+    } catch (e) {
+      setHata((e as Error).message);
+    } finally {
+      setYukleniyor(false);
+    }
+  }
+
+  return (
+    <section className="kart" aria-labelledby="tek-pdf-baslik">
+      <h2 id="tek-pdf-baslik">2. İmzalı formu yükle</h2>
+      <p className="soluk">
+        {basvuru.ek2_gerekli
+          ? `Tek PDF: ilk sayfa ${basvuru.kabul_formu}, sonraki sayfalar EK-2. Sistem sayfaları kendisi ayırır.`
+          : `İmzalı ve kaşeli ${basvuru.kabul_formu}, tek PDF olarak.`}
+      </p>
+      {hata && <Kutu renk="hata" baslik="Dosya yüklenemedi">{hata}</Kutu>}
+      {yukleniyor && <Kutu renk="bilgi">Dosyan gönderiliyor…</Kutu>}
+      <Birakma yazi="İmzalı PDF'i seç" yukle={yukle} devre={yukleniyor} kabul=".pdf,application/pdf" />
+    </section>
+  );
+}
+
 export function Belgeler() {
-  const { basvuru, yukleniyor, hata, yenile, koy } = useBasvuru();
+  const veri = useBasvuru();
+  const { form, basvuru, yukleniyor, hata, yenile, koy } = veri;
   if (yukleniyor) return <Yukleniyor />;
   if (hata) return <Kutu renk="hata" baslik="Başvurun yüklenemedi">{hata}</Kutu>;
   if (!basvuru) {
     return (
       <>
-        <SayfaBasi baslik="EK-1 ve EK-2 formlarını yükle" />
-        <Kutu renk="bilgi" baslik="Önce staj günlerini seç" sag={<Bag className="dugme" href={ADRESLER.gunler}>Staj günlerini seç</Bag>}>
-          <p>Belge yükleyebilmek için önce başvurunu başlatman gerekiyor.</p>
+        <AdimBasi veri={veri} baslik="İmzalı form" kilitYazisi="belgeleri" />
+        <Kutu renk="bilgi" baslik="Önce staj tarihlerini kaydet" sag={<Bag className="dugme" href={ADRESLER.gunler}>Staj tarihlerini seç</Bag>}>
+          <p>Resmî formda staj günlerin de yazar. Tarihleri kaydedince form dolu olarak iner.</p>
         </Kutu>
       </>
     );
   }
   const kilitli = !OGRENCIDE.has(basvuru.durum);
   const genel = genelSorunlar(basvuru);
-  const ek2Goster = basvuru.ek2_gerekli || basvuru.belgeler["EK-2"] !== null;
+  const yuklendi = Object.values(basvuru.belgeler).some(Boolean);
 
   return (
     <>
-      <SayfaBasi baslik="EK-1 ve EK-2 formlarını yükle">
-        PDF ya da net çekilmiş bir fotoğraf yükleyebilirsin. Belge yüklenince okunur, eksik varsa burada görürsün.
-      </SayfaBasi>
-      {kilitli && (
-        <Kutu renk="uyari" baslik="Başvurun kilitli">
-          <p>Başvurunu gönderdin; belgeleri artık değiştiremezsin.</p>
-        </Kutu>
-      )}
+      <AdimBasi veri={veri} baslik="İmzalı form" kilitYazisi="belgeleri">
+        Resmî formu yazdıklarınla doldurduk. İndir, imzalat, tarayıp yükle; eksik varsa burada görürsün.
+      </AdimBasi>
       {genel.map((k) => (
         <Kutu key={k.no} renk="uyari" baslik="Başvurun şu an gönderilemez">
           <p>{k.mesaj ?? k.aciklama}</p>
         </Kutu>
       ))}
-      <BelgeKarti basvuru={basvuru} tur="EK-1" koy={koy} yenile={yenile} kilitli={kilitli} />
-      {ek2Goster ? (
-        <BelgeKarti basvuru={basvuru} tur="EK-2" koy={koy} yenile={yenile} kilitli={kilitli} />
-      ) : (
-        <section className="kart" aria-labelledby="ek2-baslik">
-          <div className="kart-basi">
-            <h2 id="ek2-baslik">{BELGE_ADI["EK-2"]}</h2>
-            <Rozet renk="sade">{belgeHali(basvuru, "EK-2").rozet}</Rozet>
-          </div>
-          <p className="soluk">{belgeHali(basvuru, "EK-2").aciklama}</p>
-        </section>
-      )}
+      {!kilitli && <DoluForm basvuru={basvuru} form={form} />}
+      {!kilitli && !yuklendi && <TekPdf basvuru={basvuru} koy={koy} />}
+      {yuklendi && gerekliBelgeler(basvuru).map((tur) => (
+        <BelgeKarti key={tur} basvuru={basvuru} tur={tur} koy={koy} yenile={yenile} kilitli={kilitli} />
+      ))}
       <div className="alt-cubuk">
-        <p className="soluk">EK-1 ve EK-2 tamamlanınca EK-3 onayı açılır.</p>
-        <Bag className="ikincil" href={ADRESLER.anaSayfa}>Ana sayfaya dön</Bag>
+        <Bag className="ikincil" href={ADRESLER.gunler}>Geri</Bag>
+        <Bag className={yuklendi ? "dugme" : "ikincil"} href={ADRESLER.ek3}>Gözden geçirmeye geç</Bag>
       </div>
     </>
   );

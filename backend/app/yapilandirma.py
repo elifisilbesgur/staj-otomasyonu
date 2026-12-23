@@ -37,7 +37,23 @@ class Yapilandirma(BaseSettings):
     izinli_alan_adlari: str = "ornek.test"
     # Bu alan adlarından gelen kayıtsız kişinin hesabı, kod doğrulanınca öğrenci olarak açılır.
     ogrenci_alan_adlari: str = "ogr.balikesir.edu.tr,ornek.test"
+    # Bu alan adlarında adresin @ öncesi öğrenci numarasıdır; üyelikte yazılan numarayla karşılaştırılır.
+    numarali_alan_adlari: str = "ogr.balikesir.edu.tr"
+    # Sitenin tarayıcıdaki adresi (Microsoft girişten sonra buraya döner)
+    site_adresi: str = "http://localhost:5173"
+    # E-posta sunucusu; boşsa e-posta gitmez, geliştirmede kod terminale yazılır (app.eposta)
+    smtp_sunucu: str = ""
+    smtp_kapi: int = 587
+    smtp_kullanici: str = ""
+    smtp_parola: SecretStr = SecretStr("")
+    smtp_gonderen: str = ""
+    # Microsoft (Teams) ile giriş; üçü de doluysa açılır (app.microsoft_giris)
+    microsoft_kiraci_id: str = ""
+    microsoft_istemci_id: str = ""
+    microsoft_istemci_sirri: SecretStr = SecretStr("")
+    # Komisyon başkanı ve komisyon üyesi
     baskan_eposta: str = "baskan@ornek.test"
+    komisyon_uyesi_eposta: str = "uye@ornek.test"
     sahte_bugun: date | None = None
     veri_klasoru: str = "../veri"
     # Yalnızca uçtan uca testlerde (e2e/): giriş kodu hep bu olur. Üretimde yok sayılır.
@@ -59,6 +75,15 @@ class Yapilandirma(BaseSettings):
     @property
     def ogrenci_alan_adlari_kumesi(self) -> set[str]:
         return _kume(self.ogrenci_alan_adlari) & self.alan_adlari
+
+    @property
+    def numarali_alan_adlari_kumesi(self) -> set[str]:
+        return _kume(self.numarali_alan_adlari)
+
+    @property
+    def microsoft_acik(self) -> bool:
+        return bool(self.microsoft_kiraci_id and self.microsoft_istemci_id
+                    and self.microsoft_istemci_sirri.get_secret_value())
 
 
 def _kume(metin: str) -> set[str]:

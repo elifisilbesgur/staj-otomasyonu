@@ -8,6 +8,7 @@ Nerede şifreli durur:
 - okumalar.veri: modelin okuduğu tc_kimlik_no ve iban değeri,
 - okumalar.duzeltmeler: öğrencinin bu iki alana yazdığı düzeltme,
 - onaylar.bilgiler: EK-3 onayındaki C (TC) ve U (IBAN) sütunu,
+- basvuru_formlari.bilgiler: öğrencinin başvuru adımlarında yazdığı TC ve IBAN,
 - islem_kaydi: bu iki alanın düzeltmesinde eski/yeni değer gizlenmiş yazılır, tam değer
   ayrinti.sifreli içinde şifreli durur.
 
@@ -115,6 +116,13 @@ def _ek3_ozeti(veri: Any, islem) -> Any:
             for s in veri]
 
 
+def _form_bilgileri(veri: Any, islem) -> Any:
+    """Başvuru adımlarında yazılanlar: {"tc_kimlik_no": "12345678901", "isyeri_adi": ...}"""
+    if not isinstance(veri, dict):
+        return veri
+    return {k: islem(v) if k in HASSAS_ALANLAR and v is not None else v for k, v in veri.items()}
+
+
 DONUSTURUCULER = {"okuma_verisi": _okuma_verisi, "duzeltmeler": _duzeltmeler, "ek3_ozeti": _ek3_ozeti}
 
 
@@ -138,6 +146,10 @@ class SifreliOkumaVerisi(_SifreliJSON):
 
 class SifreliDuzeltmeler(_SifreliJSON):
     donusturucu = staticmethod(_duzeltmeler)
+
+
+class SifreliFormBilgileri(_SifreliJSON):
+    donusturucu = staticmethod(_form_bilgileri)
 
 
 class SifreliEk3Ozeti(_SifreliJSON):

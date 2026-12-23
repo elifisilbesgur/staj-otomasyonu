@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app import belge_dosyasi, saat
 from app.basvuru_islemleri import (
     EK3_ISLETME, EK3_OGRENCI, IsKuraliHatasi, durum_degistir, durum_hesapla, ek3_olustur, gecerli_belgeler, gecerli_onay,
-    islem_yaz,
+    islem_yaz, kabul_formu,
 )
 from app.ek1_bicim import eh_coz, tarih_bicimi_coz
 from app.gecerli import gun_sayisi_coz
@@ -117,7 +117,7 @@ def ek3_excel(db: Session, basvurular: list[Basvuru]) -> bytes:
 
 
 def ek3_indirildi(db: Session, basvurular: list[Basvuru], kullanici: Kullanici) -> int:
-    """Başkan indirince "Onaylandı" olanlar "Büroda" olur. Kaç başvurunun değiştiğini döndürür."""
+    """Komisyon indirince "Onaylandı" olanlar "Büroda" olur. Kaç başvurunun değiştiğini döndürür."""
     degisen = 0
     for b in basvurular:
         if b.durum == BasvuruDurumu.onaylandi.value:
@@ -146,7 +146,7 @@ def _pdf_sayfalari(belge: Belge) -> PdfReader:
 
 def imzalanacaklar(db: Session, donem_id: int) -> list[Basvuru]:
     """Listede olup imzalı EK-1'i henüz dağıtılmamış başvurular."""
-    return [b for b in liste(db, donem_id) if imzali_ek1(b) is None and "EK-1" in gecerli_belgeler(b)]
+    return [b for b in liste(db, donem_id) if imzali_ek1(b) is None and kabul_formu(b.staj_turu) in gecerli_belgeler(b)]
 
 
 def yazdirma_pdf(db: Session, donem_id: int, kullanici: Kullanici) -> tuple[bytes, int]:
@@ -157,7 +157,7 @@ def yazdirma_pdf(db: Session, donem_id: int, kullanici: Kullanici) -> tuple[byte
     yazici = PdfWriter()
     sira = []
     for b in basvurular:
-        belge = gecerli_belgeler(b)["EK-1"]
+        belge = gecerli_belgeler(b)[kabul_formu(b.staj_turu)]
         okuyucu = _pdf_sayfalari(belge)
         for s in okuyucu.pages:
             yazici.add_page(s)
@@ -257,7 +257,7 @@ def dagit(db: Session, kayit_id: int, kullanici: Kullanici) -> list[Belge]:
         icerik = tampon.getvalue()
         belge = Belge(
             basvuru_id=b.id, tur=IMZALI_EK1, dosya_adi=belge_dosyasi.kaydet(icerik, ".pdf"),
-            ozgun_ad="EK-1 (komisyon imzalı).pdf", ozet=belge_dosyasi.ozet(icerik), mime_turu="application/pdf",
+            ozgun_ad=f"{kabul_formu(b.staj_turu)} (komisyon imzalı).pdf", ozet=belge_dosyasi.ozet(icerik), mime_turu="application/pdf",
             boyut=len(icerik), yukleyen_id=kullanici.id, yukleme=saat.simdi(), yukleme_gunu=saat.bugun(),
             # Okunmaz: imzalı EK-1 yalnızca öğrenciye verilir; okuma kuyruğuna girmesin diye "okundu"
             okuma_durumu=OkumaDurumu.okundu.value,
@@ -279,7 +279,7 @@ def dagit(db: Session, kayit_id: int, kullanici: Kullanici) -> list[Belge]:
 def sgk_isaretle(db: Session, basvuru: Basvuru, kullanici: Kullanici) -> None:
     if basvuru.durum != BasvuruDurumu.buroda.value:
         if basvuru.durum == BasvuruDurumu.onaylandi.value:
-            raise IsKuraliHatasi(409, "Bu başvuru henüz büroya iletilmedi; önce komisyon başkanı EK-3 listesini indirmeli.")
+            raise IsKuraliHatasi(409, "Bu başvuru henüz büroya iletilmedi; önce komisyon üyesi EK-3 listesini indirmeli.")
         raise IsKuraliHatasi(409, "Yalnızca \"Büroda\" durumundaki başvuruya SGK girişi işaretlenir.")
     durum_degistir(db, basvuru, BasvuruDurumu.stajda, kullanici.id, "SGK girişi yapıldı.")
     islem_yaz(db, "sgk_girisi", kullanici_id=kullanici.id, basvuru_id=basvuru.id, neden="SGK girişi yapıldı.")

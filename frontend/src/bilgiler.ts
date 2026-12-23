@@ -4,8 +4,11 @@ export const ILETISIM = {
   oda: "Mühendislik Fakültesi, A Blok, Oda 000",
 };
 
-/** Giriş ekranındaki e-posta kutusunun örnek yazısı. */
+/** Okulun öğrenci adresleri numara@… biçimindedir; üye olurken e-posta bundan yazılır. */
+export const OGRENCI_ALAN_ADI = "ogr.balikesir.edu.tr";
+
+/** Giriş ekranındaki kutunun örnek yazısı. */
 export const ORNEK_EPOSTA = {
-  ogrenci: "ogrenci@ornek.test",
+  ogrenci: "202313709001",
   ogretmen: "ogretmen@ornek.test",
 };

@@ -1,13 +1,12 @@
 // Hoca: başvurular (taslak 5). Dikkat isteyen başvurular üstte ve ayrı; rutin bakılacaklar altta.
-// Durum sekmesine, öğrenciye ve döneme göre süzülür. Altta bekleyen izin istekleri.
+// Durum sekmesine, öğrenciye ve döneme göre süzülür.
 import { useCallback, useEffect, useState } from "react";
 import {
-  denetimRaporuAdresi, dosyaIndir, hocaBasvurulari, type HocaListesi, type HocaSatiri, type Kullanici,
+  denetimRaporuAdresi, dosyaIndir, hocaBasvurulari, KOMISYON_ROLLERI, type HocaListesi, type HocaSatiri, type Kullanici,
 } from "../../api";
 import { gunAy, gunAyHafta, tamTarih } from "../../bicim";
 import { Kutu, Rozet, Yukleniyor } from "../../ortak";
 import { Bag, incelemeAdresi } from "../../yonlendirme";
-import { IzinIstekleri } from "./IzinIstekleri";
 
 const TURLER: Record<string, string> = { yaz: "yaz", donem_ici: "dönem içi" };
 
@@ -23,7 +22,7 @@ function Satir({ b }: { b: HocaSatiri }) {
       <td>
         <div className="hucre-etiket">Staj günleri</div>
         <span className="bolunmez">{gunAy(b.baslangic)}</span> – <span className="bolunmez">{gunAy(b.bitis)}</span>
-        <div className="soluk">{b.kacinci_staj}. {TURLER[b.donem.staj_turu] ?? b.donem.staj_turu} stajı</div>
+        <div className="soluk">{b.kacinci_staj}. {b.donem.staj_turu === "yaz" ? "yaz stajı" : "dönem içi staj"}</div>
       </td>
       <td>
         <div className="hucre-etiket">İşyeri</div>
@@ -129,7 +128,7 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
         {donem && (
           <p>
             {donem.yil} {TURLER[donem.staj_turu] ?? donem.staj_turu} dönemi.
-            {donem.kapanis && ` Başvurular ${gunAyHafta(donem.kapanis)} kapanıyor.`}
+            {donem.kapanis && ` Son başvuru günü ${gunAyHafta(donem.kapanis)}.`}
           </p>
         )}
       </div>
@@ -137,8 +136,8 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
       {hata && <Kutu renk="hata" baslik="Başvurular yüklenemedi">{hata}</Kutu>}
       {!liste?.karar_verebilir && liste && (
         <Kutu renk="bilgi">
-          {kullanici.rol_metni} olarak başvuruları görebilirsin. Belgeyi açmak, onay, düzeltme, ret ve izin kararı
-          komisyon başkanındadır.
+          {kullanici.rol_metni} olarak başvuruları görebilirsin. Belgeyi açmak, onay, düzeltme ve ret kararı
+          komisyon üyelerindedir.
         </Kutu>
       )}
 
@@ -184,13 +183,11 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
             )}
           </div>
           <Tablo baslik="Dikkat isteyenler" satirlar={dikkatli}
-            aciklama="Öğrencinin düzelttiği bilgi, net görülemeyen kaşe ya da imza, yurt dışı stajı ya da bekleyen izin gibi bu başvuruya özgü konular." />
+            aciklama="Öğrencinin düzelttiği bilgi, net görülemeyen kaşe ya da imza, yurt dışı stajı ya da pazartesi dışında başlayan staj gibi bu başvuruya özgü konular." />
           <Tablo baslik="Rutin bakılacaklar" satirlar={rutin}
             aciklama="Yalnızca her başvuruda bakılan maddeler var (ör. 10. madde: işyerinin alanı)." />
         </>
       )}
-
-      <IzinIstekleri baskan={kullanici.rol === "baskan"} degisti={yenile} />
     </>
   );
 }

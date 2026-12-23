@@ -1,6 +1,6 @@
 # Durum (yeni oturumda önce bunu oku)
 
-Son güncelleme: 18 Aralık 2026. 4. aşamanın 1. parçası bitti, kullanıcının denemesi bekleniyor.
+Son güncelleme: 23 Aralık 2026. Dönem içi stajda okul belgeleri (hocanın 7. promptu) bitti, kullanıcının denemesi bekleniyor. Sıradaki: portal (planın 3. adımı).
 
 ## Bitti
 - ADIM 1-2 (kullanıcı commitledi): API katmanı, adresler, giriş, ana sayfa, staj günleri, yükleme.
@@ -30,41 +30,7 @@ Son güncelleme: 18 Aralık 2026. 4. aşamanın 1. parçası bitti, kullanıcın
 - Rol yazısı: `rol === "ogrenci"` ise "Öğrenci", değilse "Öğretmen".
 
 ### Kontrast (WCAG 2.1; yazı için en az 4.5, girdi kenarı ve odak çerçevesi için en az 3)
-Değerler `tema.css`'ten hesaplandı. Hepsi geçiyor. Hata zemini, bağlantı rengi 4.5'i geçsin diye
-#fee2e2 yerine #feecec yapıldı.
-
-| Yazı / zemin (değişken) | Açık | Koyu |
-|---|---|---|
-| metin / zemin | 16.12 | 19.06 |
-| metin / yuzey | 17.72 | 16.97 |
-| soluk / zemin | 7.03 | 7.76 |
-| soluk / yuzey | 7.73 | 6.91 |
-| ana / yuzey | 5.47 | 9.52 |
-| ana / zemin | 4.98 | 10.69 |
-| ana-koyu / yuzey | 7.58 | 11.98 |
-| ana-koyu / ana-acik | 6.82 | 9.72 |
-| ana-ustu / ana | 5.47 | 7.77 |
-| ana-ustu / ana-koyu | 7.58 | 9.78 |
-| pasif-metin / pasif | 6.09 | 5.81 |
-| tamam / tamam-acik | 6.49 | 8.83 |
-| uyari / uyari-acik | 6.15 | 10.18 |
-| hata / hata-acik | 5.68 | 6.21 |
-| bilgi / bilgi-acik | 6.82 | 9.72 |
-| hata / yuzey | 6.47 | 6.40 |
-| metin / tamam-acik | 16.13 | 14.74 |
-| metin / uyari-acik | 15.91 | 14.93 |
-| metin / hata-acik | 15.54 | 16.47 |
-| metin / ana-acik | 15.93 | 13.78 |
-| soluk / uyari-acik | 6.94 | 6.08 |
-| ana / uyari-acik | 4.92 | 8.37 |
-| ana / hata-acik | 4.80 | 9.23 |
-| ana / ana-acik | 4.92 | 7.73 |
-| uyari / yuzey | 6.85 | 11.57 |
-| tamam / yuzey | 7.13 | 10.17 |
-| (çizgi) kenar-girdi / yuzey | 4.83 | 3.67 |
-| (çizgi) odak / yuzey | 5.47 | 9.52 |
-| (çizgi) odak / zemin | 4.98 | 10.69 |
-| (çizgi) ana / yuzey | 5.47 | 9.52 |
+20 Aralık arayüz yenilemesinden sonra yeniden hesaplandı (aşağıdaki "Arayüz yenileme" bölümünde).
 
 ### Nasıl denenir
 1. `docker compose -f docker-compose.yml -f docker-compose.sahte.yml up -d` ve http://localhost:5173
@@ -283,15 +249,344 @@ Benim verdiğim küçük kararlar (değişebilir):
 7. `Uçtan uca: başkan onaylıyor ve Excel iniyor; panelde değişiklik geçmişte görünüyor`
    e2e/testler/senaryolar.spec.ts, e2e/testler/yardimci.ts
 
+## Arayüz yenileme (ek aşama, 20 Ara; bitti, commitlenmedi)
+Kullanıcının verdiği örnek görsellere göre: siyah ve füme tonlar, yavaşça akan dikey ışıklar, üstte yatay menü,
+ikiye bölünmüş giriş ekranı. Arka uca dokunulmadı. pytest 418 geçiyor, Playwright 8 senaryo geçiyor (etiketler korundu).
+`tsc -b` ve `vite build` temiz. 390, 768 ve 1440 pikselde bakıldı, yatay kaydırma yok.
+
+- `tema.css`: Açık tema kâğıt beyazı zemin ve siyah ana renk; koyu tema #08080a zemin, füme yüzeyler, beyaz ana renk.
+  Yeni değişkenler: `--kart-zemin` ve `--ust-zemin` (yarı saydam, arkadaki akış hafifçe görünür), `--akis-*`
+  (akışın renkleri ve süresi, 20 sn), `--vitrin-*` (giriş ekranının sağ paneli, iki temada da koyu), `--yazi-serif`.
+  Yeni yazı tipi: Cormorant Garamond 500 (yalnızca "BAÜN" yazısı; `yazitipi/OFL-cormorant.txt`).
+- Arka plan akışı (`stil.css` başı): `body::before` 200vh yüksekliğinde, deseni 100vh'de bir tekrarlayan katman;
+  `transform: translateY` ile 100vh kayıp başa döner, dikiş görünmez. Yalnızca transform değiştiği için sayfa yeniden
+  çizilmez. `body::after` sabit ince dikey çizgiler. Hareket kapalıysa akış durur (aşağıda, 22 Ara).
+- `ortak.tsx` Cerceve: üst çubukta BAÜN yer tutucusu, "Balıkesir Üniversitesi · Mühendislik Fakültesi" ve sistemin adı,
+  tema düğmesi, ad soyad + numara · rol, "Çıkış yap". Altında ortalı sekme şeridi (`nav#yan-menu`). 900 px ve altında
+  şerit gizlenir, ☰ ile üstten açılır; kimlik ve çıkış o zaman menünün altında. Klavye ve Esc davranışı aynı.
+  Düzeltme: /basvurum/belgeler açıkken "Başvurum" artık seçili görünmüyor (tam eşleşen öğe varsa üst öğe seçilmez).
+- Öğrenci ana sayfası (`AnaSayfa.tsx`): "Merhaba {ad}", sıradaki iş başlığı (h1 aynı), durum hapı; dört özet kutusu
+  (başvuru durumu, yüklenen belgeler, süreç adımı, defter/vlog son günü); başvurunun 5 adımı yatay çizgi olarak
+  (telefonda dikey). Gerekmeyen EK-2 bitmiş adım sayılır. Bütün değerler API'den; uydurma sayı yok.
+- Giriş (`Giris.tsx`, yeni `Vitrin.tsx`): solda form ("Hoş geldin"), sağda çizgilerle çizilmiş bina, "BAÜN" ve
+  sistemin dört bölümü (yalnızca bitmiş olanlar). Telefonda sağ panel gizli. Kod ile giriş aynen duruyor.
+- Bilerek alınmayanlar (örnek görselde vardı): şifreyle giriş ve "Şifremi unuttum" (sistem e-posta koduyla çalışıyor),
+  dört rollü giriş seçimi (rolü sunucu belirliyor), arama kutusu ve zil (arkasında özellik yok), "24/24 kriter" gibi
+  sabit sayılar, gerçek üniversite mührü, 17 adımlık çizgi (17 adımlık rehber 5. aşamada), sohbet penceresi (5. aşama).
+
+### Kontrast (20 Ara)
+Değerler `tema.css`'ten hesaplandı. "zemin" ve "kart" için en kötü durum alındı: akıştaki en parlak sis katmanı
+zeminin üstüne binmiş hali. Kart, yarı saydam `--kart-zemin`'in bu zemine binmiş hali. Hepsi geçiyor. Açık temada
+`--tamam` 4.5'i geçsin diye #15803d yerine #166534 yapıldı.
+
+| Yazı / zemin | Açık | Koyu |
+|---|---|---|
+| metin / zemin | 13.63 | 11.99 |
+| metin / kart | 18.80 | 16.13 |
+| soluk / zemin | 5.32 | 5.14 |
+| soluk / kart | 7.34 | 6.92 |
+| soluk / yuzey | 7.73 | 7.18 |
+| ana / zemin | 12.20 | 11.99 |
+| ana / kart | 16.83 | 16.13 |
+| ana-ustu / ana | 17.72 | 18.00 |
+| ana-ustu / ana-koyu | 21.00 | 19.79 |
+| metin / ana-acik | 16.91 | 13.71 |
+| pasif-metin / pasif | 6.09 | 5.88 |
+| tamam / tamam-acik | 6.32 | 10.57 |
+| uyari / uyari-acik | 6.32 | 9.69 |
+| hata / hata-acik | 5.68 | 9.03 |
+| bilgi / bilgi-acik | 7.39 | 8.31 |
+| hata / kart | 6.15 | 9.34 |
+| metin / uyari-acik | 17.65 | 14.72 |
+| metin / hata-acik | 17.36 | 15.59 |
+| soluk / uyari-acik | 6.89 | 6.31 |
+| (çizgi) kenar-girdi / yuzey | 3.66 | 3.65 |
+| (çizgi) kenar-girdi / kart | 3.47 | 3.52 |
+| (çizgi) odak / zemin | 12.20 | 11.99 |
+| (çizgi) odak / kart | 16.83 | 16.13 |
+| (çizgi) ana / kart | 16.83 | 16.13 |
+
+### Nasıl denenir (arayüz)
+1. `docker compose -f docker-compose.yml -f docker-compose.sahte.yml up -d` ve http://localhost:5173
+2. Giriş ekranı: solda form, sağda çizim. Tema düğmesiyle açık temaya geç: sol taraf açılır, sağ panel koyu kalır.
+3. Arka plana birkaç saniye bak: ışık şeritleri ve ince parçacık çizgileri yavaşça aşağı süzülür (20 saniyede bir tur). İşletim sisteminde
+   "hareketi azalt" açıksa durur.
+4. `ogrenci1@ornek.test` ile gir: üstte sekmeler, ana sayfada dört kutu ve beş adımlık çizgi.
+5. Tarayıcıyı 390 piksele daralt: sekmeler kalkar, ☰ ile açılır; adımlar alt alta, kutular ikişerli.
+6. `baskan@ornek.test` ile gir: hoca ekranları aynı görünümde.
+
+### Sınav için kısa özet (arayüz)
+Renkler yine tek dosyada (`tema.css`). Yalnızca değişkenlerin değerleri ve birkaç yeni değişken eklendi; bileşenler
+renk bilmez. Hareketli arka plan JavaScript kullanmaz: sayfanın arkasındaki bir CSS katmanı ekran yüksekliğinin iki
+katıdır ve deseni her ekran yüksekliğinde bir tekrar eder; katman bir ekran boyu aşağı kayınca başa döner, bu yüzden
+akış kesintisiz görünür. Yalnızca `transform` değiştiği için tarayıcı her karede sayfayı yeniden çizmez. Ana sayfadaki
+kutular ve adımlar başvurunun gerçek verisinden hesaplanır.
+
+### Commit önerisi (arayüz, sırayla)
+1. `frontend/src/tema.css`, `frontend/src/yazitipi/cormorant-garamond-latin-500-normal.woff2`,
+   `frontend/src/yazitipi/cormorant-garamond-latin-ext-500-normal.woff2`, `frontend/src/yazitipi/OFL-cormorant.txt`
+   — "Tema siyah ve füme tonlarla yenilendi, akış renkleri ve giriş paneli renkleri eklendi"
+2. `frontend/src/stil.css` — "Yavaş akan arka plan, yarı saydam kartlar, yeni düğme ve rozet görünümü"
+3. `frontend/src/ortak.tsx` — "Üst çubuk ve yatay menü şeridi; telefonda menü üstten açılıyor"
+4. `frontend/src/sayfalar/AnaSayfa.tsx` — "Öğrenci ana sayfasında özet kutuları ve adım çizgisi"
+5. `frontend/src/sayfalar/Giris.tsx`, `frontend/src/sayfalar/Vitrin.tsx` — "Giriş ekranı ikiye bölündü, sağda tanıtım paneli"
+6. `docs/durum.md` — git'e ekleniyorsa ayrı: "Durum belgesi güncellendi"
+
+### 22 Ara: arayüzün ikinci sürümü (commitlenmedi)
+Yukarıdaki 20 Aralık bölümünde üst çubuk, menü şeridi, giriş ekranı ve ana sayfa için yazılanların yerine geçer.
+- Üst çubuk (`ortak.tsx`): marka, menü, tema ve kimlik tek, yüzen, hap biçimli bir çubukta. Kimlikte adın baş harfleri.
+  1180 pikselin altında ad gizlenir, 900 ve altında menü ☰ ile çubuğun altında kart olarak açılır. Klavye ve Esc aynı.
+- Öğrenci ana sayfası (`AnaSayfa.tsx`): solda sıradaki iş ve ilerleme halkası (biten adım / 5), sağda özet kutuları
+  (döneme kalan gün, belgeler, defter ve vlog teslimi). Altında numaralı adımlar. Değerler yine API'den.
+- Giriş (`Giris.tsx`, `Vitrin.tsx`): form kartsız ve büyük başlıklı, kod kutusu geniş aralıklı. Sağdaki panel yuvarlak
+  köşeli; bölümler alt kenarda tek şeritte.
+- Ortak görünüm (`stil.css`, `tema.css`): büyük başlıklar, 22 px kart köşesi, hap düğmeler (`--kose-hap`), durum sekmeleri
+  tek parça, tablo satırı üzerine gelince belirginleşir. Renkler değişmedi, kontrast tablosu geçerli.
+- Sayfa geçişi (`yonlendirme.tsx`): tarayıcı destekliyorsa View Transitions ile içerik yumuşakça değişir, çubuk sabit kalır.
+- Hoca ekranları (`/hoca/...`): `<html data-ekran="yogun">`; kartlar opak, akış %35 opaklıkta ve 60 saniyelik turda.
+- Hareketi kapatma düğmesi yok (kullanıcı istemedi). Sistemin "hareketi azalt" ayarına uyulur (`stil.css` sonu).
+- Karar: chatbot yüzen balon olmayacak, sayfanın içinde duracak (5. aşama, `yol_haritası.md` 8. bölüm).
+- Playwright 8 senaryo geçiyor. Arka uca dokunulmadı.
+- Commit önerisi: yukarıdaki arayüz commitleri aynı dosyalarla geçerli; ek olarak `frontend/src/yonlendirme.tsx`
+  — "Sayfalar arasında yumuşak geçiş".
+- Sınav için kısa özet: İlerleme halkası, her adım için bir parça çizen bir SVG'dir; biten adım sayısı başvurunun
+  durumundan hesaplanır. Sayfa geçişinde tarayıcı eski ve yeni görüntünün resmini alıp aralarını kendisi canlandırır.
+
+## Yeni başvuru kuralları (23 Ara; bitti, commitlenmedi)
+
+Kural metni: `güncel_ayarlar.md` 3. bölüm. Bu bölüm yukarıdaki eski kayıtlarda geçen "20 gün", "özel izin"
+ve "komisyon başkanı" anlatımlarının yerine geçer.
+
+### Ne yapıldı
+- **10 gün:** `tarih.basvuru_son_gunu` ve `tarih.gec_basvuru_mu`; gün sayısı `teslim_en_az_gun_once` ayarından
+  (artık 10). Süre `basvurular.ilk_gonderim_gunu`'ne göre hesaplanır. Geç başvuru 54. maddede "hocaya düşer"
+  olur, durdurmaz; denetim raporunun 21. maddesi "yanlış" yazar. Öğrenciye `sure_uyarisi` metni gider.
+- **Staj başladıysa** 18. madde durdurur; bugün ve geçmiş günler başlangıç seçeneklerinden çıktı.
+- **15 / 16 Temmuz:** `donemler.kapanis` öğrenciye yazılan gündür (15 Temmuz). Sistem `kapanis_ek_gun` (1)
+  kadar sonra kapanır. "Bugün" Türkiye saatine göredir (`saat.TURKIYE`); sunucu UTC'de çalışsa da gece doğru kapanır.
+- **Süre esnetme:** geç başvuruyu onaylarken gerekçe zorunlu (yoksa 422), `sure_esnetme` izni ve işlem kaydı oluşur.
+- **Tek öğrenciye açma:** `POST /api/hoca/basvurular/{id}/donem-ac`; gerekçe zorunlu, yalnızca komisyon.
+  Öğrencinin "Özel izin iste" düğmesi ve ucu kaldırıldı.
+- **Gizlilik:** `KOMISYON_IZINLERI` öğrenciye giden yanıttan sunucuda çıkarılır; yalnızca ekranda gizlenmiyor.
+- **İki komisyon üyesi:** `baskan@ornek.test` ve `uye@ornek.test`. Kodda rolün adı `Rol.baskan` olarak kaldı,
+  ekranda "Komisyon üyesi" yazar. Karar verilirken başvuru satırı kilitlenir; iki üye aynı anda basarsa ikincisi 409 alır.
+- Göç `a6c9e3f1d574`: yalnızca eski varsayılan değerleri değiştirir, panelden değiştirilmiş değere dokunmaz.
+  Eski verili bir veritabanında ileri, geri, ileri denendi.
+- Arayüzde iki küçük düzeltme: telefonda adım rozetleri çizginin üstüne binmiyor; panelde form sürümü kutuları
+  diğer kutularla aynı görünüyor.
+
+### Testler
+pytest 444 geçiyor (26 yeni). Playwright 9 senaryo geçiyor (yeni: 06, dönem kapandıktan sonra açma, süre esnetme ve öğrencinin
+bunu görmemesi). TypeScript denetimi ve derleme temiz.
+
+### Nasıl denenir (başvuru kuralları)
+Deneme sitesinde bugün 1 Haziran 2027'dir, giriş kodu 246810'dur. Günü değiştirmek için (yalnızca geliştirmede çalışır):
+`curl -X PUT localhost:5174/api/gelistirme/bugun -H "Content-Type: application/json" -d '{"bugun":"2027-06-28"}'`
+Geri almak için aynı komutta `{"bugun":null}` yaz.
+1. Günü 28 Haziran yap, `ogrenci1@ornek.test` ile gir, 5 Temmuz'u seç: "Stajınız geçersiz sayılabilir" çıkar.
+   `ornek_formlar/EK-1_01_hatasiz_ucretsiz.pdf` yükle, EK-3'ü onayla ve gönder: başvuru gider.
+2. Gizli pencerede `uye@ornek.test` ile gir (Öğretmen sekmesi), başvuruyu aç, Onayla: gerekçe istenir. Yaz ve onayla;
+   "Durum geçmişi"nde "Süre esnetildi" ve adın görünür. Öğrenci ekranında yalnızca onay yazar.
+3. Günü 16 Temmuz yap: başvuru hâlâ açık. 17 Temmuz yap: kapalı.
+4. 17 Temmuz'da `ogrenci3@ornek.test` ile 19 Temmuz'u seç, `EK-1_03_faks_bos.pdf` yükle. Komisyon ekranında başvuru
+   "Öğrencide" sekmesindedir; aç, "Bu öğrenci için dönemi aç" de. Öğrencinin ekranından "dönem kapalı" yazısı kalkar.
+
+### Sınav için kısa özet (başvuru kuralları)
+Kuralın sayıları koda gömülü değil, ayarlardan okunuyor; hoca 10 günü panelden değiştirebilir. Öğrencinin görmemesi
+gereken bilgi ekranda gizlenmiyor, sunucudan hiç gönderilmiyor; tarayıcının ağ sekmesine bakan da göremez. Gün sınırı
+Türkiye saatiyle hesaplanıyor, çünkü sunucunun saati üç saat geridedir ve başvuru 17 Temmuz'da üç saat fazla açık kalırdı.
+İki üye aynı anda karar verirse veritabanı satırı kilitlenir: ikinci istek bekler, kararın verilmiş olduğunu görür ve reddedilir.
+
+### Commit önerisi (başvuru kuralları, sırayla)
+Önce yukarıdaki arayüz commitleri. `ortak.tsx`, `stil.css`, `AnaSayfa.tsx` ve bazı hoca sayfaları iki işte de değişti;
+en kolayı arayüzle birlikte 3. commitle göndermek.
+1. `backend/app/`, `backend/alembic/versions/a6c9e3f1d574_basvuru_kurallari.py`, `.env.example`, `docker-compose.e2e.yml`
+   — "Başvuru süresi 10 gün oldu, geç başvuru uyarısı, komisyonun süre esnetmesi ve ikinci komisyon üyesi eklendi"
+2. `backend/tests/` — "Başvuru süresi, dönem kapanışı ve komisyon yetkisi testleri eklendi"
+3. `frontend/src/` — "Arayüz yenilendi; geç başvuru uyarısı ve komisyonun süre ekranları eklendi"
+4. `e2e/testler/` — "Dönem kapandıktan sonra açma ve süre esnetme uçtan uca senaryosu eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Başvuru kuralları ve durum belgesi güncellendi"
+
+## Üyelik ve roller (23 Ara; bitti, commitlenmedi)
+Hocanın 4. promptu. İskelet, veritabanı ve e-posta koduyla giriş zaten vardı, dokunulmadı.
+
+### Ne yapıldı
+- **Roller:** `Rol.baskan` (komisyon başkanı) ve yeni `Rol.uye` (komisyon üyesi). `KOMISYON = (baskan, uye)`: karar, belge,
+  toplu işlem ve panel yetkileri aynı. Hesapları yalnızca başkan yönetir (`hesap_api.py`, `/hoca/hesaplar`).
+  Önceki bölümdeki "iki üye de `Rol.baskan`" notu artık geçerli değil. Danışman ve büro rolleri duruyor.
+- **Üyelik:** `/uye-ol`. Numara, okul e-postası, ad soyad, telefon; gelen kod doğru girilince hesap açılır (`giris.py`,
+  `hesaplar.py`). Numara veritabanında tekildir. Okul adresinin başındaki numara yazılanla aynı olmalıdır.
+- **Giriş:** numara ya da e-posta yazılır, kod hesabın adresine gider. Şifre yok.
+- **E-posta gönderimi:** `eposta.py`, SMTP ayarları `.env`'de. Boşsa geliştirmede kod terminale yazılır. `.test` adreslerine
+  e-posta gönderilmez.
+- **Microsoft ile giriş:** `microsoft_giris.py`. `.env`'deki üç MICROSOFT_ değeri dolmadan kapalıdır ve düğme görünmez.
+  Gerçek bir okul hesabıyla denenmedi; testlerde Microsoft'un yanıtı taklit ediliyor.
+- **Kişisel bilgiler:** `kisisel.py`. T.C., IBAN, doğum tarihi ve öğrenci telefonu danışmana ve büroya sunucudan "Gizli" gider.
+  EK-3 Excel'ini büro indiremez, komisyon indirip iletir. "Göster" ile açma komisyonda kayda geçer (`gizli_bilgi_acildi`).
+- Göç `c8d2f4a6b913`: eski verili veritabanında ileri, geri, ileri denendi. Aynı numara iki hesaptaysa ilk hesapta kalır,
+  diğerinde silinir; o öğrenci girişte numarasını yeniden yazar.
+
+### Testler
+pytest 500 geçiyor (56 yeni). Playwright 11 senaryo geçiyor (yeni: üye olma, başkanın hesap ekranı; 02'de T.C. gösterme,
+05'te numarayla giriş). TypeScript denetimi ve derleme temiz.
+
+### Nasıl denenir (üyelik ve roller)
+Deneme sitesi `http://localhost:5174`, kod 246810.
+1. "Üye ol": numara `202313709050`. E-posta kutusu kendiliğinden dolar; deneme sitesi yalnızca uydurma adres kabul ettiği
+   için onu `yeni@ornek.test` yap. Kodu gir: hesap açılır.
+2. Çıkış yap, `202313709001` numarasıyla gir (hazır deneme öğrencisi).
+3. Öğretmen sekmesinden `baskan@ornek.test` ile gir: menüde "Hesaplar" var. `uye@ornek.test` ile girince yok.
+4. Gönderilmiş bir başvuruyu `danisman@ornek.test` ile aç: T.C. kimlik no yerine "Gizli" yazar.
+
+### Sınav için kısa özet (üyelik ve roller)
+Numara gizli bir bilgi değildir, bu yüzden tek başına giriş için yetmez; kod her zaman hesabın kayıtlı e-postasına gider.
+Okul adresinin içinde numara olduğu için kimse başkasının numarasıyla üye olamaz. Gizli bilgiler ekranda saklanmıyor,
+yetkisi olmayana sunucudan hiç gönderilmiyor. Microsoft girişinde şifreyi biz görmeyiz: kişi Microsoft'un sayfasında girer,
+bize imzalı bir kimlik belgesi gelir ve imzası kontrol edilir. Hesap e-postayla değil Microsoft'un değişmeyen kişi
+numarasıyla eşlenir, çünkü e-posta adresi sonradan başkasına verilebilir.
+
+### Commit önerisi (üyelik ve roller, sırayla)
+Önce yukarıdaki commitler. Aynı dosyalar birkaç işte değiştiği için hepsini birlikte göndermek de olur.
+1. `backend/app/`, `backend/alembic/versions/c8d2f4a6b913_uyelik_ve_roller.py`, `.env.example`
+   — "Numarayla üyelik, komisyon üyesi rolü, Microsoft girişi ve kişisel bilgi gizliliği eklendi"
+2. `backend/tests/` — "Üyelik, hesap, Microsoft girişi ve gizlilik testleri eklendi"
+3. `frontend/src/` — "Üye ol ve Hesaplar ekranları eklendi"
+4. `e2e/testler/` — "Üyelik ve hesap senaryoları eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Üyelik kuralları ve durum belgesi güncellendi"
+
+## Adım adım başvuru ve dönem içi staj (23 Ara; bitti, commitlenmedi)
+Hocanın 5. promptu. Belge okuma, kontroller, EK-3 ekranı ve Excel'i zaten vardı; EK-3'e yeni bir şey eklenmedi.
+
+### Ne yapıldı
+- **Taslak:** `basvuru_formlari` tablosu (`basvuru_formu.py`, `form_api.py`). T.C. ve IBAN şifreli. 1-3. adımlar yazdıkça
+  kaydedilir (`useAdimKaydi`); 4. adımda tarih kaydedilince başvuru açılır, o zamana kadar hoca görmez.
+- **Adımlar:** alanlar ve kuralları `form_alanlari.py`'de. Ekranlar `BasvuruAdimlari.tsx`, `StajGunleri.tsx`, `Belgeler.tsx`,
+  `Ek3.tsx`; üstteki adım çubuğu `adimlar.tsx`. `/basvurum/form` kalınan adımı açar.
+- **Dolu form:** `form_doldur.py` resmî Word dosyasını doldurur (python-docx). Yazın EK-1, dönem içinde EK-1A, seçilirse EK-2.
+- **Tek PDF:** `POST imzali-form`. EK-2 varsa ilk sayfa EK-1, kalanı EK-2 olur (`pdf_inceleme.ilk_sayfayi_ayir`).
+- **Dönem içi staj:** en az 3 gün, ders beyanı, seçilen ilk günde başlama; 21 ve 22. kontroller artık çalışıyor.
+- **EK-2** yalnızca devlet katkısı seçilince istenir. **56. kontrol:** yazılan bilgi formdakinden farklıysa komisyona işaretlenir.
+- "Ayın 10'u" ayarını hiçbir kod kullanmıyordu, panelden kaldırıldı.
+- Göç `d1e7b3f5a928`: ileri, geri, ileri denendi. Panelden eklenmiş 56 ve üstü maddelerin numarası 100 artar.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_basvuru_formu.py`, 34 test). Playwright 12 senaryo geçiyor (yeni: 10, dönem içi
+ve taslak). TypeScript denetimi ve derleme temiz.
+
+### Nasıl denenir (adım adım başvuru)
+Deneme sitesi `http://localhost:5174`, kod 246810.
+1. `ogrenci2@ornek.test`: adımları doldur, EK-2'yi seç, 4. adımda 12 Temmuz'u ve cumartesiyi seç, formları indir. İmzalı form yerine
+   `ornek_formlar/EK-1_ve_EK-2_02_tek_pdf.pdf` dosyasını yükle: ikiye ayrılır.
+2. `ogrenci4@ornek.test`: dönem içi stajı seç, 14 Haziran 2027, pazartesi, salı, çarşamba. `EK-1A_10_donem_ici.pdf` yükle.
+3. Bir adımı yarıda bırakıp çık, yeniden gir: yazdıkların durur.
+
+### Sınav için kısa özet (adım adım başvuru)
+Her adım ayrı kaydedilir; eksik bilgi kaydı durdurmaz, yalnızca göndermeyi durdurur. Kurallar sunucudadır, ekran yalnızca
+sonucu gösterir. Sistem resmî formu kendisi doldurduğu için yazım hatası azalır. Yüklenen form yine okunur ve yazılanlarla
+karşılaştırılır, çünkü öğrenci imzadan önce kâğıtta değişiklik yapmış olabilir. IBAN'ın başındaki iki kontrol rakamı hesapla
+doğrulanır (mod 97); bu, hesabın gerçekten var olduğunu göstermez.
+
+### Commit önerisi (adım adım başvuru, sırayla)
+Önce yukarıdaki commitler. Aynı dosyalar birkaç işte değiştiği için hepsini birlikte göndermek de olur.
+1. `backend/app/`, `backend/requirements.txt`, `backend/alembic/versions/d1e7b3f5a928_adim_adim_basvuru.py`
+   — "Adım adım başvuru taslağı, dolu form indirme ve dönem içi staj eklendi"
+2. `backend/tests/`, `ornek_formlar/` — "Başvuru formu testleri ve uydurma EK-1A örneği eklendi"
+3. `frontend/src/` — "Altı adımlı başvuru ekranları eklendi"
+4. `e2e/testler/` — "Dönem içi staj ve taslak senaryosu eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Başvuru formu kuralları ve durum belgesi güncellendi"
+
+## Staj tarihleri ve tatiller (23 Ara; bitti, commitlenmedi)
+Hocanın 6. promptu. Bitiş hesabı ve cumartesi beyanı zaten vardı. Yukarıdaki eski kayıtlarda geçen "izin isteği" (pazartesi dışı
+başlangıç için) artık yok.
+
+### Ne yapıldı
+- **Gün sayısı:** öğrenci yazar (`basvurular.gun_sayisi`); önizleme 1-60 arası her sayıyı hesaplar, kaydetmek için paneldeki staj
+  süresi (20) gerekir.
+- **Pazartesi önerilir:** başka günde gerekçe aynı ekranda yazılır (`baslangic_gerekcesi`). 15. kontrol gerekçeyi komisyona işaretler.
+  İzin isteme ve cevaplama ekranları, uçları kaldırıldı.
+- **Sayılmayan günler:** `tarih.sayilmama_nedeni`; API `sayilmayanlar` döndürür, `StajGunleri.tsx` takvimin altında gösterir.
+- **Tatiller:** `tatiller` tablosu yönetim panelinden düzenlenir (`panel.py`, `takvim.py`, `Tatiller.tsx`). Önizleme, geçmiş ve
+  geri alma panelin geri kalanıyla aynı. Yıl eklerken yalnızca iki bayramın ilk günü yazılır.
+- **Yarım gün:** sayılmaz (kullanıcı onayladı, 23 Ara); paneldeki anahtarla değişir (`yarim_gun_sayilir`).
+- Tatil değişince onaylanmamış başvuruların bitişi yenilenir (`basvuru_islemleri.bitisi_yenile`).
+- Göç `e5b8c2d7f491`: ileri, geri, ileri denendi. Eski izin isteğindeki açıklama gerekçe olarak taşınır.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_staj_gunleri.py`). Playwright 14 senaryo geçiyor (yeni: 11, pazartesi dışı başlangıç;
+komisyonun tatil eklemesi). TypeScript denetimi ve derleme temiz.
+
+### Nasıl denenir (staj tarihleri)
+Deneme sitesi `http://localhost:5174`, kod 246810.
+1. `ogrenci1@ornek.test`: ilk üç adımı geç, 4. adımda "Başka bir gün seç" ile 13 Temmuz 2027'yi yaz. Gerekçe kutusu çıkar; bitiş
+   10 Ağustos olur, 15 Temmuz tatil olarak listelenir.
+2. Gün sayısını 10 yap: bitiş değişir ama kaydedilemez. Cumartesiyi işaretle: bitiş 5 Ağustos'a gelir (20 günde).
+3. `baskan@ornek.test`, Yönetim paneli, "Resmî tatiller": 22 Temmuz 2027'yi ekle, kaydet; öğrencinin bitişi bir gün ileri gider.
+4. "Yeni yıl ekle": 2028 için iki bayramın ilk gününü yaz; öbür tatiller kendiliğinden gelir.
+
+### Sınav için kısa özet (staj tarihleri)
+Bitiş tarihi, başlangıçtan ileri gün gün giderek bulunur: her gün için "neden sayılmaz?" sorusu sorulur, neden yoksa iş günü bir
+artar. Aynı fonksiyon hem hesapta hem ekrandaki listede kullanıldığı için ikisi çelişmez. Bayramlar ay takvimine bağlı olduğundan
+her yıl yaklaşık 11 gün öne gelir; bu yüzden koda değil veritabanına yazılır.
+
+### Commit önerisi (staj tarihleri, sırayla)
+Önce yukarıdaki commitler. Hepsini birlikte göndermek de olur.
+1. `backend/app/`, `backend/alembic/versions/e5b8c2d7f491_staj_tarihleri.py`
+   — "Staj gün sayısı, başlangıç gerekçesi ve düzenlenebilir tatiller eklendi"
+2. `backend/tests/` — "Staj günleri ve tatil testleri eklendi"
+3. `frontend/src/` — "Staj tarihleri ekranı ve komisyonun tatil bölümü yenilendi"
+4. `e2e/testler/` — "Pazartesi dışı başlangıç ve tatil senaryoları eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Staj tarihi kuralları ve durum belgesi güncellendi"
+
+## Dönem içi stajda okul belgeleri (23 Ara; bitti, commitlenmedi)
+Hocanın 7. promptu.
+
+### Ne yapıldı
+- **Durum sorusu:** 4. adımda, yalnızca dönem içi stajda: dersleri devam ediyor ya da mezun durumda. Dersi devam eden ders
+  günlerini işaretler. Bilgiler `basvuru_formlari.bilgiler` içinde (`ders_durumu`, `ders_gunleri`, `ders_beyani`).
+- **Okul belgeleri adımı** (`OkulBelgeleri.tsx`): ders programı ve transkript, mezunda yalnızca transkript. Yaz stajında adım yok.
+  Belge türleri `PROGRAM` ve `TRANSKRIPT`; okuma kuyruğuna girmez, yapay zekâya gitmez.
+- **57. kontrol** eksik belgeyi durdurur, **58. kontrol** ders ve staj günü çakışmasını komisyona işaretler.
+- Komisyon belgeleri inceleme ekranında görür. Danışman, büro ve başka öğrenci açamaz.
+- Göç `f2a9d4c6e813`: ileri, geri, ileri denendi. Panelden eklenmiş 57 ve üstü maddelerin numarası 100 artar.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_okul_belgeleri.py`). Playwright 15 senaryo geçiyor (10. senaryo genişledi; yeni:
+komisyonun belgeleri görmesi). TypeScript denetimi temiz.
+
+### Nasıl denenir (okul belgeleri)
+Deneme sitesi `http://localhost:5174`, kod 246810.
+1. `ogrenci4@ornek.test`: ilk üç adımı geç, 4. adımda dönem içi stajı ve "Derslerim devam ediyor"u seç. Ders günü salı; staj günleri
+   pazartesi, salı, çarşamba: çakışma uyarısı çıkar.
+2. Kaydet: "Okul belgeleri" adımı açılır. Birini yüklemeden gönderme denenirse sistem eksik belgeyi yazar.
+3. "Derslerimi bitirdim"i seç: yalnızca transkript istenir. Yaz stajını seç: adım kaybolur.
+4. Gönderdikten sonra `baskan@ornek.test`: incelemede iki belge ve çakışma görünür.
+
+### Sınav için kısa özet (okul belgeleri)
+Hangi belgenin isteneceğine tek fonksiyon karar verir (`form_alanlari.okul_belgeleri`); ekran, yükleme ve kontrol aynı listeyi
+kullanır. Çakışma, iki gün kümesinin kesişimidir. Durdurmaz, çünkü devam zorunluluğu olmayan dersin gününde staj yapılabilir;
+bunu programdan sistem değil komisyon anlar.
+
+### Commit önerisi (okul belgeleri, sırayla)
+Önce yukarıdaki commitler. Hepsini birlikte göndermek de olur.
+1. `backend/app/`, `backend/alembic/versions/f2a9d4c6e813_okul_belgeleri.py`
+   — "Dönem içi stajda öğrenci durumu ve okul belgeleri eklendi"
+2. `backend/tests/` — "Okul belgeleri testleri eklendi"
+3. `frontend/src/` — "Okul belgeleri adımı ve ders günü uyarısı eklendi"
+4. `e2e/testler/` — "Okul belgeleri senaryoları eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Dönem içi staj kuralları ve durum belgesi güncellendi"
+
 ## Kalan
-- 4. aşama bitti; 5. aşama kullanıcı onaylayınca.
+- EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
+- 4. aşama ve arayüz yenileme bitti; 5. aşama (portal ve chatbot) kullanıcı onaylayınca.
+- Onaylı planın sırası: portal, chatbot, bildirim, staj sonu, yerel yapay zekâ ve PWA, prova.
 
 ## Dosyalar
 - frontend/src: `api.ts` (istekler, tipler), `yonlendirme.tsx` (adresler), `main.tsx` (giriş/rol
   denetimi, sayfa seçimi), `durum.ts` (belge hali, sorunlar), `kancalar.ts` (veri, kendiliğinden
   yenileme), `ortak.tsx`, `bicim.ts` (tarih, Evet/Hayır), `tema.css` (renkler yalnızca burada),
   `stil.css`, `tema.ts` (tema seçimi), `menu.ts` (menü listesi), `bilgiler.ts` (iletişim),
-  `sayfalar/` (Giris, AnaSayfa, StajGunleri, Belgeler, Ek3, Sonuc, BizeUlasin).
+  `adimlar.tsx` (adım çubuğu),
+  `sayfalar/` (Giris, AnaSayfa, BasvuruAdimlari, StajGunleri, Belgeler, Ek3, Sonuc, BizeUlasin).
 - `docker-compose.sahte.yml`: geliştirme ortamını sahte okuyucuyla açar.
 - `docker-compose.e2e.yml`: ayrı test ortamı (backend-e2e, frontend-e2e :5174, playwright).
   Veritabanı staj_e2e her açılışta sıfırlanır (`backend/app/e2e_hazirla.py`), belgeler veri/e2e.
@@ -299,9 +594,10 @@ Benim verdiğim küçük kararlar (değişebilir):
 - `e2e/`: package.json (@playwright/test 1.66.0), playwright.config.ts, testler/.
 
 ## Adresler
-`/giris`, `/ilk-giris`, `/basvurum`, `/basvurum/staj-gunleri`, `/basvurum/belgeler`,
+`/giris`, `/uye-ol`, `/ilk-giris`, `/basvurum`, `/basvurum/form`, `/basvurum/bilgiler`,
+`/basvurum/isyeri`, `/basvurum/yetkili`, `/basvurum/staj-gunleri`, `/basvurum/okul-belgeleri`, `/basvurum/belgeler`,
 `/basvurum/ek3`, `/basvurum/sonuc`, `/bize-ulasin` (girişsiz), `/hoca/basvurular`, `/hoca/basvurular/{id}`,
-`/hoca/toplu-islem` (başkan, büro), `/hoca/yonetim` (başkan).
+`/hoca/toplu-islem` (komisyon, büro), `/hoca/yonetim` (komisyon), `/hoca/hesaplar` (başkan).
 
 ## Komutlar
 - Sahte okuyucuyla geliştirme: `docker compose -f docker-compose.yml -f docker-compose.sahte.yml up -d`
@@ -312,6 +608,9 @@ Benim verdiğim küçük kararlar (değişebilir):
   `docker compose -f docker-compose.yml -f docker-compose.e2e.yml --profile e2e run --rm playwright`
 
 ## Verilen kararlar
+- (20 Ara, kullanıcı) Bildirimler Telegram ve e-postayla gider; WhatsApp çıktı.
+- (20 Ara, kullanıcı) Gerçek belgeyle küçük deneme (PoC) en sonda, 8. aşamanın başında yapılır.
+- (20 Ara, kullanıcı) Arayüz örnek görsellere göre yenilendi (ek aşama).
 - (18 Ara, kullanıcı) Öğrenci numaraları 12 haneye çevrildi; PDF'lerin içindeki eski numara değişmedi.
 - (18 Ara, kullanıcı) EK-1 başlık kutusu: karar modelin ("baslik_kutusu_gecerli"); 5 alan okunur ve
   mesaja yazılır; emin değilse hocaya. EK-1A ve EK-2'de kod karar verir (eski kural).
@@ -320,7 +619,7 @@ Benim verdiğim küçük kararlar (değişebilir):
 - Bir alanın boşluğuna yalnızca bir madde baksın diye: kaşe istisnalı alanlar 4'ten çıkar (48, 49);
   52 açıkken 13 ve 26 biçime bakmaz; 55 açıkken EK-1'de 16 çalışmaz; 47-49 açıkken 8 yalnızca öğrenci
   e-postası ve faksa bakar.
-- "durur" sonuçları (dönem kapalı, izin bekleniyor) belge hatası değil, sayfa üstünde gösterilir.
+- "durur" sonuçları (dönem kapalı, bütünleme bitmedi) belge hatası değil, sayfa üstünde gösterilir.
 - Okunamayan belgede yalnızca "Yeni belge yükle" var.
 - E2E_GIRIS_KODU yalnızca ORTAM=gelistirme iken kullanılır (testi var); üretimde yok sayılır.
 - EK-3 onay kutusu işaretlenince sunucuya onay gider; onaydan geri dönüş yok (API'de yok).

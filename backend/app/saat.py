@@ -5,9 +5,12 @@ ortamında elle ayarlanabilir (ör. 1 Haziran 2027); üretim ortamında her zama
 tarih kullanılır. Giriş kodlarının süresi ise her zaman gerçek saate göre işler.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from app.yapilandirma import yapilandirma
+
+# Türkiye saati (yıl boyu UTC+3). Kapsayıcının saati UTC'dir; gün, Türkiye'de gece yarısı değişir.
+TURKIYE = timezone(timedelta(hours=3))
 
 _elle_ayarlanan: date | None = None
 
@@ -23,7 +26,7 @@ def bugun() -> date:
             return _elle_ayarlanan
         if y.sahte_bugun is not None:
             return y.sahte_bugun
-    return date.today()
+    return simdi().astimezone(TURKIYE).date()
 
 
 def bugunu_ayarla(gun: date | None) -> None:

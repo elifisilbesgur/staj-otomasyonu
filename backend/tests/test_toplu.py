@@ -1,6 +1,6 @@
 """Toplu işlem (taslak 7) ve staj bürosunun SGK işareti (app.toplu_islem, app.toplu_api).
 
-Kararlar (18 Aralık 2026): başkan EK-3 Excel'ini indirince "Onaylandı" -> "Büroda"; büro yalnızca
+Kararlar (18 Aralık 2026): komisyon EK-3 Excel'ini indirince "Onaylandı" -> "Büroda"; büro yalnızca
 onaylanmış başvuruları görür, Excel indirir (durum değişmez), SGK işaretler ("Büroda" -> "Stajda").
 """
 
@@ -20,7 +20,7 @@ TOPLU = "/api/hoca/toplu"
 
 @pytest.fixture
 def h():
-    """Komisyon başkanı (bir kez girer; giriş kodu isteği sınırlıdır)."""
+    """Komisyon üyesi (bir kez girer; giriş kodu isteği sınırlıdır)."""
     return baskan()
 
 
@@ -93,9 +93,9 @@ def test_baskan_excel_indirince_buroya_gecer(h, okuyucu, db):
     assert kayit.eski == "onaylandi" and kayit.yeni == "buroda" and kayit.kullanici_id is not None
 
 
-def test_buro_excel_indirince_durum_degismez(h, okuyucu, db):
+def test_buro_tc_yazan_excel_dosyasini_indiremez(h, okuyucu, db):
     _, bid = onaylanmis("01", okuyucu, h)
-    assert buro().get(f"{TOPLU}/ek3.xlsx").status_code == 200
+    assert buro().get(f"{TOPLU}/ek3.xlsx").status_code == 403
     assert durum(db, bid) == "onaylandi"
 
 

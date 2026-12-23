@@ -253,9 +253,9 @@ def test_sahte_okuyucu_emin_olmadigi_alani_doner():
 
 def test_kontrol_listesinde_44_55_acik_ve_kapatilabilir():
     liste = {no: (belge, aciklama, karar, sorun, sabit) for no, belge, aciklama, karar, sorun, sabit in KONTROL_LISTESI}
-    assert set(range(1, 56)) == set(liste)
+    assert set(range(1, 59)) == set(liste)
     for no in range(44, 56):
-        assert liste[no][0] == "EK-1" and liste[no][3] == "mesaj" and not liste[no][4]
+        assert liste[no][0] == "EK-1, EK-1A" and liste[no][3] == "mesaj" and not liste[no][4]
     assert liste[50][2] == liste[51][2] == "Yapay zeka"
     assert liste[20][3] == "mesaj"
     assert liste[24][2] == liste[25][2] == "Yapay zeka ve PDF incelemesi"
@@ -538,7 +538,7 @@ def test_16_gorev_unvani_bossa_4_soyler():
     assert "yetkili_unvan" in alanlari(d, 4)
 
 
-# --- 54: onay tarihi ve 20 gün -----------------------------------------------------------------
+# --- 54: onay tarihi ve geç başvuru -----------------------------------------------------------------
 
 
 @pytest.mark.parametrize("tarih, beklenen", [
@@ -550,13 +550,13 @@ def test_54_onay_tarihi(tarih, beklenen):
     assert sonuc(denetle(cevap_01(ogrenci_onay_tarihi=tarih)), 54) == beklenen
 
 
-def test_54_yukleme_baslangictan_en_az_20_gun_once(db):
-    # Staj 5 Temmuz, yükleme 1 Haziran: 34 gün. Ayar 40 olunca yetmez (sayı ayardan gelir).
+def test_54_gec_basvuru_durdurmaz_komisyona_isaretlenir(db):
+    # Staj 5 Temmuz, bugün 1 Haziran: 34 gün. Ayar 40 olunca geç sayılır (sayı ayardan gelir).
     donem = db.scalar(select(Donem))
     ayarlar.degistir(db, donem.id, "teslim_en_az_gun_once", degistiren_id=None, yeni_deger=40)
     db.commit()
     m = madde(denetle(cevap_01()), 54)
-    assert m["sonuc"] == OGRENCI and "en az 40 gün" in m["mesaj"] and not m["duzeltilebilir"]
+    assert m["sonuc"] == "hocaya_duser" and m["dikkat"] and "en az 40 gün" in m["mesaj"]
 
 
 # --- 55: staj türü ve gün sayısı -----------------------------------------------------------------

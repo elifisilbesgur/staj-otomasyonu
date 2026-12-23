@@ -27,7 +27,7 @@ DOLU, BOS, BELIRSIZ = "dolu", "bos", "belirsiz"
 
 # Formda tek alanda yazan "Yaz stajı 1, 20 iş günü" bilgisi EK-3'te iki sütundur.
 # Öğrenci bu iki parçayı ayrı ayrı düzeltebilir.
-SANAL_ALANLAR = {"EK-1": ("staj_adi", "gun_sayisi")}
+SANAL_ALANLAR = {"EK-1": ("staj_adi", "gun_sayisi"), "EK-1A": ("staj_adi", "gun_sayisi")}
 
 
 @dataclass

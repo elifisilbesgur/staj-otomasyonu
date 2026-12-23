@@ -12,6 +12,8 @@ Tablolar ve ilişkileri:
 
 Başvuru tabloları (3. aşama):
 - basvurular: öğrencinin bir stajı (dönem, tür, kaçıncı staj, günler, durum).
+- basvuru_formlari: başvurunun ilk üç adımında yazılanlar. Taslakken başvuruya bağlı değildir;
+  staj tarihleri seçilince başvuru açılır ve form ona bağlanır.
 - belgeler: yüklenen dosyalar. Eskisi silinmez; aynı türde son yüklenen geçerlidir.
 - okumalar: bir belgenin okuma sonucu (modelin değerleri) ve öğrencinin düzeltmeleri.
 - onaylar: EK-3 onay kutusunun ne zaman, hangi bilgilerle işaretlendiği; sıfırlanınca geçersiz olur.
@@ -44,15 +46,20 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.sifreleme import SifreliDuzeltmeler, SifreliEk3Ozeti, SifreliOkumaVerisi
+from app.sifreleme import SifreliDuzeltmeler, SifreliEk3Ozeti, SifreliFormBilgileri, SifreliOkumaVerisi
 from app.veritabani import Taban
 
 
 class Rol(str, enum.Enum):
     ogrenci = "ogrenci"
-    baskan = "baskan"        # komisyon başkanı
+    baskan = "baskan"        # komisyon başkanı: üyenin yaptığı her şey ve hesap yönetimi
+    uye = "uye"              # komisyon üyesi: kararlar, toplu işlem ve yönetim paneli
     danisman = "danisman"
     buro = "buro"            # staj bürosu
+
+
+# Karar, belge, toplu işlem ve yönetim panelinde ikisinin yetkisi aynıdır; birinin onayı yeterlidir.
+KOMISYON = (Rol.baskan, Rol.uye)
 
 
 class StajTuru(str, enum.Enum):
@@ -73,8 +80,13 @@ class Kullanici(Taban):
     # Kendiliğinden açılan öğrenci hesabında ilk girişte sorulur, o zamana kadar boştur.
     ad_soyad: Mapped[str | None] = mapped_column(String(200))
     rol: Mapped[Rol] = mapped_column(Enum(Rol, name="rol"))
-    ogrenci_no: Mapped[str | None] = mapped_column(String(20))
+    # Öğrencinin kullanıcı adı; bir numara tek hesapta olur.
+    ogrenci_no: Mapped[str | None] = mapped_column(String(20), unique=True)
     telefon: Mapped[str | None] = mapped_column(String(20))
+    # Kapatılan hesap giremez; kayıtları durur.
+    aktif: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Microsoft ile bir kez girildiyse o hesabın değişmeyen kimliği
+    microsoft_oid: Mapped[str | None] = mapped_column(String(36), unique=True)
     whatsapp_izni: Mapped[bool] = mapped_column(Boolean, default=False)
     olusturma: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -224,14 +236,39 @@ class Basvuru(Taban):
     kacinci_staj: Mapped[int] = mapped_column(Integer)
     baslangic: Mapped[date] = mapped_column(Date)
     bitis: Mapped[date] = mapped_column(Date)            # tarih.py hesaplar
+    gun_sayisi: Mapped[int] = mapped_column(Integer, default=20, server_default="20")   # öğrencinin yazdığı iş günü
+    # Staj önerilen günde (pazartesi) başlamıyorsa öğrencinin yazdığı gerekçe
+    baslangic_gerekcesi: Mapped[str | None] = mapped_column(Text)
     cumartesi: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Dönem içi stajda çalışılan günler: 0 pazartesi ... 5 cumartesi. Yaz stajında boş.
+    isaretli_gunler: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=True)
     durum: Mapped[str] = mapped_column(String(30), default=BasvuruDurumu.taslak.value)
     gonderim_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # İlk gönderimin günü (app.saat "bugün"ü). Süre kuralı buna bakar; düzeltip yeniden göndermek değiştirmez.
+    ilk_gonderim_gunu: Mapped[date | None] = mapped_column(Date)
     olusturma: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     donem: Mapped[Donem] = relationship()
     ogrenci: Mapped[Kullanici] = relationship()
     belgeler: Mapped[list[Belge]] = relationship(back_populates="basvuru", order_by="Belge.id")
+    form: Mapped[BasvuruFormu | None] = relationship(back_populates="basvuru", uselist=False)
+
+
+class BasvuruFormu(Taban):
+    """Öğrencinin başvuru adımlarında yazdıkları (app.basvuru_formu). Eksik ya da yanlış da saklanır."""
+
+    __tablename__ = "basvuru_formlari"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ogrenci_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"), index=True)
+    # Boşsa staj tarihleri henüz seçilmedi: yalnızca öğrencinin gördüğü taslak
+    basvuru_id: Mapped[int | None] = mapped_column(ForeignKey("basvurular.id", ondelete="CASCADE"), unique=True)
+    # {alan: değer}; TC ve IBAN şifreli durur
+    bilgiler: Mapped[Any] = mapped_column(SifreliFormBilgileri, default=dict)
+    guncelleme: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    basvuru: Mapped[Basvuru | None] = relationship(back_populates="form")
+    ogrenci: Mapped[Kullanici] = relationship()
 
 
 class Belge(Taban):
@@ -239,7 +276,7 @@ class Belge(Taban):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     basvuru_id: Mapped[int] = mapped_column(ForeignKey("basvurular.id", ondelete="CASCADE"), index=True)
-    tur: Mapped[str] = mapped_column(String(10))                 # EK-1, EK-2
+    tur: Mapped[str] = mapped_column(String(10))                 # EK-1, EK-1A, EK-2, PROGRAM, TRANSKRIPT, EK-1-imza
     dosya_adi: Mapped[str] = mapped_column(String(100))          # veri/ altında rastgele ad
     ozgun_ad: Mapped[str | None] = mapped_column(String(200))    # yalnızca ekranda gösterilir
     ozet: Mapped[str] = mapped_column(String(64), index=True)    # içeriğin SHA-256 özeti
@@ -247,7 +284,7 @@ class Belge(Taban):
     boyut: Mapped[int] = mapped_column(BigInteger)
     yukleyen_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
     yukleme: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    # Sistemin "bugün"ü (app.saat): 54 numaralı kontrol onay tarihini ve 20 gün kuralını buna göre denetler
+    # Sistemin "bugün"ü (app.saat): 54 numaralı kontrol onay tarihini buna göre denetler
     yukleme_gunu: Mapped[date | None] = mapped_column(Date)
     # PDF iç yapısı incelendi mi (resimler tablosu dolu ya da boş); PDF değilse ya da incelenemediyse False
     pdf_incelendi: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
@@ -314,7 +351,9 @@ class Izin(Taban):
     id: Mapped[int] = mapped_column(primary_key=True)
     basvuru_id: Mapped[int | None] = mapped_column(ForeignKey("basvurular.id", ondelete="CASCADE"), index=True)
     ogrenci_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"), index=True)
-    tur: Mapped[str] = mapped_column(String(20))         # farkli_gun, gec_basvuru
+    # gec_basvuru (dönem kapandıktan sonra başvuru) ve sure_esnetme (10 gün kuralı): yalnızca komisyon
+    # verir, öğrenciye giden veride yer almaz. farkli_gun eski kayıttır; artık gerekçe yazılıyor.
+    tur: Mapped[str] = mapped_column(String(20))
     istenen_gun: Mapped[date | None] = mapped_column(Date)
     durum: Mapped[str] = mapped_column(String(20), default="bekliyor")  # bekliyor/onaylandi/reddedildi/iptal
     aciklama: Mapped[str | None] = mapped_column(Text)

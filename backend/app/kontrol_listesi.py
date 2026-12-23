@@ -1,6 +1,6 @@
 """Kontrol listesi (docs/güncel_ayarlar.md 13. bölüm).
 
-Her dönem bu listenin kendi kopyasını alır (kontrol_maddeleri tablosu); komisyon başkanı
+Her dönem bu listenin kendi kopyasını alır (kontrol_maddeleri tablosu); komisyon üyesi
 maddeleri panelden açıp kapatır, sorun olunca ne olacağını seçer (4. aşama). Sabit iki madde
 (15 ve 19) kapatılamaz.
 
@@ -53,10 +53,10 @@ KONTROL_LISTESI: list[tuple[int, str, str, str, str, bool]] = [
     (12, "EK-1, EK-1A", "Mühendisin alanı bilgisayar ya da yazılım", "Hoca", HOCAYA, False),
     (13, "EK-1, EK-1A", "Yurt dışı stajı olup olmadığı", "Kod", HOCAYA, False),
     (14, "EK-1, EK-1A", "Başlama ve bitiş tarihi geçerli, sırası doğru", "Kod", MESAJ, False),
-    (15, "EK-1, EK-1A", "Staj pazartesi başlıyor ya da başka gün için hoca onayı var", "Kod", DURUR, True),
+    (15, "EK-1, EK-1A", "Staj pazartesi (dönem içinde işaretli ilk gün) başlıyor ya da başka gün için gerekçe yazılmış", "Kod", DURUR, True),
     (16, "EK-1, EK-1A", "Gün sayısı 20 iş günü", "Kod", MESAJ, False),
     (17, "EK-1, EK-1A", "Bitiş tarihi; gün sayısı, cumartesi ve resmi tatillerle tutuyor", "Kod", MESAJ, False),
-    (18, "EK-1, EK-1A", "Başvuru, herkes için aynı olan başvuru döneminde yapılmış", "Kod", DURUR, False),
+    (18, "EK-1, EK-1A", "Başvuru, başvuru döneminde ve staj başlamadan yapılmış", "Kod", DURUR, False),
     (19, "EK-1", "Yaz stajı bahar bütünlemesi bittikten sonra başlıyor", "Kod", DURUR, True),
     (20, "EK-1", "Yaz stajı güz dersleri başlamadan bitiyor", "Kod", MESAJ, False),
     (21, "EK-1A", "Haftada en az 3 gün işaretlenmiş", "Kod", MESAJ, False),
@@ -67,7 +67,7 @@ KONTROL_LISTESI: list[tuple[int, str, str, str, str, bool]] = [
     (25, "EK-1, EK-1A", "Öğrencinin imzası ve tarihi var; imza ıslak, resim olarak yapıştırılmamış",
      "Yapay zeka ve PDF incelemesi", MESAJ, False),
     (26, "EK-1, EK-1A", "Ücret sorusu cevaplanmış", "Yapay zeka", SORU, False),
-    (27, "EK-2", "Ücret alan öğrenci EK-2 yüklemiş", "Kod", MESAJ, False),
+    (27, "EK-2", "İşyeri ücretin bir kısmını devletten isteyecekse EK-2 yüklenmiş", "Kod", MESAJ, False),
     (28, "EK-2", "Zorunlu alanlarda boşluk yok", "Yapay zeka", MESAJ, False),
     (29, "EK-2", "İmza ve kaşeler tamam", "Yapay zeka", MESAJ, False),
     (30, "EK-2", "Kimlik, tarih, gün sayısı ve firma bilgisi EK-1 ile aynı", "Kod", MESAJ, False),
@@ -85,21 +85,25 @@ KONTROL_LISTESI: list[tuple[int, str, str, str, str, bool]] = [
     (42, "Banka dekontu", "EK-2 veren öğrenci banka dekontunu yüklemiş", "Kod", MESAJ, False),
     (43, "Genel", "Defter ve sicil fişi süresinde teslim edilmiş", "Kod", HOCAYA, False),
     # EK-1 denetim kuralları (docs/denetim_kurallari.html), 18 Aralık 2026
-    (44, "EK-1", "Öğrenci no 12 hane, YYYY13709NNN, yıl 2015 ile bu yıl arası", "Kod", MESAJ, False),
-    (45, "EK-1", "Ad soyad yalnızca harf ve boşluk, en az iki sözcük, her sözcük en az iki harf", "Kod", MESAJ, False),
-    (46, "EK-1", "TC 99 ile başlıyorsa uyruk yazılmış", "Kod", MESAJ, False),
-    (47, "EK-1", "Öğrenci telefonu cep telefonu (5 ile başlayan 10 hane)", "Kod", MESAJ, False),
-    (48, "EK-1", "Firma ve yetkili telefonu biçime uyuyor; kısa ve dahili numara yanlış, yetkilide firma "
+    (44, "EK-1, EK-1A", "Öğrenci no 12 hane, YYYY13709NNN, yıl 2015 ile bu yıl arası", "Kod", MESAJ, False),
+    (45, "EK-1, EK-1A", "Ad soyad yalnızca harf ve boşluk, en az iki sözcük, her sözcük en az iki harf", "Kod", MESAJ, False),
+    (46, "EK-1, EK-1A", "TC 99 ile başlıyorsa uyruk yazılmış", "Kod", MESAJ, False),
+    (47, "EK-1, EK-1A", "Öğrenci telefonu cep telefonu (5 ile başlayan 10 hane)", "Kod", MESAJ, False),
+    (48, "EK-1, EK-1A", "Firma ve yetkili telefonu biçime uyuyor; kısa ve dahili numara yanlış, yetkilide firma "
                  "numarası yazılıysa dahili kabul; kaşe istisnası", "Kod", MESAJ, False),
-    (49, "EK-1", "Firma ve yetkili e-postası biçime uyuyor; kaşe istisnası", "Kod", MESAJ, False),
-    (50, "EK-1", "Çalışan sayısı sıfırdan büyük (yazıyla da olabilir)", "Yapay zeka", MESAJ, False),
-    (51, "EK-1", "Mühendis sayısı sıfırdan büyük ve alanı yazılmış", "Yapay zeka", MESAJ, False),
-    (52, "EK-1", "Yurt dışı, cumartesi ve ücret alanları E, H, Evet ya da Hayır", "Kod", MESAJ, False),
-    (53, "EK-1", "Yetkili adı harflerden oluşuyor (unvan ve noktalı baş harf kabul), görev unvanı dolu",
+    (49, "EK-1, EK-1A", "Firma ve yetkili e-postası biçime uyuyor; kaşe istisnası", "Kod", MESAJ, False),
+    (50, "EK-1, EK-1A", "Çalışan sayısı sıfırdan büyük (yazıyla da olabilir)", "Yapay zeka", MESAJ, False),
+    (51, "EK-1, EK-1A", "Mühendis sayısı sıfırdan büyük ve alanı yazılmış", "Yapay zeka", MESAJ, False),
+    (52, "EK-1, EK-1A", "Yurt dışı, cumartesi ve ücret alanları E, H, Evet ya da Hayır", "Kod", MESAJ, False),
+    (53, "EK-1, EK-1A", "Yetkili adı harflerden oluşuyor (unvan ve noktalı baş harf kabul), görev unvanı dolu",
      "Kod", MESAJ, False),
-    (54, "EK-1", "Onay tarihi yazılmış, yükleme tarihinden sonra değil; yükleme staj başlangıcından en az "
-                 "20 gün önce", "Kod", MESAJ, False),
-    (55, "EK-1", "\"Yapacağı Staj Türü ve Gün Sayısı\" alanında 20 gün yazıyor", "Kod", MESAJ, False),
+    (54, "EK-1, EK-1A", "Onay tarihi yazılmış, yükleme tarihinden sonra değil; başvuru staj başlangıcından en az "
+                 "10 gün önce (geç başvuru durdurmaz, komisyona işaretlenir)", "Kod", MESAJ, False),
+    (55, "EK-1, EK-1A", "\"Yapacağı Staj Türü ve Gün Sayısı\" alanında 20 gün yazıyor", "Kod", MESAJ, False),
+    (56, "EK-1, EK-1A, EK-2", "Formdaki bilgiler, öğrencinin başvuru adımlarında yazdıklarıyla aynı", "Kod", HOCAYA, False),
+    # Dönem içi stajda öğrencinin durumu, 23 Aralık 2026
+    (57, "Okul belgeleri", "Dönem içi stajda transkript, dersi devam edende ders programı da yüklenmiş", "Kod", MESAJ, False),
+    (58, "Ders programı", "Dönem içi stajın günleri ders günleriyle çakışmıyor", "Kod", HOCAYA, False),
 ]
 
 # 18 Aralık 2026'da değişen maddeler (göç bunları var olan dönemlerde de günceller)

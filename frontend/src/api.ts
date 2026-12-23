@@ -7,12 +7,14 @@ export type Kullanici = {
   ogrenci_no: string | null;
   telefon: string | null;
   rol: string;
-  /** Menüde görünen rol: Öğrenci, Komisyon başkanı, Danışman, Staj bürosu */
+  /** Menüde görünen rol: Öğrenci, Komisyon başkanı, Komisyon üyesi, Danışman, Staj bürosu */
   rol_metni: string;
   profil_eksik: boolean;
 };
 
-export const HOCA_ROLLERI = ["baskan", "danisman", "buro"];
+/** Karar ve ayar yetkisi aynı olan iki rol */
+export const KOMISYON_ROLLERI = ["baskan", "uye"];
+export const HOCA_ROLLERI = [...KOMISYON_ROLLERI, "danisman", "buro"];
 
 export type Profil = { ad_soyad: string; ogrenci_no: string; telefon: string };
 
@@ -46,45 +48,67 @@ export type Kontrol = {
   dikkat: boolean;
 };
 
-export type Izin = { tur: string; istenen_gun: string | null; durum: string; aciklama: string | null; cevap_notu: string | null };
+export type StajTuru = "yaz" | "donem_ici";
+export type KabulFormu = "EK-1" | "EK-1A";
+export type BelgeTuru = KabulFormu | "EK-2";
+/** Dönem içi stajda öğrencinin durumu ve buna göre istenen okul belgeleri */
+export type DersDurumu = "devam" | "mezun";
+export type OkulBelgeTuru = "PROGRAM" | "TRANSKRIPT";
+export type OkulBelgesi = { tur: OkulBelgeTuru; ad: string; belge: BelgeBilgisi | null };
 
 export type BasvuruOzeti = {
   id: number;
-  staj_turu: string;
+  staj_turu: StajTuru;
   kacinci_staj: number;
   baslangic: string;
   bitis: string;
   cumartesi: boolean;
+  gun_sayisi: number;
+  /** Staj önerilen günde (pazartesi) başlamıyorsa öğrencinin yazdığı gerekçe */
+  baslangic_gerekcesi: string | null;
+  /** Dönem içi stajda çalışılan günler: 0 pazartesi ... 5 cumartesi. Yaz stajında null. */
+  isaretli_gunler: number[] | null;
+  /** İşyerinin imzaladığı form: yaz stajında EK-1, dönem içi stajda EK-1A */
+  kabul_formu: KabulFormu;
   durum: string;
   durum_metni: string;
   siradaki_adim: string | null;
-  donem_kapanis: string;
+  donem_kapanis: string | null;
   son_teslim: string | null;
   eksik_sayisi: number;
   gonderim_zamani: string | null;
   /** Hoca düzeltme istediyse ya da reddettiyse yazdığı gerekçe */
   hoca_notu: string | null;
+  /** Başvuru staja 10 günden az kala yapılıyorsa açıklaması; başvuruyu durdurmaz */
+  sure_uyarisi: string | null;
 };
 
 export type Basvuru = BasvuruOzeti & {
-  belgeler: Record<"EK-1" | "EK-2", BelgeBilgisi | null>;
-  /** Komisyonun imzaladığı EK-1 (toplu işlemde dağıtılır) */
+  /** Yalnızca bu başvurunun formları bulunur: kabul formu (EK-1 ya da EK-1A) ve EK-2 */
+  belgeler: Partial<Record<BelgeTuru, BelgeBilgisi | null>>;
+  /** Dönem içi stajda öğrencinin durumuna göre istenen belgeler; yaz stajında boş liste */
+  okul_belgeleri: OkulBelgesi[];
+  /** Komisyonun imzaladığı kabul formu (toplu işlemde dağıtılır) */
   imzali_ek1: BelgeBilgisi | null;
   ek2_gerekli: boolean;
+  /** Öğrenci başvuru adımlarını doldurdu mu (eski başvurularda doldurulmamış olabilir) */
+  form_var: boolean;
   kontroller: Kontrol[];
-  izinler: Izin[];
   onay: { zaman: string } | null;
   onay_gerekli: boolean;
   gonderilebilir: boolean;
   engeller: string[];
   hocaya_isaretli: boolean;
   duzeltilen_bilgiler: { belge: string; alan: string; okunan: string | null; duzeltilen: string | null }[];
-  gec_basvuru_izni_istenebilir: boolean;
+  /** Dönem kapalı ya da staj başlamış: bu başvuru şu an gönderilemez */
+  donem_engeli: boolean;
 };
 
 export type Donem = {
   yil: number;
-  staj_turleri: { tur: string; acik: boolean; mesaj?: string }[];
+  staj_turleri: { tur: StajTuru }[];
+  /** Dönem içi stajda haftada en az kaç gün işaretlenir */
+  donem_ici_en_az_gun: number;
   acilis: string | null;
   kapanis: string;
   acik: boolean;
@@ -92,19 +116,62 @@ export type Donem = {
   en_erken_baslangic: string | null;
   baslangic_secenekleri: string[];
   zorunlu_staj_sayisi: number;
+  /** Kuraldaki staj süresi (iş günü) */
+  gun_sayisi: number;
   bugun: string;
 };
 
-export type TakvimGunu = { tarih: string; sayilir: boolean; sira: number | null; tatil: string | null };
+export type SayilmamaNedeni = "tatil" | "yarim_gun" | "cumartesi" | "calisilmayan" | "pazar";
+export type TakvimGunu = { tarih: string; sayilir: boolean; sira: number | null; neden: SayilmamaNedeni | null; tatil: string | null };
 export type StajGunleri = {
   baslangic: string;
   bitis: string;
   cumartesi: boolean;
-  izin_gerekli: boolean;
+  gun_sayisi: number;
+  /** Yazılan gün sayısı kurala uymuyorsa açıklaması; bu durumda kaydedilemez */
+  gun_sayisi_sorunu: string | null;
+  gerekce_gerekli: boolean;
   gunler: TakvimGunu[];
+  /** Başlangıç ile bitiş arasında sayılmayan günler, nedenine göre */
+  sayilmayanlar: { neden: SayilmamaNedeni; baslik: string; gunler: { tarih: string; ad: string | null }[] }[];
+  sure_uyarisi: string | null;
 };
 
-export type GunSecimi = { kacinci_staj: number; baslangic: string; cumartesi: boolean; izin_nedeni?: string | null };
+export type GunSecimi = {
+  staj_turu: StajTuru;
+  baslangic: string;
+  cumartesi: boolean;
+  isaretli_gunler: number[] | null;
+  gun_sayisi: number;
+  baslangic_gerekcesi: string | null;
+  ders_durumu: DersDurumu | null;
+  /** Dersi devam eden öğrencinin ders günleri: 0 pazartesi ... 5 cumartesi */
+  ders_gunleri: number[] | null;
+  ders_beyani: boolean;
+};
+
+// --- başvuru formu (adım adım) ---
+
+/** Evet/hayır soruları boolean, ders günleri sayı listesi, kalanı metin. TC ve IBAN gizlenmiş gelir. */
+export type FormDegeri = string | boolean | number[] | null;
+export type FormBilgileri = Record<string, FormDegeri>;
+export type YaziliAdim = "bilgiler" | "isyeri" | "yetkili";
+export type AdimBilgisi = {
+  adim: YaziliAdim;
+  /** Bu adımda en az bir bilgi yazılmış */
+  baslandi: boolean;
+  tamam: boolean;
+  hatalar: Record<string, string>;
+  eksikler: { alan: string; etiket: string }[];
+};
+export type BasvuruFormu = {
+  id: number;
+  basvuru_id: number | null;
+  guncelleme: string;
+  bilgiler: FormBilgileri;
+  adimlar: AdimBilgisi[];
+};
+export type FormCevabi = { form: BasvuruFormu | null; basvuru: Basvuru | null; yeni_baslatabilir: boolean };
 
 /** Sunucunun ya da bağlantının hatası. mesaj öğrenciye olduğu gibi gösterilir. */
 export class ApiHatasi extends Error {
@@ -165,10 +232,21 @@ const al = <T,>(yol: string) => istek<T>(yol, undefined, "GET");
 
 // --- giriş ve profil ---
 
-export const kodIste = (eposta: string) => istek<{ mesaj: string }>("/api/giris/kod-iste", { eposta });
+/** kullaniciAdi: öğrenci numarası ya da e-posta */
+export const kodIste = (kullaniciAdi: string) =>
+  istek<{ mesaj: string }>("/api/giris/kod-iste", { kullanici_adi: kullaniciAdi });
 
-export const kodGir = (eposta: string, kod: string) =>
-  istek<{ ad_soyad: string; rol: string }>("/api/giris/kod-gir", { eposta, kod });
+export const kodGir = (kullaniciAdi: string, kod: string) =>
+  istek<{ ad_soyad: string; rol: string }>("/api/giris/kod-gir", { kullanici_adi: kullaniciAdi, kod });
+
+/** Okul Microsoft ayarını verdiyse Microsoft düğmesi görünür. */
+export const girisSecenekleri = () => al<{ microsoft: boolean }>("/api/giris/secenekler");
+export const MICROSOFT_ADRESI = "/api/giris/microsoft";
+
+export type Uyelik = { ogrenci_no: string; ad_soyad: string; telefon: string; eposta: string };
+
+export const uyeOl = (bilgi: Uyelik) => istek<{ mesaj: string }>("/api/giris/uye-ol", bilgi);
+export const uyelikTamamla = (bilgi: Uyelik, kod: string) => istek("/api/giris/uyelik-tamamla", { ...bilgi, kod });
 
 export const cikis = () => istek("/api/giris/cikis");
 
@@ -182,18 +260,30 @@ export const telefonDegistir = (telefon: string) => istek<Kullanici>("/api/ben/t
 
 export const basvuruDonemi = () => al<Donem>("/api/basvuru-donemi");
 
-export const stajGunleri = (baslangic: string, cumartesi: boolean) =>
-  al<StajGunleri>(`/api/takvim/staj-gunleri?baslangic=${baslangic}&cumartesi=${cumartesi}`);
+export function stajGunleri(secim: Pick<GunSecimi, "staj_turu" | "baslangic" | "cumartesi" | "isaretli_gunler" | "gun_sayisi">) {
+  const p = new URLSearchParams({
+    staj_turu: secim.staj_turu, baslangic: secim.baslangic, cumartesi: String(secim.cumartesi), gun_sayisi: String(secim.gun_sayisi),
+  });
+  secim.isaretli_gunler?.forEach((g) => p.append("gun", String(g)));
+  return al<StajGunleri>(`/api/takvim/staj-gunleri?${p}`);
+}
 
-export const basvurularim = () => al<BasvuruOzeti[]>("/api/basvurular");
+/** Süren taslak ya da son başvuru (iptal edilenler dışında). */
+export const basvuruFormu = () => al<FormCevabi>("/api/basvuru-formu");
+/** Yeni taslak açar; süren taslak ya da başvuru varsa onu döndürür. */
+export const formBaslat = () => istek<FormCevabi>("/api/basvuru-formu");
+export const adimKaydet = (formId: number, adim: YaziliAdim, bilgiler: FormBilgileri) =>
+  istek<FormCevabi>(`/api/basvuru-formu/${formId}/${adim}`, bilgiler, "PUT");
+export const tarihleriKaydet = (formId: number, secim: GunSecimi) =>
+  istek<FormCevabi>(`/api/basvuru-formu/${formId}/tarihler`, secim, "PUT");
+export const doluFormAdresi = (formId: number, tur: BelgeTuru) => `/api/basvuru-formu/${formId}/resmi-form/${tur}`;
 
-export const basvuruGetir = (id: number) => al<Basvuru>(`/api/basvurular/${id}`);
-
-export const basvuruAc = (secim: GunSecimi) =>
-  istek<Basvuru>("/api/basvurular", { staj_turu: "yaz", ...secim });
-
-export const gunleriKaydet = (id: number, secim: GunSecimi) =>
-  istek<Basvuru>(`/api/basvurular/${id}/gunler`, secim, "PUT");
+/** İmzalı formların tek PDF taraması. EK-2 de gerekiyorsa sunucu ilk sayfayı kabul formu, kalanını EK-2 sayar. */
+export function imzaliFormYukle(id: number, dosya: File) {
+  const form = new FormData();
+  form.append("dosya", dosya);
+  return istek<Basvuru>(`/api/basvurular/${id}/imzali-form`, form);
+}
 
 export function belgeYukle(id: number, tur: string, dosya: File) {
   const form = new FormData();
@@ -231,17 +321,35 @@ export const ek3Getir = (id: number) => al<Ek3>(`/api/basvurular/${id}/ek3`);
 export const onayVer = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/onay`);
 export const gonder = (id: number) => istek<Basvuru>(`/api/basvurular/${id}/gonder`);
 
-export const gecBasvuruIzniIste = (id: number, aciklama: string) =>
-  istek<Basvuru>(`/api/basvurular/${id}/gec-basvuru-izni`, { aciklama });
+/** TC kimlik no ve IBAN'ın tamamı; anahtar alanın adıdır. */
+export type GizliBilgiler = Record<string, string | null>;
+export const gizliBilgiler = (id: number) => al<GizliBilgiler>(`/api/basvurular/${id}/gizli-bilgiler`);
+export const hocaGizliBilgiler = (id: number) => al<GizliBilgiler>(`/api/hoca/basvurular/${id}/gizli-bilgiler`);
 
 export const belgeAdresi = (belgeId: number) => `/api/belgeler/${belgeId}/dosya`;
-export const bosFormAdresi = (tur: "EK-1" | "EK-2") => `/api/bos-formlar/${tur}`;
+export const bosFormAdresi = (tur: BelgeTuru) => `/api/bos-formlar/${tur}`;
 
-/** Öğrencinin bu dönemdeki başvurusu: iptal edilmemiş son başvuru; yoksa null. */
-export async function guncelBasvuru(): Promise<Basvuru | null> {
-  const liste = (await basvurularim()).filter((b) => b.durum !== "iptal");
-  return liste.length ? basvuruGetir(liste[liste.length - 1].id) : null;
-}
+// --- hesaplar (yalnızca komisyon başkanı) ---
+
+export type Hesap = {
+  id: number;
+  eposta: string;
+  ad_soyad: string | null;
+  ogrenci_no: string | null;
+  rol: string;
+  rol_metni: string;
+  aktif: boolean;
+  /** Başkan kendi hesabını kapatamaz. */
+  kapatilabilir: boolean;
+};
+
+export type HesapListesi = { gorevliler: Hesap[]; ogrenciler: Hesap[]; roller: { rol: string; metin: string }[] };
+
+export const hesaplariGetir = (ogrenci: string) => al<HesapListesi>(`/api/hesaplar?ogrenci=${encodeURIComponent(ogrenci)}`);
+export const hesapAc = (yeni: { eposta: string; ad_soyad: string; rol: string }) => istek<Hesap>("/api/hesaplar", yeni);
+export const hesapDurumu = (id: number, aktif: boolean) => istek<Hesap>(`/api/hesaplar/${id}/durum`, { aktif }, "PUT");
+export const ogrenciDuzelt = (id: number, ad_soyad: string, ogrenci_no: string) =>
+  istek<Hesap>(`/api/hesaplar/${id}/ogrenci`, { ad_soyad, ogrenci_no }, "PUT");
 
 // --- hoca ---
 
@@ -270,23 +378,10 @@ export type HocaListesi = {
   karar_verebilir: boolean;
 };
 
-export type HocaIzni = {
-  id: number;
-  tur: string;
-  tur_metni: string;
-  durum: string;
-  istenen_gun: string | null;
-  aciklama: string | null;
-  olusturma: string;
-  cevap_notu: string | null;
-  cevap_zamani: string | null;
-  cevaplayan: string | null;
-  ogrenci: { ad_soyad: string | null; ogrenci_no: string | null };
-  basvuru: { id: number; baslangic: string; bitis: string; durum_metni: string } | null;
-};
-
 export type GecmisKaydi = {
   islem: string;
+  /** Durum geçişi dışındaki kayıtların adı (süre esnetme, dönem açma) */
+  baslik: string | null;
   eski: string | null;
   yeni: string | null;
   neden: string | null;
@@ -295,8 +390,10 @@ export type GecmisKaydi = {
   rol: string | null;
 };
 
-export type Inceleme = Omit<Basvuru, "belgeler" | "izinler"> & {
-  belgeler: Record<"EK-1" | "EK-2", (BelgeBilgisi & { mime_turu: string }) | null>;
+export type Inceleme = Omit<Basvuru, "belgeler"> & {
+  belgeler: Partial<Record<BelgeTuru, (BelgeBilgisi & { mime_turu: string }) | null>>;
+  /** Öğrencinin başvuru adımlarında yazdıkları; eski başvurularda boş */
+  form_bilgileri: { adim: string; alan: string; etiket: string; deger: string | null }[];
   ogrenci: { ad_soyad: string | null; ogrenci_no: string | null; eposta: string; telefon: string | null };
   donem: { id: number; yil: number; staj_turu: string };
   ek3: Omit<Ek3, "onay">;
@@ -304,7 +401,8 @@ export type Inceleme = Omit<Basvuru, "belgeler" | "izinler"> & {
   denetim_raporu: DenetimMaddesi[];
   belge_acabilir: boolean;
   karar_verebilir: boolean;
-  izinler: HocaIzni[];
+  /** Dönem kapandı ve bu öğrencinin başvurusu komisyonca açılabilir */
+  donem_acilabilir: boolean;
 };
 
 export type DenetimMaddesi = {
@@ -330,10 +428,8 @@ export const basvuruIncele = (id: number) => al<Inceleme>(`/api/hoca/basvurular/
 export const kararVer = (id: number, karar: Karar, gerekce: string | null) =>
   istek<Inceleme>(`/api/hoca/basvurular/${id}/karar`, { karar, gerekce });
 
-export const hocaIzinleri = (durum = "bekliyor") => al<HocaIzni[]>(`/api/hoca/izinler?durum=${durum}`);
-
-export const izinCevapla = (id: number, karar: "onayla" | "reddet", not: string | null) =>
-  istek<HocaIzni>(`/api/hoca/izinler/${id}/cevap`, { karar, not });
+export const donemAc = (id: number, gerekce: string) =>
+  istek<Inceleme>(`/api/hoca/basvurular/${id}/donem-ac`, { gerekce });
 
 export const denetimRaporuAdresi = (donemId?: number) =>
   `/api/hoca/denetim-raporu.xlsx${donemId ? `?donem_id=${donemId}` : ""}`;
@@ -450,16 +546,20 @@ export type PanelGecmisi = {
   zaman: string;
 };
 
+export type ResmiTatil = { tarih: string; ad: string; tur: "tam" | "yarim" };
+
 export type Panel = {
   donem: { id: number; yil: number; staj_turu: string; acilis: string | null; kapanis: string | null; akademik_yil: string };
   donemler: { id: number; yil: number; staj_turu: string }[];
-  oneri: { butunleme_son_gun: string | null; en_erken?: string; acilis?: string; kapanis?: string; metin: string };
+  donem_bilgisi: { butunleme_son_gun: string | null; en_erken: string | null; son_kabul: string | null; metin: string };
   sartlar: { ad: string; etiket: string; aciklama: string; acik: boolean; durdurdugu: number[] }[];
   sayilar: { ad: string; etiket: string; birim: string; en_kucuk: number; deger: number | null; bos_kalabilir: boolean }[];
   maddeler: PanelMaddesi[];
   kapatilabilir: number;
   takvim: { olay: string; etiket: string; baslangic: string; bitis: string }[];
   takvim_olaylari: { olay: string; etiket: string }[];
+  takvim_anahtarlari: { ad: string; etiket: string; aciklama: string; acik: boolean }[];
+  tatiller: ResmiTatil[];
   formlar: FormSurumu[];
   gecmis: PanelGecmisi[];
 };

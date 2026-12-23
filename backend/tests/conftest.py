@@ -13,8 +13,11 @@ os.environ["DATABASE_URL"] = os.environ.get(
 os.environ["ORTAM"] = "gelistirme"
 os.environ.setdefault("JWT_GIZLI_ANAHTAR", "yalnizca-test-icin-anahtar-" + "x" * 32)
 os.environ["BASKAN_EPOSTA"] = "baskan@ornek.test"
+os.environ["KOMISYON_UYESI_EPOSTA"] = "uye@ornek.test"
 os.environ["IZINLI_ALAN_ADLARI"] = "balikesir.edu.tr,ogr.balikesir.edu.tr,ornek.test"
 os.environ["SAHTE_BUGUN"] = ""
+for _ad in ("SMTP_SUNUCU", "MICROSOFT_KIRACI_ID", "MICROSOFT_ISTEMCI_ID", "MICROSOFT_ISTEMCI_SIRRI"):
+    os.environ[_ad] = ""                      # testler e-posta göndermez, Microsoft'a gitmez
 os.environ["OKUMA_ZAMANLAYICI"] = "0"           # testlerde okuma elle çalıştırılır
 os.environ["OKUMA_SAGLAYICI"] = "sahte"         # testler internete çıkmaz
 # TC/IBAN şifreleme anahtarı her test çalıştırmasında yeniden üretilir.

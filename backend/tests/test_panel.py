@@ -4,7 +4,7 @@
 - Eklenen şart, gönderilmiş ("Komisyonda") başvuruyu, şart tutmuyorsa "Eksik var"a döndürür
   (18 Aralık kararı: yalnızca Komisyonda olanlar).
 - Başka dönem değişmez. Her değişiklik geçmişe yazılır ve geri alınabilir. Silinmez, kapatılır.
-- Paneli yalnızca komisyon başkanı açar; öğrenci, danışman ve büro açamaz.
+- Paneli yalnızca komisyon üyeleri açar; öğrenci, danışman ve büro açamaz.
 """
 
 import pytest
@@ -70,10 +70,10 @@ def test_paneli_yalnizca_baskan_acar(istemci):
 def test_panel_verisi(h):
     d = h.get(f"{PANEL}/panel").json()
     assert [s["ad"] for s in d["sartlar"]][:2] == ["staj_defteri", "vlog"]
-    assert len(d["maddeler"]) == 55 and d["kapatilabilir"] == 53
+    assert len(d["maddeler"]) == 58 and d["kapatilabilir"] == 56
     assert {m["no"] for m in d["maddeler"] if m["sabit"]} == {15, 19}
-    assert d["oneri"]["acilis"] == "2027-05-24" and d["oneri"]["kapanis"] == "2027-06-14"
-    assert "5 Temmuz 2027" in d["oneri"]["metin"]
+    assert d["donem_bilgisi"]["son_kabul"] == "2027-07-16"
+    assert "15 Temmuz 2027" in d["donem_bilgisi"]["metin"] and "5 Temmuz 2027 Pazartesi." in d["donem_bilgisi"]["metin"]
     ek1 = next(f for f in d["formlar"] if f["form"] == "EK-1")
     assert [s["revizyon_no"] for s in ek1["gecerli_surumler"]] == ["00", "01"]
 
@@ -113,7 +113,7 @@ def test_eklenen_sart_komisyondaki_basvuruyu_geri_acar(h, donem_id, okuyucu, db)
 
     o = onizle(h, donem_id, "ayar", "ek2", {"acik": True}).json()
     assert o["eksige_donen"] == 1 and o["etkilenen"] == 1
-    assert "1 başvuru etkilenir" in o["metin"] and "Eksik var" in o["metin"]
+    assert "1 başvurunun durumu değişir" in o["metin"] and "Eksik var" in o["metin"]
     assert durum(db, ucretli) == "komisyonda"              # önizleme hiçbir şeyi değiştirmez
 
     cevap = kaydet(h, donem_id, "ayar", "ek2", {"acik": True})
@@ -185,7 +185,7 @@ def test_eklenen_madde_silinmez_kapatilir(h, donem_id, db):
     cevap = h.post(f"{PANEL}/maddeler", json={"donem_id": donem_id, "belge": "EK-1", "aciklama": "Deneme şartı"})
     assert cevap.status_code == 200
     no = cevap.json()["no"]
-    assert no == 56
+    assert no == 59
     gecmis_id = cevap.json()["gecmis_id"]
     assert h.post(f"{PANEL}/gecmis/{gecmis_id}/geri-al").status_code == 200
     db.expire_all()
@@ -205,11 +205,11 @@ def test_gecersiz_deger_kaydedilmez(h, donem_id, tur, anahtar, deger, mesaj):
     assert cevap.status_code == 422 and mesaj in cevap.json()["detail"]["mesaj"]
 
 
-def test_butunleme_degisince_oneri_degisir(h, donem_id):
+def test_butunleme_degisince_en_erken_gun_degisir(h, donem_id):
     assert kaydet(h, donem_id, "takvim", "bahar_butunlemesi",
                   {"baslangic": "2027-07-05", "bitis": "2027-07-09"}).status_code == 200
-    oneri = h.get(f"{PANEL}/panel").json()["oneri"]
-    assert oneri["en_erken"] == "2027-07-12"
+    bilgi = h.get(f"{PANEL}/panel").json()["donem_bilgisi"]
+    assert bilgi["en_erken"] == "2027-07-12"
 
 
 def test_net_asgari_ucret_girilir(h, donem_id, db):

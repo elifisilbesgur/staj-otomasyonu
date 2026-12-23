@@ -1,11 +1,12 @@
-// Staj günlerini seçme: tür, kaçıncı staj, başlangıç günü, cumartesi. Bitişi ve takvimi sunucu hesaplar.
+// Başvurunun 4. adımı, staj tarihleri. Başlangıcı ve gün sayısını öğrenci yazar; bitişi, takvimi ve sayılmayan
+// günlerin nedenlerini sunucu hesaplar. Pazartesi önerilir, başka gün için aynı yerde gerekçe istenir.
 import { useEffect, useState } from "react";
-import { ApiHatasi, basvuruAc, bosFormAdresi, gunleriKaydet, stajGunleri, type StajGunleri as Gunler } from "../api";
+import { ApiHatasi, stajGunleri, tarihleriKaydet, type DersDurumu, type StajGunleri as Gunler, type StajTuru } from "../api";
+import { AdimBasi, AdimSayfasi, type AdimVerisi } from "../adimlar";
 import { gunAy, gunAyHafta, gunOku, KISA_GUNLER, kisaGunAy, tamTarih } from "../bicim";
-import { bekleyenIzin, OGRENCIDE } from "../durum";
-import { useBasvuru } from "../kancalar";
-import { Kutu, SayfaBasi, Yukleniyor } from "../ortak";
-import { ADRESLER, git } from "../yonlendirme";
+import { STAJ_ADI, STAJ_GUNLERI } from "../durum";
+import { Kutu, SureUyarisi } from "../ortak";
+import { ADRESLER, Bag, git } from "../yonlendirme";
 
 type Onizleme = { gunler: Gunler | null; hata: string; uygunIlkGun: string | null };
 
@@ -25,13 +26,13 @@ function Takvim({ gunler }: { gunler: Gunler }) {
             const ayNo = gunOku(g.tarih).getMonth();
             const ilk = oncekiAy !== ayNo;
             oncekiAy = ayNo;
-            const sinif = g.tatil && !g.sayilir && g.tarih >= gunler.baslangic && g.tarih <= gunler.bitis ? "tatil"
+            const sinif = g.neden === "tatil" || g.neden === "yarim_gun" ? "tatil"
               : g.tarih === gunler.bitis ? "son" : g.sayilir ? "sayilir" : "";
             const etiket = `${gunAyHafta(g.tarih)}${g.sira ? `, ${g.sira}. iş günü` : g.tatil ? `, ${g.tatil}, sayılmaz` : ", sayılmaz"}`;
             return (
               <div key={g.tarih} className={`gun ${sinif}`} role="cell" aria-label={etiket}>
                 <span className="tarih" aria-hidden="true">{gun} <span className={`ay${ilk ? " ilk" : ""}`}>{ay}</span></span>
-                <span className="sira" aria-hidden="true">{g.sira ?? (sinif === "tatil" ? "Tatil" : "")}</span>
+                <span className="sira" aria-hidden="true">{g.sira ?? (g.neden === "tatil" ? "Tatil" : g.neden === "yarim_gun" ? "Yarım" : "")}</span>
               </div>
             );
           })}
@@ -41,39 +42,81 @@ function Takvim({ gunler }: { gunler: Gunler }) {
   );
 }
 
+/** Başlangıç ile bitiş arasında hangi günlerin neden sayılmadığı. */
+function Sayilmayanlar({ gunler }: { gunler: Gunler }) {
+  if (gunler.sayilmayanlar.length === 0) return <p className="ipucu">Bu aralıkta sayılmayan gün yok.</p>;
+  const toplam = gunler.sayilmayanlar.reduce((t, s) => t + s.gunler.length, 0);
+  return (
+    <div className="sayilmayanlar">
+      <h2>Sayılmayan {toplam} gün ve nedenleri</h2>
+      <dl>
+        {gunler.sayilmayanlar.map((s) => (
+          <div key={s.neden}>
+            <dt>{s.baslik}</dt>
+            <dd>
+              {s.neden === "tatil" || s.neden === "yarim_gun"
+                ? s.gunler.map((g) => `${gunAyHafta(g.tarih)} (${g.ad})`).join(", ")
+                : s.gunler.map((g) => gunAy(g.tarih)).join(", ")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+const CUMARTESI = 5;
+const HAFTA_ICI = [0, 1, 2, 3, 4];
+const DERS_DURUMLARI: [DersDurumu, string][] = [
+  ["devam", "Derslerim devam ediyor"], ["mezun", "Derslerimi bitirdim, mezun durumdayım"],
+];
+
+function GunSecenekleri({ secili, degis }: { secili: number[]; degis: (g: number[]) => void }) {
+  return (
+    <div className="gun-secenekleri gunler">
+      {STAJ_GUNLERI.map((ad, i) => (
+        <button key={ad} type="button" aria-pressed={secili.includes(i)}
+          onClick={() => degis(secili.includes(i) ? secili.filter((x) => x !== i) : [...secili, i].sort((x, y) => x - y))}>{ad}</button>
+      ))}
+    </div>
+  );
+}
+
 export function StajGunleri() {
-  const { donem, donemHatasi, basvuru, yukleniyor } = useBasvuru();
-  const [kacinci, setKacinci] = useState(1);
-  const [baslangic, setBaslangic] = useState("");
-  const [cumartesi, setCumartesi] = useState(false);
-  const [baskaGun, setBaskaGun] = useState(false);
-  const [izinNedeni, setIzinNedeni] = useState("");
+  return <AdimSayfasi>{(veri) => <Tarihler veri={veri} />}</AdimSayfasi>;
+}
+
+function Tarihler({ veri }: { veri: AdimVerisi }) {
+  const { form, basvuru, donem, donemHatasi, kilitli } = veri;
+  const pazartesiler = donem?.baslangic_secenekleri ?? [];
+  // Var olan başvurunun seçimleri gelir; yoksa ilk uygun pazartesi seçilidir.
+  const [tur, setTur] = useState<StajTuru>(basvuru?.staj_turu ?? "yaz");
+  const [baslangic, setBaslangic] = useState(basvuru?.baslangic ?? pazartesiler[0] ?? "");
+  const [cumartesiYaz, setCumartesiYaz] = useState(basvuru?.cumartesi ?? false);
+  const [baskaGun, setBaskaGun] = useState(basvuru !== null && !pazartesiler.includes(basvuru.baslangic));
+  const [isaretli, setIsaretli] = useState<number[]>(basvuru?.isaretli_gunler ?? []);
+  const [dersBeyani, setDersBeyani] = useState(form.bilgiler.ders_beyani === true);
+  const [dersDurumu, setDersDurumu] = useState((form.bilgiler.ders_durumu ?? null) as DersDurumu | null);
+  const [dersGunleri, setDersGunleri] = useState((form.bilgiler.ders_gunleri ?? []) as number[]);
+  const [gerekce, setGerekce] = useState(basvuru?.baslangic_gerekcesi ?? "");
+  const [gunSayisi, setGunSayisi] = useState(String(basvuru?.gun_sayisi ?? donem?.gun_sayisi ?? 20));
   const [onizleme, setOnizleme] = useState<Onizleme>({ gunler: null, hata: "", uygunIlkGun: null });
   const [kayitHatasi, setKayitHatasi] = useState("");
   const [kaydediliyor, setKaydediliyor] = useState(false);
-  const [hazir, setHazir] = useState(false);
 
-  // Var olan başvurunun seçimleri forma gelir; yoksa ilk uygun pazartesi seçilir.
-  useEffect(() => {
-    if (yukleniyor || hazir) return;
-    if (basvuru) {
-      setKacinci(basvuru.kacinci_staj);
-      setBaslangic(basvuru.baslangic);
-      setCumartesi(basvuru.cumartesi);
-      if (!donem?.baslangic_secenekleri.includes(basvuru.baslangic)) setBaskaGun(true);
-      const izin = bekleyenIzin(basvuru);
-      if (izin?.aciklama) setIzinNedeni(izin.aciklama);
-    } else if (donem?.baslangic_secenekleri.length) {
-      setBaslangic(donem.baslangic_secenekleri[0]);
-    }
-    setHazir(true);
-  }, [yukleniyor, hazir, basvuru, donem]);
+  const donemIci = tur === "donem_ici";
+  const cumartesi = donemIci ? isaretli.includes(CUMARTESI) : cumartesiYaz;
+  const enAz = donem?.donem_ici_en_az_gun ?? 3;
+  const gunSayisiYazildi = /^\d{1,2}$/.test(gunSayisi) && Number(gunSayisi) > 0;
+  const secimTamam = baslangic !== "" && gunSayisiYazildi && (!donemIci || isaretli.length >= enAz);
+  const secili = isaretli.join(",");
 
   // Seçim değişince bitiş ve takvim sunucudan yeniden alınır.
   useEffect(() => {
-    if (!baslangic) return;
+    setOnizleme({ gunler: null, hata: "", uygunIlkGun: null });
+    if (!secimTamam) return;
     let iptal = false;
-    stajGunleri(baslangic, cumartesi)
+    stajGunleri({ staj_turu: tur, baslangic, cumartesi, isaretli_gunler: donemIci ? secili.split(",").map(Number) : null, gun_sayisi: Number(gunSayisi) })
       .then((g) => !iptal && setOnizleme({ gunler: g, hata: "", uygunIlkGun: null }))
       .catch((e: ApiHatasi) => {
         if (iptal) return;
@@ -81,23 +124,44 @@ export function StajGunleri() {
         setOnizleme({ gunler: null, hata: e.message, uygunIlkGun: uygun });
       });
     return () => { iptal = true; };
-  }, [baslangic, cumartesi]);
+  }, [tur, donemIci, baslangic, cumartesi, secili, gunSayisi, secimTamam]);
 
-  if (yukleniyor || !hazir) return <Yukleniyor />;
+  const gerekceGerekli = onizleme.gunler?.gerekce_gerekli ?? false;
+  const gunSorunu = onizleme.gunler?.gun_sayisi_sorunu ?? null;
+  const ilkGun = isaretli.length ? STAJ_GUNLERI[isaretli[0]].toLocaleLowerCase("tr") : "";
 
-  const kilitli = basvuru !== null && !OGRENCIDE.has(basvuru.durum);
-  const izinGerekli = onizleme.gunler?.izin_gerekli ?? false;
-  const tatiller = onizleme.gunler?.gunler.filter((g) => g.tatil && !g.sayilir && g.tarih >= onizleme.gunler!.baslangic && g.tarih <= onizleme.gunler!.bitis) ?? [];
-  const yazTuru = donem?.staj_turleri ?? [{ tur: "yaz", acik: true }];
+  function turSec(yeni: StajTuru) {
+    setTur(yeni);
+    setKayitHatasi("");
+    if (yeni === basvuru?.staj_turu) {
+      setBaslangic(basvuru.baslangic);
+      setBaskaGun(!pazartesiler.includes(basvuru.baslangic));
+    } else {
+      setBaslangic(yeni === "yaz" ? pazartesiler[0] ?? "" : "");
+      setBaskaGun(false);
+    }
+  }
+
+  const dersVar = dersDurumu === "devam";
+  const cakisan = dersVar ? isaretli.filter((g) => dersGunleri.includes(g)).map((g) => STAJ_GUNLERI[g]) : [];
+  const dersBilgisiTamam = !donemIci || dersDurumu === "mezun" || (dersVar && dersGunleri.length > 0 && dersBeyani);
+
+  function dersDurumuSec(yeni: DersDurumu) {
+    setDersDurumu(yeni);
+    // Dersi kalmayan öğrenci hafta içi her gün çalışabilir; istemediği günü kaldırır.
+    if (yeni === "mezun" && isaretli.length === 0) setIsaretli(HAFTA_ICI);
+  }
 
   async function kaydet() {
     setKayitHatasi("");
     setKaydediliyor(true);
-    const secim = { kacinci_staj: kacinci, baslangic, cumartesi, izin_nedeni: izinGerekli ? izinNedeni.trim() || null : null };
     try {
-      if (basvuru) await gunleriKaydet(basvuru.id, secim);
-      else await basvuruAc(secim);
-      git(ADRESLER.belgeler);
+      veri.cevabiKoy(await tarihleriKaydet(form.id, {
+        staj_turu: tur, baslangic, cumartesi, isaretli_gunler: donemIci ? isaretli : null,
+        gun_sayisi: Number(gunSayisi), baslangic_gerekcesi: gerekceGerekli ? gerekce.trim() || null : null,
+        ders_durumu: donemIci ? dersDurumu : null, ders_gunleri: donemIci && dersVar ? dersGunleri : null, ders_beyani: donemIci && dersVar && dersBeyani,
+      }));
+      git(donemIci ? ADRESLER.okulBelgeleri : ADRESLER.belgeler);
     } catch (e) {
       setKayitHatasi((e as Error).message);
     } finally {
@@ -105,110 +169,159 @@ export function StajGunleri() {
     }
   }
 
+  const gerekceBolumu = gerekceGerekli && (
+    <label>
+      Neden {donemIci ? ilkGun : "pazartesi"} başlamıyorsun?
+      <textarea value={gerekce} maxLength={500} required aria-describedby="gerekce-ipucu" onChange={(e) => setGerekce(e.target.value)} />
+      <span id="gerekce-ipucu" className="ipucu">
+        Bu gün için gerekçe zorunlu (ör. işyeri o hafta salı günü açılıyor). İzin beklemezsin; hocan gerekçeni başvurunla birlikte görür.
+      </span>
+    </label>
+  );
+
+  const gunSayisiGirdisi = (
+    <label>
+      Staj gün sayısı (iş günü)
+      <input type="text" inputMode="numeric" maxLength={2} value={gunSayisi} disabled={kilitli} aria-invalid={gunSorunu !== null || !gunSayisiYazildi}
+        aria-describedby="gun-sayisi-ipucu" onChange={(e) => setGunSayisi(e.target.value.replace(/\D/g, ""))} />
+      <span id="gun-sayisi-ipucu" className={gunSorunu ? "hata-yazi" : "ipucu"}>
+        {gunSorunu ?? `Bölümde bir staj ${donem?.gun_sayisi ?? 20} iş günüdür.`}
+      </span>
+    </label>
+  );
+
   return (
     <>
-      <SayfaBasi baslik="Staj günlerini seç">
-        Bitiş gününü sistem hesaplar. EK-1 formuna buradaki tarihleri yaz, sonra işyerine imzalat.
-      </SayfaBasi>
-      {donemHatasi && <Kutu renk="hata" baslik="Staj günleri seçilemiyor">{donemHatasi}</Kutu>}
-      {kilitli && (
-        <Kutu renk="uyari" baslik="Başvurun kilitli">
-          <p>Başvurunu gönderdin; staj günlerini artık değiştiremezsin. Değişiklik gerekiyorsa hocanla görüş.</p>
-        </Kutu>
-      )}
-      {donem && !donem.acik && !kilitli && (
-        <Kutu renk="uyari" baslik="Başvuru dönemi kapalı">
-          <p>Günlerini seçip belgelerini hazırlayabilirsin ama dönem açık değilken başvurunu gönderemezsin.</p>
-        </Kutu>
-      )}
-      <div className="iki-sutun">
-        <section className="kart esit" aria-labelledby="secim-baslik">
-          <h2 id="secim-baslik" className="gorunmez">Seçimlerin</h2>
-          <div className="secim-ikili">
-            <label>
-              Staj türü
-              <select value="yaz" disabled={kilitli} onChange={() => undefined}>
-                {yazTuru.map((t) => (
-                  <option key={t.tur} value={t.tur} disabled={!t.acik}>
-                    {t.tur === "yaz" ? "Yaz stajı" : "Dönem içi staj (henüz açık değil)"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Kaçıncı stajın
-              <select value={kacinci} disabled={kilitli} onChange={(e) => setKacinci(Number(e.target.value))}>
-                {Array.from({ length: donem?.zorunlu_staj_sayisi ?? 2 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>{i + 1}. staj</option>
-                ))}
-              </select>
-            </label>
-          </div>
+      <AdimBasi veri={veri} baslik="Staj tarihleri" kilitYazisi="staj günlerini">
+        Başlangıcı ve gün sayısını sen yaz; bitiş gününü sistem hesaplar. Pazar günleri ve resmî tatiller sayılmaz.
+      </AdimBasi>
+      {donemHatasi && <Kutu renk="uyari" baslik="Başvuru dönemi bilgisi alınamadı">{donemHatasi}</Kutu>}
 
+      <div className="iki-sutun">
+        <section className="kart esit" aria-label="Staj günlerinin seçimi">
           <fieldset disabled={kilitli}>
-            <legend>Başlangıç günü</legend>
-            {donem && donem.baslangic_secenekleri.length > 0 ? (
-              <div className="gun-secenekleri">
-                {donem.baslangic_secenekleri.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    aria-pressed={!baskaGun && baslangic === g}
-                    onClick={() => { setBaskaGun(false); setBaslangic(g); }}
-                  >
-                    {gunAy(g)}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="ipucu">Bu dönem için seçilebilecek pazartesi bulunamadı.</p>
-            )}
-            <p className="ipucu">Yaz stajı pazartesi başlar. Başka bir gün için önce hocadan izin alman gerekir.</p>
-            {!baskaGun ? (
-              <button type="button" className="ikincil" onClick={() => setBaskaGun(true)}>Başka gün için izin iste</button>
-            ) : (
-              <div className="dikey">
-                <label>
-                  İstediğin başlangıç günü
-                  <input
-                    type="date"
-                    value={baslangic}
-                    min={donem?.en_erken_baslangic ?? undefined}
-                    onChange={(e) => e.target.value && setBaslangic(e.target.value)}
-                  />
+            <legend>Staj türü</legend>
+            <div className="evet-hayir">
+              {(donem?.staj_turleri ?? [{ tur: "yaz" }, { tur: "donem_ici" }] as { tur: StajTuru }[]).map((t) => (
+                <label key={t.tur}>
+                  <input type="radio" name="staj-turu" checked={tur === t.tur} onChange={() => turSec(t.tur)} />
+                  {STAJ_ADI[t.tur]}
                 </label>
-                {izinGerekli && (
-                  <>
-                    <Kutu renk="uyari" baslik="Bu gün için hoca izni gerekiyor">
-                      <p>Kaydedince hocana izin isteği gider. Hoca cevap verene kadar ana sayfada "İzin bekleniyor" görürsün.</p>
-                    </Kutu>
-                    <label>
-                      Hocana not (isteğe bağlı)
-                      <textarea value={izinNedeni} maxLength={500} onChange={(e) => setIzinNedeni(e.target.value)} />
-                      <span className="ipucu">Neden bu günde başlamak istediğini kısaca yaz.</span>
-                    </label>
-                  </>
-                )}
-                {donem && donem.baslangic_secenekleri.length > 0 && (
-                  <button
-                    type="button"
-                    className="baglanti"
-                    onClick={() => { setBaskaGun(false); setBaslangic(donem.baslangic_secenekleri[0]); }}
-                  >
-                    Vazgeç, pazartesi seç
-                  </button>
-                )}
-              </div>
-            )}
+              ))}
+            </div>
+            <p className="ipucu">
+              {form.bilgiler.onceki_staj_var ? 2 : 1}. stajın olarak kaydedilir. {donemIci ? "Formun EK-1A olur." : "Formun EK-1 olur."}
+            </p>
           </fieldset>
 
-          <label className="onay-kutusu">
-            <input type="checkbox" checked={cumartesi} disabled={kilitli} onChange={(e) => setCumartesi(e.target.checked)} />
-            <span>
-              İşyerim cumartesi de çalışıyor
-              <small>İşaretlersen cumartesiler de iş günü sayılır.</small>
-            </span>
-          </label>
+          {donemIci ? (
+            <>
+              <fieldset disabled={kilitli}>
+                <legend>Derslerinin durumu ne?</legend>
+                <div className="evet-hayir">
+                  {DERS_DURUMLARI.map(([d, ad]) => (
+                    <label key={d}>
+                      <input type="radio" name="ders-durumu" checked={dersDurumu === d} onChange={() => dersDurumuSec(d)} />
+                      {ad}
+                    </label>
+                  ))}
+                </div>
+                <p className="ipucu">
+                  {dersDurumu === "mezun" ? "Sonraki adımda transkriptini yükleyeceksin. FF'li dersin varsa sınav günlerinde staj yapamazsın."
+                    : dersVar ? "Sonraki adımda ders programını ve transkriptini yükleyeceksin." : "Yükleyeceğin belgeler buna göre değişir."}
+                </p>
+              </fieldset>
+              {dersVar && (
+                <fieldset disabled={kilitli}>
+                  <legend>Hangi günler dersin var?</legend>
+                  <GunSecenekleri secili={dersGunleri} degis={setDersGunleri} />
+                  <p className="ipucu">Ders programına bakıp dersin olan bütün günleri işaretle.</p>
+                </fieldset>
+              )}
+              <fieldset disabled={kilitli}>
+                <legend>Haftanın hangi günleri staj yapacaksın?</legend>
+                <GunSecenekleri secili={isaretli} degis={setIsaretli} />
+                <p className="ipucu">En az {enAz} gün işaretle. Yalnızca bu günler staj günü sayılır.</p>
+                {cakisan.length > 0 && (
+                  <Kutu renk="uyari" baslik={`Ders gününle çakışıyor: ${cakisan.join(", ")}`}>
+                    <p>
+                      Dersin devam zorunluluğu varsa o gün staj yapamazsın, başka gün seç. Devam zorunluluğu yoksa
+                      devam edebilirsin; hocan bu çakışmayı görür.
+                    </p>
+                  </Kutu>
+                )}
+              </fieldset>
+              <fieldset disabled={kilitli}>
+                <legend className="gorunmez">Başlangıç günü</legend>
+                <label>
+                  Başlangıç günü
+                  <input type="date" value={baslangic} min={donem?.bugun} onChange={(e) => setBaslangic(e.target.value)} />
+                </label>
+                <p className="ipucu">
+                  {ilkGun ? `İşaretlediğin ilk gün olan ${ilkGun} başlaman önerilir. Başka gün seçersen gerekçeni yazarsın.` : "İşaretlediğin ilk gün başlaman önerilir."}
+                </p>
+                {gerekceBolumu}
+              </fieldset>
+              {gunSayisiGirdisi}
+              {dersVar && (
+                <label className="onay-kutusu">
+                  <input type="checkbox" checked={dersBeyani} disabled={kilitli} onChange={(e) => setDersBeyani(e.target.checked)} />
+                  <span>
+                    Staj günlerimde devam zorunluluğu olan dersim yok
+                    <small>Dönem içi staj için bunu beyan etmen gerekir.</small>
+                  </span>
+                </label>
+              )}
+            </>
+          ) : (
+            <>
+              <fieldset disabled={kilitli}>
+                <legend>Başlangıç günü</legend>
+                {pazartesiler.length > 0 ? (
+                  <div className="gun-secenekleri">
+                    {pazartesiler.map((g) => (
+                      <button key={g} type="button" aria-pressed={!baskaGun && baslangic === g} onClick={() => { setBaskaGun(false); setBaslangic(g); }}>
+                        {gunAy(g)}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="ipucu">Bu dönem için seçilebilecek pazartesi bulunamadı.</p>
+                )}
+                <p className="ipucu">Pazartesi başlaman önerilir. Başka gün de seçebilirsin; o zaman gerekçeni yazarsın.</p>
+                {!baskaGun ? (
+                  <button type="button" className="ikincil" onClick={() => setBaskaGun(true)}>Başka bir gün seç</button>
+                ) : (
+                  <div className="dikey">
+                    <label>
+                      İstediğin başlangıç günü
+                      <input
+                        type="date"
+                        value={baslangic}
+                        min={donem?.en_erken_baslangic ?? undefined}
+                        onChange={(e) => e.target.value && setBaslangic(e.target.value)}
+                      />
+                    </label>
+                    {gerekceBolumu}
+                    {pazartesiler.length > 0 && (
+                      <button type="button" className="baglanti" onClick={() => { setBaskaGun(false); setBaslangic(pazartesiler[0]); }}>
+                        Vazgeç, pazartesi seç
+                      </button>
+                    )}
+                  </div>
+                )}
+              </fieldset>
+              {gunSayisiGirdisi}
+
+              <label className="onay-kutusu">
+                <input type="checkbox" checked={cumartesiYaz} disabled={kilitli} onChange={(e) => setCumartesiYaz(e.target.checked)} />
+                <span>
+                  İşyerim cumartesi de çalışıyor
+                  <small>İşaretlersen cumartesiler de iş günü sayılır. Onay gerekmez, senin beyanın yeterli.</small>
+                </span>
+              </label>
+            </>
+          )}
         </section>
 
         <section className="kart esit" aria-labelledby="son-gun-baslik" aria-live="polite">
@@ -217,7 +330,7 @@ export function StajGunleri() {
               renk="hata"
               baslik="Bu gün seçilemez"
               sag={onizleme.uygunIlkGun && !kilitli ? (
-                <button type="button" className="ikincil" onClick={() => { setBaskaGun(!donem?.baslangic_secenekleri.includes(onizleme.uygunIlkGun!)); setBaslangic(onizleme.uygunIlkGun!); }}>
+                <button type="button" className="ikincil" onClick={() => { setBaskaGun(!pazartesiler.includes(onizleme.uygunIlkGun!)); setBaslangic(onizleme.uygunIlkGun!); }}>
                   {gunAy(onizleme.uygunIlkGun)} seç
                 </button>
               ) : undefined}
@@ -231,23 +344,23 @@ export function StajGunleri() {
                 <div className="son-gun">{gunAyHafta(onizleme.gunler.bitis)}</div>
                 <div className="soluk">{tamTarih(onizleme.gunler.baslangic)} başlangıç</div>
               </div>
+              {/* Bir kez gönderilen başvuruda süre ilk gönderime göre hesaplanır */}
+              {!basvuru?.gonderim_zamani && <SureUyarisi metin={onizleme.gunler.sure_uyarisi} />}
               <Takvim gunler={onizleme.gunler} />
-              <p className="ipucu">
-                Büyük sayılar stajın kaçıncı iş günü olduğunu gösterir.
-                {tatiller.length > 0 && ` ${tatiller.map((t) => `${gunAy(t.tarih)} (${t.tatil})`).join(", ")} resmi tatil olduğu için sayılmadı.`}
-              </p>
+              <p className="ipucu">Büyük sayılar stajın kaçıncı iş günü olduğunu gösterir.</p>
+              <Sayilmayanlar gunler={onizleme.gunler} />
             </>
           ) : (
-            <h2 id="son-gun-baslik" className="son-gun-baslik">Başlangıç günü seçince bitiş burada görünür.</h2>
+            <h2 id="son-gun-baslik" className="son-gun-baslik">{donemIci ? "Günleri işaretleyip başlangıcı seçince bitiş burada görünür." : "Başlangıç günü seçince bitiş burada görünür."}</h2>
           )}
           {kayitHatasi && <Kutu renk="hata" baslik="Kaydedilemedi">{kayitHatasi}</Kutu>}
           <div className="dugmeler">
+            <Bag className="ikincil" href={ADRESLER.yetkili}>Geri</Bag>
             {!kilitli && (
-              <button type="button" className="dugme" disabled={!onizleme.gunler || kaydediliyor} onClick={kaydet}>
-                {kaydediliyor ? "Kaydediliyor…" : "Günleri kaydet"}
+              <button type="button" className="dugme" disabled={!onizleme.gunler || gunSorunu !== null || (gerekceGerekli && !gerekce.trim()) || kaydediliyor || !dersBilgisiTamam} onClick={kaydet}>
+                {kaydediliyor ? "Kaydediliyor…" : "Kaydet ve devam et"}
               </button>
             )}
-            <a className="ikincil" href={bosFormAdresi("EK-1")} download>Boş EK-1 formunu indir</a>
           </div>
         </section>
       </div>

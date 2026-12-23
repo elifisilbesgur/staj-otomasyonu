@@ -1,7 +1,7 @@
 """Başlangıç verisi: takvim, tatiller, 2027 yaz dönemi, ayarlar ve uydurma kullanıcılar.
 
 Kaç kez çalıştırılırsa çalıştırılsın aynı sonucu verir: var olan kaydı tekrar eklemez.
-Bütün kullanıcılar uydurmadır; başkan dışındakiler @ornek.test adresindedir.
+Bütün kullanıcılar uydurmadır; komisyon başkanı ve üyesi dışındakiler @ornek.test adresindedir.
 
 Çalıştırma: python -m app.baslangic_verisi
 """
@@ -20,14 +20,13 @@ from app.modeller import (
     Tatil,
     TatilTuru,
 )
-from app.takvim import bahar_butunlemesi_son_gun, takvimi_yukle
 from app.takvim_verisi import (
     AKADEMIK_TAKVIM_2026_2027,
     AKADEMIK_YIL,
     TAM_TATILLER_2027,
     YARIM_GUNLER_2027,
 )
-from app.tarih import basvuru_donemi_oner, en_erken_baslangic
+from app.tarih import yaz_basvuru_donemi
 from app.veritabani import OturumYap
 from app.yapilandirma import yapilandirma
 
@@ -51,6 +50,9 @@ def _kullanici(
     """Hesap yoksa açar. Uydurma öğrenci hesabı varsa adını, numarasını ve telefonunu
     örnek formlara göre günceller (yerelde önceden açılmış hesaplar için)."""
     eposta = eposta.lower()
+    if ogrenci_no and db.scalar(select(Kullanici.id).where(
+            Kullanici.ogrenci_no == ogrenci_no, Kullanici.eposta != eposta)) is not None:
+        return          # denerken bu numarayla başka hesap açılmış; numara tek hesapta olur
     kullanici = db.scalar(select(Kullanici).where(Kullanici.eposta == eposta))
     if kullanici is None:
         db.add(Kullanici(eposta=eposta, ad_soyad=ad, rol=rol, ogrenci_no=ogrenci_no, telefon=telefon))
@@ -73,18 +75,25 @@ def yukle(db: Session) -> None:
                 db.add(Tatil(tarih=tarih, tur=tur, ad=ad))
     db.flush()
 
-    # 2027 yaz dönemi. Tarihler kurala göre hesaplanır (24 Mayıs - 14 Haziran, Geçici).
+    # 2027 yaz dönemi: 1 Haziran - 15 Temmuz (öğrenciye yazılan son gün).
     donem = db.scalar(select(Donem).where(Donem.yil == 2027, Donem.staj_turu == StajTuru.yaz))
     if donem is None:
-        en_erken = en_erken_baslangic(bahar_butunlemesi_son_gun(db, AKADEMIK_YIL))
-        acilis, kapanis = basvuru_donemi_oner(en_erken, takvimi_yukle(db))
+        acilis, kapanis = yaz_basvuru_donemi(2027)
         donem = Donem(yil=2027, staj_turu=StajTuru.yaz, acilis=acilis, kapanis=kapanis)
         db.add(donem)
         db.flush()
-    ayarlar.varsayilanlari_yaz(db, donem)
-    maddeleri_yaz(db, donem)
+    # Dönem içi staj: açılış ve kapanış günü yok, staj başlamadan başvurulur.
+    donem_ici = db.scalar(select(Donem).where(Donem.yil == 2027, Donem.staj_turu == StajTuru.donem_ici))
+    if donem_ici is None:
+        donem_ici = Donem(yil=2027, staj_turu=StajTuru.donem_ici)
+        db.add(donem_ici)
+        db.flush()
+    for d in (donem, donem_ici):
+        ayarlar.varsayilanlari_yaz(db, d)
+        maddeleri_yaz(db, d)
 
     _kullanici(db, yapilandirma().baskan_eposta, "Komisyon Başkanı (deneme)", Rol.baskan)
+    _kullanici(db, yapilandirma().komisyon_uyesi_eposta, "Komisyon Üyesi (deneme)", Rol.uye)
     _kullanici(db, "danisman@ornek.test", "Danışman Hoca (deneme)", Rol.danisman)
     _kullanici(db, "buro@ornek.test", "Staj Bürosu (deneme)", Rol.buro)
     for eposta, ad, no, telefon in UYDURMA_OGRENCILER:

@@ -5,26 +5,34 @@ import { hocaOgesiAcik, MENU } from "./menu";
 import { Cerceve, Kutu, SayfaBasi } from "./ortak";
 import { AnaSayfa } from "./sayfalar/AnaSayfa";
 import { Belgeler } from "./sayfalar/Belgeler";
+import { Bilgilerin, Isyeri, KalinanAdim, Yetkili } from "./sayfalar/BasvuruAdimlari";
 import { BizeUlasin } from "./sayfalar/BizeUlasin";
 import { Ek3Onayi } from "./sayfalar/Ek3";
 import { Giris, IlkGiris } from "./sayfalar/Giris";
+import { Hesaplar } from "./sayfalar/hoca/Hesaplar";
 import { HocaBasvurular } from "./sayfalar/hoca/Basvurular";
 import { Inceleme } from "./sayfalar/hoca/Inceleme";
 import { TopluIslem } from "./sayfalar/hoca/TopluIslem";
 import { YonetimPaneli } from "./sayfalar/hoca/YonetimPaneli";
 import { Sonuc } from "./sayfalar/Sonuc";
+import { OkulBelgeleri } from "./sayfalar/OkulBelgeleri";
 import { StajGunleri } from "./sayfalar/StajGunleri";
+import { Uyelik } from "./sayfalar/Uyelik";
 import { ADRESLER, git, HERKESE_ACIK, incelemeNo, useAdres } from "./yonlendirme";
 import "./tema.css";
 import "./stil.css";
 
-const OGRENCI_SAYFALARI: string[] = [ADRESLER.anaSayfa, ADRESLER.gunler, ADRESLER.belgeler, ADRESLER.ek3, ADRESLER.sonuc];
+const OGRENCI_SAYFALARI: string[] = [
+  ADRESLER.anaSayfa, ADRESLER.form, ADRESLER.bilgiler, ADRESLER.isyeri, ADRESLER.yetkili, ADRESLER.gunler,
+  ADRESLER.okulBelgeleri, ADRESLER.belgeler, ADRESLER.ek3, ADRESLER.sonuc,
+];
 
 const hocaSayfasi = (adres: string) =>
-  adres === ADRESLER.hocaBasvurular || incelemeNo(adres) !== null || adres === ADRESLER.topluIslem || adres === ADRESLER.yonetim;
+  adres === ADRESLER.hocaBasvurular || incelemeNo(adres) !== null || adres === ADRESLER.topluIslem || adres === ADRESLER.yonetim
+  || adres === ADRESLER.hesaplar;
 const hocaMi = (k: Kullanici) => HOCA_ROLLERI.includes(k.rol);
 
-/** Hoca sayfasını bu rol açabilir mi? Toplu işlem başkan ve büroda, yönetim paneli yalnızca başkanda. */
+/** Hoca sayfasını bu rol açabilir mi? Toplu işlem komisyon ve büroda, yönetim paneli komisyonda, hesaplar başkanda. */
 function hocaAcabilir(k: Kullanici, adres: string): boolean {
   const oge = MENU.find((o) => o.adres === adres);
   return hocaSayfasi(adres) && (!oge || hocaOgesiAcik(oge, k.rol));
@@ -72,7 +80,7 @@ function Uygulama() {
     if (yukleniyor || baglantiHatasi) return;
     if (HERKESE_ACIK.includes(adres)) return;
     if (!kullanici) {
-      if (adres !== ADRESLER.giris) {
+      if (adres !== ADRESLER.giris && adres !== ADRESLER.uyeOl) {
         const bilinen = (OGRENCI_SAYFALARI.includes(adres) || hocaSayfasi(adres)) && adres !== ADRESLER.anaSayfa;
         const sonra = bilinen ? `?sonra=${encodeURIComponent(adres)}` : "";
         git(ADRESLER.giris + sonra, true);
@@ -117,14 +125,14 @@ function Uygulama() {
   if (!kullanici) {
     return (
       <Cerceve kullanici={null} cikisYap={cikisYap}>
-        <Giris girdi={girdi} uyari={girisUyarisi} />
+        {adres === ADRESLER.uyeOl ? <Uyelik girdi={girdi} /> : <Giris girdi={girdi} uyari={girisUyarisi} />}
       </Cerceve>
     );
   }
   if (kullanici.profil_eksik) {
     return (
       <Cerceve kullanici={kullanici} cikisYap={cikisYap}>
-        <IlkGiris kaydedildi={setKullanici} />
+        <IlkGiris eposta={kullanici.eposta} kaydedildi={setKullanici} />
       </Cerceve>
     );
   }
@@ -136,6 +144,7 @@ function Uygulama() {
         {no !== null ? <Inceleme key={no} id={no} />
           : adres === ADRESLER.topluIslem ? <TopluIslem kullanici={kullanici} />
           : adres === ADRESLER.yonetim ? <YonetimPaneli />
+          : adres === ADRESLER.hesaplar ? <Hesaplar />
           : <HocaBasvurular kullanici={kullanici} />}
       </Cerceve>
     );
@@ -151,7 +160,12 @@ function Uygulama() {
   }
 
   let sayfa;
-  if (adres === ADRESLER.gunler) sayfa = <StajGunleri />;
+  if (adres === ADRESLER.form) sayfa = <KalinanAdim />;
+  else if (adres === ADRESLER.bilgiler) sayfa = <Bilgilerin />;
+  else if (adres === ADRESLER.isyeri) sayfa = <Isyeri />;
+  else if (adres === ADRESLER.yetkili) sayfa = <Yetkili />;
+  else if (adres === ADRESLER.gunler) sayfa = <StajGunleri />;
+  else if (adres === ADRESLER.okulBelgeleri) sayfa = <OkulBelgeleri />;
   else if (adres === ADRESLER.belgeler) sayfa = <Belgeler />;
   else if (adres === ADRESLER.ek3) sayfa = <Ek3Onayi />;
   else if (adres === ADRESLER.sonuc) sayfa = <Sonuc />;

@@ -1,6 +1,8 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 18 Aralık 2026, 4. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 9. sürüm.
+
+**23 Aralık 2026 kararı:** Hocanın başvuru süresi kuralları geldi (3. bölüm): en az 10 gün önce başvuru, geç başvuruda uyarı, son gün 15 Temmuz, iki kişilik komisyon. Formlarda ve EK-1 denetim kurallarının 21. maddesinde yazan 20 gün yerine **10 gün** esas alınır.
 
 **18 Aralık 2026 kararı:** Hocanın EK-1 denetim kuralları (`denetim_kurallari.html`, 25 kural) geldi. Burak: her şey hocanın talimatına göre olacak, puanı o verecek. EK-1'de hocanın kuralı ile bu dosya ya da tablo çelişirse **hocanın kuralı geçerlidir**. Karşılaştırma: `hoca_kurallari_karsilastirma.md`. Tablo henüz bu sürüme göre güncellenmedi.
 
@@ -11,21 +13,21 @@ Bu dosya, [Staj evrak kontrol listesi](https://claude.ai/artifact/H53QSZWLkdr2Xt
 Her ayarın bir durumu var:
 
 - **Sabit:** Koda yazılır, panelden değişmez.
-- **Karar:** Verildi. Komisyon başkanı yönetim panelinden değiştirebilir.
+- **Karar:** Verildi. Komisyon üyeleri yönetim panelinden değiştirebilir.
 - **Geçici:** Kesin bilgi gelene kadar böyle. Gelince panelden değişir.
 
 ## 1. Sabit kurallar
 
 1. Yaz stajı, bahar bütünlemesi bitmeden başlayamaz.
-2. Staj pazartesi başlar. En erken başlangıç, bütünleme bittikten sonraki ilk pazartesidir.
-3. Hafta içi başka bir gün, bütünleme bitmiş olmak şartıyla ve yalnızca hoca onayıyla olur.
+2. Stajın pazartesi başlaması önerilir, şart değildir (hocanın isteği, 23 Aralık 2026). Önerilen en erken gün, bütünleme bittikten sonraki ilk pazartesidir.
+3. Başka bir gün seçen öğrenci aynı ekranda geçerli bir gerekçe yazar. İzin beklemez; gerekçe başvuruyla birlikte komisyona işaretli gider. Bütünleme bitmeden, tatilde, pazar günü ya da çalışmayacağı bir günde gerekçeyle de başlanamaz.
 
 Değişen tek şey bütünlemenin son günüdür; her yıl akademik takvimden girilir. 2027'de son gün 2 Temmuz Cuma, en erken başlangıç **5 Temmuz 2027 Pazartesi**.
 
 Bu kurallardan çıkan sonuçlar:
 
-- Pazartesi resmi tatilse o gün başlanamaz (2027'de 30 Ağustos). Öğrenci başka bir pazartesi seçer ya da hocadan izin ister.
-- Dönem içi staj ders döneminde yapıldığı için 1. kuralın dışındadır. Öğrenci pazartesi çalışmıyorsa başlangıç günü için hoca onayı gerekir.
+- Pazartesi resmi tatilse o gün başlanamaz (2027'de 30 Ağustos). Öğrenci başka bir pazartesi ya da gerekçesini yazarak başka bir gün seçer.
+- Dönem içi staj ders döneminde yapıldığı için 1. kuralın dışındadır. Önerilen başlangıç, öğrencinin işaretlediği ilk gündür (pazartesi işaretliyse pazartesi); işaretli başka bir günde başlamak için gerekçe yazar.
 
 ## 2. Süre ve gün sayımı
 
@@ -33,25 +35,51 @@ Bu kurallardan çıkan sonuçlar:
 |---|---|---|
 | Zorunlu staj sayısı | 2 | Karar |
 | Bir stajın süresi | 20 iş günü | Karar |
+| Gün sayısı | Öğrenci yazar, bitişi sistem hesaplar; stajın süresinden farklı bir sayı kaydedilmez | Karar (23 Aralık 2026) |
 | Cumartesi | İşyeri çalışıyorsa sayılır, sicil fişine de yazılır | Karar |
 | Pazar ve resmi tatil | Sayılmaz | Karar |
-| Tatil öncesi yarım gün (arife, 28 Ekim) | Sayılmaz | Karar |
+| Tatil öncesi yarım gün (arife, 28 Ekim) | Sayılmaz; panelden değişir | Karar (23 Aralık 2026) |
 | Dönem içi stajda haftalık en az gün | 3 | Karar |
+
+Öğrenci, sayılmayan günleri nedenleriyle görür: resmî tatil (adıyla), yarım gün, cumartesi (beyan edilmediyse), çalışmadığı gün, pazar.
 
 ## 3. Başvuru dönemi
 
-**Herkesin başvuru tarihi aynıdır.** Stajına farklı tarihte başlayacak öğrenciler de aynı dönemde başvurur. Öğrenci bütün belgelerini tek seferde verir.
+Öğrenci bütün belgelerini tek seferde verir. Stajına farklı tarihte başlayacak öğrenciler de aynı dönemde başvurur.
 
 | Ayar | Değer | Durum |
 |---|---|---|
-| Yaz stajı başvurusu | Tek dönem, herkes için aynı | Karar |
-| Tarihler nasıl hesaplanır | En erken başlangıçtan 30 iş günü önce açılır, 15 iş günü önce kapanır | Karar |
-| Sayılan günler | Hafta içi; resmi tatiller ve yarım günler hariç | Karar |
-| 2027 yaz dönemi | **24 Mayıs - 14 Haziran 2027** | Geçici |
-| Dönemi kaçıran öğrenci | Hoca özel izin açarsa başvurur | Karar |
-| Dönem içi staj başvurusu | Her ayın 10'una kadar | Karar |
+| Yaz stajı başvurusu açılır | 1 Haziran | Karar |
+| Öğrenciye yazılan son gün | **15 Temmuz** | Karar |
+| Sistem kapanır | 16 Temmuz'u 17 Temmuz'a bağlayan gece (Türkiye saati) | Karar |
+| Başvuru ile staj arasındaki süre | En az **10 takvim günü** (tam 10 gün yeterli) | Karar |
+| Hangi gün sayılır | Öğrencinin başvuruyu ilk gönderdiği gün; düzeltip yeniden göndermek süreyi baştan başlatmaz | Karar |
+| Geç kalan öğrenci | Başvurabilir, "Stajınız geçersiz sayılabilir" uyarısını görür | Karar |
+| Staj başladıktan sonra | Başvuru alınmaz | Karar |
+| Dönem içi staj başvurusu | Açılış ve kapanış günü yok; yaz stajındaki 10 gün kuralı, uyarı ve esnetme aynen geçerli. Bölüm sayfasındaki "her ayın 10'una kadar" kuralı uygulanmaz | Karar (23 Aralık 2026) |
 
-Kapanış, en erken başlangıçtan 21 takvim günü önceye denk gelir. Böylece EK-1'in altındaki "20 gün önce" notu her öğrenci için sağlanır.
+**Komisyonun yetkileri (öğrenci ekranında görünmez):**
+
+- Geç başvuruyu onaylarken gerekçe yazar; süre o başvuru için esnetilmiş olur.
+- Dönem kapandıktan sonra tek bir öğrenci için başvuruyu açabilir; bunda da gerekçe yazar.
+- İkisi de işlem kaydına kimin, ne zaman, neden yaptığıyla geçer. Öğrenci yalnızca "Başvurun onaylandı" yazısını görür; öğrencide izin isteme düğmesi yoktur.
+
+**Örnek:** 5 Temmuz'da başlayan staj için uyarısız son gün 25 Haziran'dır. 26 Haziran - 4 Temmuz arasında uyarıyla başvurulur, 5 Temmuz'da artık başvurulamaz.
+
+**Dönem içi staj:** Haftada en az 3 gün seçilir, yalnız seçilen günler sayılır, resmî tatiller sayılmaz; toplam yine 20 iş günüdür. Öğrenci bu günlerde devam zorunluluğu olan dersi olmadığını beyan eder. Ders, sınav ve yaz okulu döneminde yapılabilir. Örnek: 1 Mart 2027'de başlayıp pazartesi, salı, çarşamba çalışan öğrencinin stajı 20 Nisan 2027'de biter. **Karar** (23 Aralık 2026)
+
+**Dönem içi stajda öğrencinin durumu (hocanın isteği):** Yaz stajında sorulmaz. **Karar** (23 Aralık 2026)
+
+| Durum | Yüklenecek belge | Ek bilgi |
+|---|---|---|
+| Dersleri devam ediyor | Ders programı ve transkript | Ders günlerini işaretler, staj günlerinde devam zorunluluğu olan dersi olmadığını beyan eder |
+| Derslerini bitirmiş, mezun durumda | Transkript | Staj günlerini seçer; beyan istenmez |
+
+- Staj günü ders günüyle çakışırsa öğrenci uyarılır, başvuru durmaz ve çakışma komisyona işaretlenir. Staj El Kitabı yalnızca devam zorunluluğu olan dersin gününde stajı yasaklar.
+- Eksik belgeyle başvuru gönderilemez. Belgeler PDF, JPG ya da PNG olabilir; yapay zekâya gönderilmez, yalnızca öğrenci ve komisyon açar.
+- Mezun durumda olup FF'li dersi kalan öğrenci sınav günlerinde staj yapamaz (El Kitabı). Sistem bunu hatırlatır, transkripte komisyon bakar.
+
+**Cumartesi:** Öğrenci beyan eder, onay gerekmez. **E-imza, karekodlu belge doğrulama ve OBS entegrasyonu yoktur.** **Karar** (23 Aralık 2026)
 
 Aynı dönemde başvuran öğrencilerin staj tarihleri farklı olabilir:
 
@@ -72,7 +100,7 @@ Son teslim sütunu, cumartesi sayılmayan bitişe göredir. Aynı yaz iki staj y
 |---|---|---|---|
 | EK-1 | Öğrenci doldurur, işyeri imzalar | Yaz stajı, başvuruda | KDYS.FR.0296, Rev. 01, 08.07.2026 |
 | EK-1A | Öğrenci doldurur, işyeri imzalar | Dönem içi staj, başvuruda | KDYS.FR.0297, Rev. 01, 08.07.2026 |
-| EK-2 | Öğrenci ve firma | Ücret alan her öğrenci, başvuruda | KDYS.FR.0298, Rev. 02, 08.07.2026 |
+| EK-2 | Öğrenci ve firma | Firma ücretin bir kısmını devletten isteyecekse, başvuruda | KDYS.FR.0298, Rev. 02, 08.07.2026 |
 | EK-3 (Excel) | Sistem doldurur, öğrenci onaylar | Herkes, başvuruda | - |
 | Banka dekontu | Öğrenci ya da firma | EK-2 verenler, staj bitiminde | - |
 | Staj defteri ve vlog | Öğrenci | Herkes, staj bitiminden sonra 2 ay içinde | - |
@@ -80,20 +108,32 @@ Son teslim sütunu, cumartesi sayılmayan bitişe göredir. Aynı yaz iki staj y
 
 Eski form kontrolü, formun sağ üstündeki doküman no ve revizyon bilgisinden yapılır. **EK-1'de iki sürüm geçerlidir** (hocanın 25. kuralı): ilk sürüm (Rev 00, revizyon tarihi boş) ve güncel sürüm (Rev 01, 08.07.2026). Doküman no KDYS.FR.0296, ilk yayın 19.03.2025, sayfa 1/1. İki sürümün değerleri karışmışsa (Rev 00 ve elle yazılmış revizyon tarihi gibi) ya da bir alan farklıysa yanlıştır. **Karar** (18 Aralık 2026)
 
+**Adım adım başvuru:** Altı adımdır: bilgiler, işyeri, yetkili, staj tarihleri, imzalı form, gözden geçir ve gönder. Dönem içi stajda imzalı formdan önce "Okul belgeleri" adımı da vardır. Yazılanlar taslak olarak kaydedilir, öğrenci istediği adımdan devam eder. Tarihler kaydedilene kadar taslağı yalnızca öğrenci görür. **Karar** (23 Aralık 2026, hoca)
+
+**Resmî formu sistem doldurur:** Yaz stajında EK-1, dönem içi stajda EK-1A, seçildiyse EK-2 öğrencinin bilgileriyle dolu iner. Öğrenci ıslak imza ve kaşeyi tamamlatıp tek PDF olarak yükler. EK-2 varsa PDF'in ilk sayfası EK-1 (ya da EK-1A), kalanı EK-2'dir. **Karar** (23 Aralık 2026)
+
 **EK-1'deki komisyon imzası:** Hoca onayladığı EK-1'leri toplu yazdırıp imzalar, tek dosya olarak tarar; sistem öğrencilere göre ayırıp dağıtır. **Karar**
 
-**Giriş:** Öğrenci, okul e-postasına gelen kodla girer. **Karar**
+**Komisyon:** İki kişidir: komisyon başkanı ve komisyon üyesi. Karar yetkileri aynıdır, birinin kararı yeterlidir; ilk karar geçerli olur ve kimin verdiği kaydedilir. Hesapları (görevli hesabı açma, hesap kapatma, öğrencinin adını ve numarasını düzeltme) yalnızca başkan yönetir. **Karar** (23 Aralık 2026)
+
+**Üyelik ve giriş:** Öğrencinin kullanıcı adı öğrenci numarasıdır. Üye olurken okul e-postasına gelen kodla adresini doğrular; sonraki girişlerde numarasını yazar, kod aynı adrese gelir. Şifre yoktur. `ogr.balikesir.edu.tr` adresinin başındaki numara, yazılan numarayla aynı olmalıdır. Bir numarayla tek hesap açılır. **Karar** (23 Aralık 2026)
+
+**Microsoft (Teams) ile giriş:** Hazır, kapalı. Okulun Bilgi İşlem birimi uygulama kaydını yapıp üç değeri verince açılır; normal girişi etkilemez. **Geçici**
+
+**Kişisel bilgiler:** T.C. kimlik no, IBAN, doğum tarihi ve öğrencinin cep telefonunu yalnızca öğrencinin kendisi ve komisyon görür. Danışman ve staj bürosu "Gizli" yazısını görür. EK-3 Excel'inde T.C. kimlik no olduğu için listeyi yalnızca komisyon indirir ve büroya iletir. T.C. kimlik no ve IBAN ekranda kapalı durur, "Göster" ile açılır; komisyonun açması kayda geçer. **Karar** (23 Aralık 2026)
 
 ## 5. EK-2
 
-- EK-1'de "Ücret alıyor mu?" cevabı **Evet** olan her öğrenciden EK-2 istenir, kamu kurumunda staj yapanlar dahil. Başka soru sorulmaz. **Karar** (EK-2'nin kendi notu kamu kurumunda gerekmediğini söylüyor.)
+- EK-2 yalnızca öğrenci "İşyeri ücretin bir kısmını devletten isteyecek" seçeneğini işaretlerse istenir. "Ücret alan herkesten EK-2" kararı kalktı. **Karar** (23 Aralık 2026, hoca)
+- Kamu kurumları bu katkıdan yararlanamaz; ödeme dekontları staj sonunda istendiği için saklanır. Ekranda ikisi de yazar. **Karar** (23 Aralık 2026, hoca)
+- EK-2 seçilince ödenecek ücret, vergi numarası, vergi dairesi, işyeri SGK sicil numarası, banka, şube ve IBAN da yazılır. IBAN'ın geçerliliği yazarken kontrol edilir. **Karar** (23 Aralık 2026, hoca)
 - EK-2 başvuruda istenir, banka dekontu staj bitiminde. **Karar**
 - Firma devlet katkısı istemiyorsa üstteki katkı kutusunu, bankayı ve IBAN'ı boş bırakabilir. Bu durumda öğrenciye mesaj gitmez, başvuru hocaya işaretli düşer. **Karar**
 - Stajyere ödenecek ücret, net asgari ücretin %30'undan az olamaz (EK-2'de yazıyor). Net asgari ücret panele girilir ve değiştikçe güncellenir. **Karar**
 
 ## 6. EK-3 ve onay kutusu
 
-- EK-3'ü sistem, EK-1 ve EK-2'den okuduğu bilgilerle doldurur. **Karar**
+- EK-3'ü sistem, EK-1 (dönem içinde EK-1A) ve EK-2'den okuduğu bilgilerle doldurur. **Karar**
 - Öğrenci "Okudum, onayladım" kutusunu işaretlemeden başvuru tamamlanmaz. Kutu baştan işaretli gelmez. **Karar**
 - Yapay zekanın emin olmadığı bilgi bu ekranda işaretli görünür. **Karar**
 - Öğrenci yanlış okunan bilgiyi düzeltirse hoca iki değeri de görür. Formun kendisi yanlışsa öğrenci yeni belge yükler. **Karar**
@@ -125,7 +165,7 @@ Eski form kontrolü, formun sağ üstündeki doküman no ve revizyon bilgisinden
 | T Banka adı | EK-2 |
 | U IBAN | EK-2 |
 
-N-U sütunları yalnızca ücretli stajda doldurulur. Ücretsiz stajda A-M yeterlidir.
+N-U sütunları yalnızca EK-2 verilen stajda doldurulur. Diğerlerinde A-M yeterlidir.
 
 ## 7. Boş kalabilen alanlar
 
@@ -147,7 +187,7 @@ Diğer bütün alanlar zorunludur. Tam liste tablonun "Form alanları" sayfasın
 
 - İşyeri yazılım ya da donanım alanında çalışmalı. Kararı hoca verir.
 - En az bir bilgisayar ya da yazılım mühendisi bulunmalı. Başka daldan sorumlu mühendis varsa kararı hoca verir.
-- Mühendis yoksa başvuru durur.
+- Mühendis ya da sorumlu mühendis yoksa o işyerinde staj yapılamaz; form inmez, başvuru gönderilemez.
 - Yurt dışı stajında SGK adımı atlanır, başvuru hocaya düşer.
 
 ## 9. Yapay zeka
@@ -188,12 +228,12 @@ Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor
 Kaynak el kitabı ve sicil fişi formu. Hepsi **Karar**, panelden değişir ya da kapatılır:
 
 - **Defter:** Her staj günü için en az bir sayfa, 12 punto. Her sayfa işyerince imzalı ve kaşeli.
-- **Vlog:** En az 10 dakika; ilk, orta ve son günden bölümler. Bağlantısı ve karekodu defterin son sayfasında. Komisyon başkanı kaldırmayı düşünüyor, şimdilik açık.
+- **Vlog:** En az 10 dakika; ilk, orta ve son günden bölümler. Bağlantısı ve karekodu defterin son sayfasında. Komisyon kaldırmayı düşünüyor, şimdilik açık.
 - **Sicil fişi:** Gizli. Öğrenci kapalı zarfı elden teslim eder, komisyon sisteme yükler. Öğrenci içeriğini göremez.
 
 ## 12. Yönetim paneli
 
-Komisyon başkanı, 1. bölümdeki sabit kurallar dışında her şeyi uygulamanın içinden değiştirir. Yazılımcıya ihtiyaç duymaz.
+Komisyon üyeleri, 1. bölümdeki sabit kurallar dışında her şeyi uygulamanın içinden değiştirir. Yazılımcıya ihtiyaç duymazlar.
 
 **Tek tuşla açılıp kapananlar:**
 
@@ -209,6 +249,10 @@ Komisyon başkanı, 1. bölümdeki sabit kurallar dışında her şeyi uygulaman
 
 13. bölümdeki kontroller de, sabit ikisi dışında, tek tek açılıp kapatılabilir.
 
+**Resmî tatiller (hocanın isteği, 23 Aralık 2026):** Yıl yıl veritabanında durur, bütün dönemlerde ortaktır. Komisyon gün ekler, değiştirir, siler. Yeni yıl eklerken yalnızca Ramazan ve Kurban Bayramı'nın ilk gününü yazar; sabit tatilleri, bayramların kalan günlerini ve arifeleri sistem ekler. "Yarım günleri staj gününden say" anahtarı kapalıdır.
+
+Tatil ya da yarım gün ayarı değişince onaylanmamış başvuruların bitiş tarihi yeniden hesaplanır. Komisyondaki bir başvurunun formundaki tarih artık uymuyorsa "Eksik var" durumuna döner. Onaylanmış başvurular değişmez.
+
 **Örnek, vlog kapatılınca:** Öğrenci ekranından vlog alanı kalkar, 40 ve 41 numaralı kontroller durur, vlog için hatırlatma gitmez. Daha önce verilmiş vlog bağlantıları silinmez.
 
 **Değişiklik kimlere uygulanır:** O dönem staj yapacak herkese, hemen. Kaldırma da ekleme de böyledir. **Karar**
@@ -219,7 +263,7 @@ Komisyon başkanı, 1. bölümdeki sabit kurallar dışında her şeyi uygulaman
 
 Her değişiklikte kim, ne zaman, neyi değiştirdi kaydedilir ve geri alınabilir.
 
-**Panelin sınırı:** Başkan yeni bir madde de ekleyebilir, ama eklediği maddeye hoca elle bakar. Yeni maddeyi sistemin kendisi kontrol etsin istenirse kod yazmak gerekir.
+**Panelin sınırı:** Komisyon yeni bir madde de ekleyebilir, ama eklenen maddeye hoca elle bakar. Yeni maddeyi sistemin kendisi kontrol etsin istenirse kod yazmak gerekir.
 
 ## 13. Kontrol listesi
 
@@ -241,10 +285,10 @@ Hocanın EK-1 kuralları 18 Aralık'ta geldi; değişenler aşağıda işlendi, 
 | 12 | EK-1, EK-1A | Mühendisin alanı bilgisayar ya da yazılım | Hoca | Hocaya düşer | Açık |
 | 13 | EK-1, EK-1A | Yurt dışı stajı olup olmadığı | Kod | Hocaya düşer | Açık |
 | 14 | EK-1, EK-1A | Başlama ve bitiş tarihi geçerli, sırası doğru | Kod | Mesaj | Açık |
-| 15 | EK-1, EK-1A | Staj pazartesi başlıyor ya da başka gün için hoca onayı var | Kod | Başvuru durur | Sabit |
+| 15 | EK-1, EK-1A | Staj pazartesi (dönem içinde seçilen ilk gün) başlıyor ya da başka gün için gerekçe yazılmış | Kod | Gerekçe yoksa başvuru durur, varsa hocaya düşer | Sabit |
 | 16 | EK-1, EK-1A | Gün sayısı 20 iş günü | Kod | Mesaj | Açık |
 | 17 | EK-1, EK-1A | Bitiş tarihi; gün sayısı, cumartesi ve resmi tatillerle tutuyor | Kod | Mesaj | Açık |
-| 18 | EK-1, EK-1A | Başvuru, herkes için aynı olan başvuru döneminde yapılmış | Kod | Başvuru durur | Açık |
+| 18 | EK-1, EK-1A | Başvuru, başvuru döneminde ve staj başlamadan yapılmış | Kod | Başvuru durur | Açık |
 | 19 | EK-1 | Yaz stajı bahar bütünlemesi bittikten sonra başlıyor | Kod | Başvuru durur | Sabit |
 | 20 | EK-1 | Yaz stajı güz dersleri başlamadan bitiyor | Kod | Mesaj | Açık |
 | 21 | EK-1A | Haftada en az 3 gün işaretlenmiş | Kod | Mesaj | Açık |
@@ -253,7 +297,7 @@ Hocanın EK-1 kuralları 18 Aralık'ta geldi; değişenler aşağıda işlendi, 
 | 24 | EK-1, EK-1A | İşyeri imzası ve kaşesi var, ıslak, resim olarak yapıştırılmamış | Yapay zeka ve PDF incelemesi | Mesaj; emin değilse hocaya düşer | Açık |
 | 25 | EK-1, EK-1A | Öğrencinin imzası ve tarihi var; imza ıslak, resim olarak yapıştırılmamış | Yapay zeka ve PDF incelemesi | Mesaj; emin değilse hocaya düşer | Açık |
 | 26 | EK-1, EK-1A | Ücret sorusu cevaplanmış | Yapay zeka | Soru | Açık |
-| 27 | EK-2 | Ücret alan öğrenci EK-2 yüklemiş | Kod | Mesaj | Açık |
+| 27 | EK-2 | Devlet katkısı istenen stajda EK-2 yüklenmiş | Kod | Mesaj | Açık |
 | 28 | EK-2 | Zorunlu alanlarda boşluk yok | Yapay zeka | Mesaj | Açık |
 | 29 | EK-2 | İmza ve kaşeler tamam | Yapay zeka | Mesaj; yalnızca katkı kutusu boşsa hocaya düşer | Açık |
 | 30 | EK-2 | Kimlik, tarih, gün sayısı ve firma bilgisi EK-1 ile aynı | Kod | Mesaj | Açık |
@@ -270,18 +314,21 @@ Hocanın EK-1 kuralları 18 Aralık'ta geldi; değişenler aşağıda işlendi, 
 | 41 | Vlog | En az 10 dakika; ilk, orta ve son günden bölümler var | Hoca | Hocaya düşer | Açık |
 | 42 | Banka dekontu | EK-2 veren öğrenci banka dekontunu yüklemiş | Kod | Mesaj | Açık |
 | 43 | Genel | Defter ve sicil fişi süresinde teslim edilmiş | Kod | Hocaya düşer | Açık |
-| 44 | EK-1 | Öğrenci no 12 hane, `YYYY13709NNN`, yıl 2015 ile bu yıl arası | Kod | Mesaj | Açık |
-| 45 | EK-1 | Ad soyad yalnızca harf ve boşluk, en az iki sözcük, her sözcük en az iki harf | Kod | Mesaj | Açık |
-| 46 | EK-1 | TC 99 ile başlıyorsa uyruk yazılmış | Kod | Mesaj | Açık |
-| 47 | EK-1 | Öğrenci telefonu cep telefonu (5 ile başlayan 10 hane) | Kod | Mesaj | Açık |
-| 48 | EK-1 | Firma ve yetkili telefonu biçime uyuyor; kısa ve dahili numara yanlış, yetkilide firma numarası yazılıysa dahili kabul; kaşe istisnası | Kod | Mesaj | Açık |
-| 49 | EK-1 | Firma ve yetkili e-postası biçime uyuyor; kaşe istisnası | Kod | Mesaj | Açık |
-| 50 | EK-1 | Çalışan sayısı sıfırdan büyük (yazıyla da olabilir) | Yapay zeka | Mesaj | Açık |
-| 51 | EK-1 | Mühendis sayısı sıfırdan büyük ve alanı yazılmış | Yapay zeka | Mesaj | Açık |
-| 52 | EK-1 | Yurt dışı, cumartesi ve ücret alanları E, H, Evet ya da Hayır | Kod | Mesaj | Açık |
-| 53 | EK-1 | Yetkili adı harflerden oluşuyor (unvan ve noktalı baş harf kabul), görev unvanı dolu | Kod | Mesaj | Açık |
-| 54 | EK-1 | Onay tarihi yazılmış, yükleme tarihinden sonra değil; yükleme staj başlangıcından en az 20 gün önce | Kod | Mesaj | Açık |
-| 55 | EK-1 | "Yapacağı Staj Türü ve Gün Sayısı" alanında 20 gün yazıyor | Kod | Mesaj | Açık |
+| 44 | EK-1, EK-1A | Öğrenci no 12 hane, `YYYY13709NNN`, yıl 2015 ile bu yıl arası | Kod | Mesaj | Açık |
+| 45 | EK-1, EK-1A | Ad soyad yalnızca harf ve boşluk, en az iki sözcük, her sözcük en az iki harf | Kod | Mesaj | Açık |
+| 46 | EK-1, EK-1A | TC 99 ile başlıyorsa uyruk yazılmış | Kod | Mesaj | Açık |
+| 47 | EK-1, EK-1A | Öğrenci telefonu cep telefonu (5 ile başlayan 10 hane) | Kod | Mesaj | Açık |
+| 48 | EK-1, EK-1A | Firma ve yetkili telefonu biçime uyuyor; kısa ve dahili numara yanlış, yetkilide firma numarası yazılıysa dahili kabul; kaşe istisnası | Kod | Mesaj | Açık |
+| 49 | EK-1, EK-1A | Firma ve yetkili e-postası biçime uyuyor; kaşe istisnası | Kod | Mesaj | Açık |
+| 50 | EK-1, EK-1A | Çalışan sayısı sıfırdan büyük (yazıyla da olabilir) | Yapay zeka | Mesaj | Açık |
+| 51 | EK-1, EK-1A | Mühendis sayısı sıfırdan büyük ve alanı yazılmış | Yapay zeka | Mesaj | Açık |
+| 52 | EK-1, EK-1A | Yurt dışı, cumartesi ve ücret alanları E, H, Evet ya da Hayır | Kod | Mesaj | Açık |
+| 53 | EK-1, EK-1A | Yetkili adı harflerden oluşuyor (unvan ve noktalı baş harf kabul), görev unvanı dolu | Kod | Mesaj | Açık |
+| 54 | EK-1, EK-1A | Onay tarihi yazılmış, yükleme tarihinden sonra değil; başvuru staj başlangıcından en az 10 gün önce | Kod | Mesaj; yalnızca geç başvuruysa hocaya düşer | Açık |
+| 55 | EK-1, EK-1A | "Yapacağı Staj Türü ve Gün Sayısı" alanında 20 gün yazıyor | Kod | Mesaj | Açık |
+| 56 | EK-1, EK-1A, EK-2 | Formdaki bilgiler, öğrencinin başvuru adımlarında yazdıklarıyla aynı | Kod | Hocaya düşer | Açık |
+| 57 | Okul belgeleri | Dönem içi stajda transkript, dersi devam edende ders programı da yüklenmiş | Kod | Mesaj | Açık |
+| 58 | Ders programı | Dönem içi stajın günleri ders günleriyle çakışmıyor | Kod | Hocaya düşer | Açık |
 
 **Islak ve yapıştırılmamış kaşe ve imza (hocanın 19, 20, 22. kuralları):** Islak: mürekkep koyuluğu ve çizgi kalınlığı yer yer değişir, kenarlar hafif dağınıktır, altındaki yazı ve çizgilerle üst üste biner. Yapıştırılmamış: çevresinde düz renkli dikdörtgen zemin yok, kenarları keskin değil, çözünürlüğü belgenin geri kalanıyla aynı (yapay zeka); PDF içinde ayrı resim olarak eklenmemiş ve aynı görüntü başka belgelerde birebir tekrar etmiyor (kod). Firma kaşesi de isim kaşesi de geçerli. **Karar** (18 Aralık 2026)
 
@@ -289,7 +336,7 @@ Hocanın EK-1 kuralları 18 Aralık'ta geldi; değişenler aşağıda işlendi, 
 
 ## 14. Takvim verileri
 
-Her yıl panelden girilir. Tatili girilmemiş bir yıl için sistem tarih hesaplamaz, uyarı verir.
+Tatiller her yıl panelden girilir (12. bölüm). Tatili girilmemiş bir yıl için sistem tarih hesaplamaz, uyarı verir.
 
 **Mühendislik Fakültesi, 2026-2027** ([akademik takvim](https://baunwebapi.balikesir.edu.tr/uploads/1785325115791.pdf), belgedeki ikinci tablo):
 
@@ -312,8 +359,7 @@ Kuralların hepsi karara bağlandı. Yalnızca şunlar ileride değişebilir:
 
 | Konu | Şimdilik | Ne olunca değişir |
 |---|---|---|
-| 2027 yaz başvuru dönemi | 24 Mayıs - 14 Haziran | Kesin tarih açıklanınca. Bölüm sayfasında şu an 1 Haziran - 15 Temmuz yazıyor |
-| Vlog | Açık | Komisyon başkanı kaldırırsa |
+| Vlog | Açık | Komisyon kaldırırsa |
 | Net asgari ücret | Girilmedi | Güncel tutar panele yazılınca; o zamana kadar 31 numaralı kontrol hocaya düşer |
 | Yerel yapay zeka modeli | Gemini kullanılıyor | Hocanın kuralına göre yerel modele geçilince |
 | Tablo | 3. sürümde | Hocanın kuralları tabloya işlenince |
@@ -321,6 +367,12 @@ Kuralların hepsi karara bağlandı. Yalnızca şunlar ileride değişebilir:
 ## Kaynaklar
 
 - [Staj El Kitabı](https://baunwebapi.balikesir.edu.tr/uploads/1777569601865.pdf)
+- Hocanın başvuru kuralları (23 Aralık 2026)
+- Hocanın üyelik ve rol kuralları (23 Aralık 2026)
+- Hocanın adım adım başvuru isteği (23 Aralık 2026)
+- Hocanın staj tarihleri ve tatil isteği (23 Aralık 2026)
+- Hocanın dönem içi staj belgeleri isteği (23 Aralık 2026)
+- [Öğrenci e-posta adresinin biçimi](https://uzem.balikesir.edu.tr/en/information-for-newly-enrolled-students)
 - [Bölüm staj sayfası](https://ceng.balikesir.edu.tr/staj)
 - Formlar: KDYS.FR.0296, 0297, 0298, EK-3 Excel listesi ve sicil fişi
 - Hocanın şartnamesi: `staj_otomasyonu_master_spec.pdf`
