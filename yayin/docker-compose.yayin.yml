@@ -1,0 +1,93 @@
+# Sunucudaki yayın hali. Geliştirme dosyasından (docker-compose.yml) ayrıdır ve ona dokunmaz.
+#   docker compose --env-file .env -f yayin/docker-compose.yayin.yml up -d --build
+# Ayarlar depo kökündeki .env dosyasından okunur (yayin/YAYINA_ALMA.md).
+name: staj_yayin
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: staj
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env içinde olmalı}
+      POSTGRES_DB: staj
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U staj -d staj"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Dışarıya kapı açılmaz; yalnızca arka uç ve yedek erişir.
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      ORTAM: uretim
+      DATABASE_URL: postgresql+psycopg://staj:${POSTGRES_PASSWORD}@db:5432/staj
+      VERI_KLASORU: /veri
+      BOS_FORMLAR_KLASORU: /bos_formlar
+      KAYNAK_BELGELER_KLASORU: /docs
+      SAHTE_BUGUN: ""
+      E2E_GIRIS_KODU: ""
+    volumes:
+      - ../veri:/veri
+      - ../bos_formlar:/bos_formlar:ro
+      - ../docs:/docs:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    # Tek işçi: zamanlayıcı (okuma, bildirim, Telegram) bir kez çalışsın.
+    command: >
+      sh -c "alembic upgrade head &&
+             python -m app.baslangic_verisi &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/portal')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build:
+      context: ..
+      dockerfile: yayin/Dockerfile.web
+    restart: unless-stopped
+    environment:
+      ALAN_ADI: ${ALAN_ADI:?ALAN_ADI .env içinde olmalı}
+    ports:
+      # A yolu: 80 ve 443 boşsa. B yolu (başka web sunucusu var): WEB_HTTP_KAPI=127.0.0.1:8080, WEB_HTTPS_KAPI boş bırakılmaz,
+      # 127.0.0.1:8443 gibi kullanılmayan bir kapı yazılır.
+      - "${WEB_HTTP_KAPI:-80}:80"
+      - "${WEB_HTTPS_KAPI:-443}:443"
+    volumes:
+      - caddy_veri:/data
+      - caddy_ayar:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  yedek:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      YEDEK_SAATI: ${YEDEK_SAATI:-03:00}
+      YEDEK_GUN: ${YEDEK_GUN:-14}
+      TZ: Europe/Istanbul
+    volumes:
+      - ../yedekler:/yedek
+      - ../veri:/veri:ro
+      - ./yedekle.sh:/yedekle.sh:ro
+      - ./yedek_dongusu.sh:/yedek_dongusu.sh:ro
+    entrypoint: ["sh", "/yedek_dongusu.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_veri:
+  caddy_ayar:

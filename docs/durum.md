@@ -836,6 +836,19 @@ Bulunan ve düzeltilen: `pywebpush` 2.5, projedeki `cryptography` 44 ile kurulmu
 Gerçek servis olmadan sınanamayanlar: Gmail ile e-posta, Telegram botu, telefon bildirimi, Teams kanalı, Claude/Gemini.
 Bunların kodu sahte servislerle sınandı; ayarlar girilince elle denenmeli.
 
+## Yayın (HTTPS) ve yedek (23 Ara; bitti, commitlenmedi)
+- `yayin/docker-compose.yayin.yml`: db (kapı açmaz), backend (`ORTAM=uretim`, tek işçi), web (Caddy: ön yüzün derlenmiş hali,
+  `/api` yönlendirmesi, otomatik HTTPS, 60 MB yükleme sınırı, güvenlik başlıkları), yedek (her gece 03.00).
+- `yayin/Dockerfile.web`, `yayin/Caddyfile`, `yayin/yedekle.sh`, `yayin/yedek_dongusu.sh`, `yayin/geri_yukle.sh`.
+- `yayin/YAYINA_ALMA.md`: SSH anahtarı, Docker, 80/443 boş değilse var olan nginx'e site ekleme (B yolu), DNS, .env, başlatma,
+  yedek, geri yükleme, güncelleme.
+- Burada Docker ile denendi: A yolu (HTTPS, http→https, 61 MB'lık yükleme 413), B yolu (127.0.0.1:8080), yedek alma ve geri yükleme.
+  Bulunan ve düzeltilen: aynı dakikada alınan iki yedek birbirinin üstüne yazılıyordu (dosya adına saniye eklendi).
+
+### Commit önerisi
+1. `yayin/`, `.env.example`, `.gitignore` — "Sunucuda HTTPS ile yayın ve yedekleme eklendi"
+2. `backend/tests/test_bastan_sona.py`, `backend/requirements.txt`, `e2e/` — "Baştan sona senaryolar eklendi"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

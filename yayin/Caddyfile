@@ -1,0 +1,38 @@
+# ALAN_ADI bir alan adıysa (ör. staj.ornek.edu.tr) Caddy HTTPS sertifikasını kendisi alır.
+# Sunucuda 80/443'ü başka bir web sunucusu kullanıyorsa ALAN_ADI=":80" yapılır; HTTPS'i o sunucu sağlar
+# (yayin/YAYINA_ALMA.md, "B yolu").
+
+{$ALAN_ADI} {
+	encode zstd gzip
+
+	# Staj defteri 50 MB'a kadar; biraz pay bırakılır.
+	request_body /api/* {
+		max_size 60MB
+	}
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv
+		@sw path /sw.js /manifest.webmanifest
+		header @sw Cache-Control "no-cache"
+		@varlik path /assets/*
+		header @varlik Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}
