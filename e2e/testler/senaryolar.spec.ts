@@ -529,6 +529,11 @@ test.describe("komisyon üyesi", () => {
       await expect(ayar.getByText("Kaydedildi.")).toBeVisible();
       await ogrenci.reload();
       await expect(ayar.getByLabel(/E-posta/)).not.toBeChecked();
+      // Telegram ve telefon bildirimi ayarlanmadıkça "kurulmadı" yazar, bağlama düğmesi çıkmaz
+      await expect(ayar.getByLabel("Telegram")).toBeVisible();
+      await expect(ayar.getByLabel(/Telefon ya da bilgisayar bildirimi/)).toBeVisible();
+      await expect(ayar.getByText("Sistemde henüz kurulmadı")).toHaveCount(3);
+      await expect(ayar.getByRole("button", { name: "Telegram'ı bağla" })).toHaveCount(0);
       await yatayKaydirmaYok(ogrenci);
       await kart(ogrenci, "Son bildirimler").getByRole("link", { name: "Stajın kabul edildi" }).click();
       await expect(ogrenci).toHaveURL(/\/staj-sonu$/);

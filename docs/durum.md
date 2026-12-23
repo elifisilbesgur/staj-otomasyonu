@@ -814,6 +814,28 @@ pytest'in bütün testleri geçiyor (728; yeni: `test_kanallar.py`, dış servis
 3. `frontend/` — "PWA ve bildirim bağlama ekranı eklendi"
 4. `docs/` — "Bildirim kanalı kuralları yazıldı"
 
+## Baştan sona deneme (23 Ara; bitti, commitlenmedi)
+Hocanın "öğrenci ve komisyon rolleriyle baştan sona test et" isteği. `tests/test_bastan_sona.py` her senaryoyu API üzerinden
+öğrencinin başvurusundan komisyonun kararına (gerekiyorsa staj sonuna) kadar yürütür; ekran tarafını Playwright senaryoları sınar.
+
+| Senaryo | Sonuç | Nerede sınanıyor |
+|---|---|---|
+| Yaz stajı: başvuru, onay, defter, vlog, elden teslim, sicil, kabul, danışmana bildirim | Çalışıyor | test_bastan_sona, Playwright "staj sonu" |
+| Dönem içi, dersi devam eden: ders programı + transkript | Çalışıyor | test_bastan_sona, Playwright 10 |
+| Dönem içi, mezun: yalnızca transkript | Çalışıyor | test_bastan_sona, test_okul_belgeleri |
+| EK-2'li ücretli staj: iki form, EK-3 işletme bilgileri, dekont | Çalışıyor | test_bastan_sona, Playwright 02 |
+| Bayrama denk gelen tarih: bayram günleri sayılmaz, bayram günü başlanamaz | Çalışıyor | test_bastan_sona, test_tarih |
+| 10 günden az kala başvuru: uyarı, komisyon gerekçeyle onaylar | Çalışıyor | test_bastan_sona, Playwright 06 |
+| İncelemeye alınmış başvuruyu geri çekme: kilitli | Çalışıyor | test_bastan_sona, Playwright |
+| İmzasız form: kontrol maddesi ve imza kontrolü uyarır, reddetmez | Çalışıyor | test_bastan_sona |
+| Onaydan sonra iptal talebi: komisyon kabul edince iptal | Çalışıyor | test_bastan_sona, test_talepler |
+| Defter teslimi ve düzeltme isteği | Çalışıyor | test_bastan_sona, Playwright "staj sonu" |
+| Soru-cevap: komisyona gider, cevap herkese açık, soran görünmez | Çalışıyor | test_bastan_sona, Playwright |
+
+Bulunan ve düzeltilen: `pywebpush` 2.5, projedeki `cryptography` 44 ile kurulmuyordu; 2.3'e indirildi (aynı işlev).
+Gerçek servis olmadan sınanamayanlar: Gmail ile e-posta, Telegram botu, telefon bildirimi, Teams kanalı, Claude/Gemini.
+Bunların kodu sahte servislerle sınandı; ayarlar girilince elle denenmeli.
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.
