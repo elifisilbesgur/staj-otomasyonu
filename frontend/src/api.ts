@@ -78,6 +78,8 @@ export type BasvuruOzeti = {
   siradaki_adim: string | null;
   donem_kapanis: string | null;
   son_teslim: string | null;
+  /** "Teslim süresi staj bittikten sonra 30 gündür." gibi; son gün henüz hesaplanamıyorsa gösterilir */
+  teslim_kurali: string;
   eksik_sayisi: number;
   gonderim_zamani: string | null;
   /** Hoca düzeltme istediyse ya da reddettiyse yazdığı gerekçe */
@@ -397,7 +399,7 @@ export const gizliBilgiler = (id: number) => al<GizliBilgiler>(`/api/basvurular/
 export const hocaGizliBilgiler = (id: number) => al<GizliBilgiler>(`/api/hoca/basvurular/${id}/gizli-bilgiler`);
 
 export const belgeAdresi = (belgeId: number) => `/api/belgeler/${belgeId}/dosya`;
-export const bosFormAdresi = (tur: BelgeTuru | "SICIL-FISI") => `/api/bos-formlar/${tur}`;
+export const bosFormAdresi = (tur: BelgeTuru | "SICIL-FISI" | "DEFTER-KAPAGI" | "DEFTER-SAYFASI") => `/api/bos-formlar/${tur}`;
 
 // --- hesaplar (yalnızca komisyon başkanı) ---
 
@@ -485,6 +487,8 @@ export type Inceleme = Omit<Basvuru, "belgeler"> & {
   kisimlar: { kisim: Kisim; ad: string }[];
   /** Dönem kapandı ve bu öğrencinin başvurusu komisyonca açılabilir */
   donem_acilabilir: boolean;
+  /** Onaylanmış stajın teslim ve sonuç bölümü; onaylanmamış başvuruda null */
+  staj_sonu: KomisyonStajSonu | null;
 };
 
 export type DenetimMaddesi = {
@@ -705,6 +709,8 @@ export type Portal = {
     haftalik_en_az_gun: number;
     talep_en_az_gun: number;
     vlog_dakika: number;
+    /** Defter ve sicil fişinin teslim süresi (gün) */
+    teslim_gun: number;
     sartlar: { staj_defteri: boolean; vlog: boolean; sicil_fisi: boolean; ek2: boolean };
     form_surumleri: Record<string, { dokuman_no: string; revizyon_no: string; revizyon_tarihi: string | null }>;
   } | null;
@@ -718,3 +724,84 @@ export const portalGetir = () => istek<Portal>("/api/portal", undefined, "GET");
 export const duyurulariGetir = () => istek<Duyuru[]>("/api/duyurular", undefined, "GET");
 export const duyuruEkle = (d: DuyuruIstegi) => istek<Duyuru>("/api/duyurular", d);
 export const duyuruDegistir = (id: number, d: DuyuruIstegi) => istek<Duyuru>(`/api/duyurular/${id}`, d, "PUT");
+
+// --- staj sonu: defter, vlog, elden teslim, sicil fişi, sonuç ---
+export type StajSonuBelgesi = { tur: "DEFTER" | "DEKONT"; ad: string; belge: { id: number; ad: string | null; yukleme: string; mime_turu: string } | null };
+export type EldenTeslim = { ne: "basvuru_belgesi" | "sicil_fisi" | "defter"; ad: string; gun: string | null };
+
+type OrtakStajSonu = {
+  basvuru_id: number;
+  durum: string;
+  kacinci_staj: number;
+  staj_turu: StajTuru;
+  baslangic: string;
+  bitis: string;
+  gun_sayisi: number;
+  son_teslim: string | null;
+  teslim_kurali: string;
+  kalan_gun: number | null;
+  belgeler: StajSonuBelgesi[];
+  defter_sayfa: number | null;
+  vlog_isteniyor: boolean;
+  vlog_en_az_dakika: number;
+  vlog_baglantisi: string | null;
+  danisman: { id: number; ad: string } | null;
+  elden: EldenTeslim[];
+  defter_istek_notu: string | null;
+  gonderim_zamani: string | null;
+  duzeltme_notu: string | null;
+  sonuc: { basarili: boolean; kabul_gun: number; red_gun: number; notu: string | null; zaman: string } | null;
+};
+
+export type StajSonu = OrtakStajSonu & {
+  yuklenebilir: boolean;
+  gonderilebilir: boolean;
+  eksikler: string[];
+  talep_bekliyor: boolean;
+  en_buyuk_mb: number;
+  danismanlar: { id: number; ad: string }[];
+};
+
+export type SicilBasligi = { ad: string; metin: string; deger: string | null };
+
+/** gizli_gorur false ise (danışman, büro) sicil fişine ait alanlar gelmez. */
+export type KomisyonStajSonu = OrtakStajSonu & {
+  sonuc_uyesi: string | null;
+  gizli_gorur: boolean;
+  sicil_isteniyor?: boolean;
+  sicil_belgesi?: { id: number; ad: string | null; yukleme: string; mime_turu: string } | null;
+  sicil_basliklari?: SicilBasligi[];
+  not_adlari?: Record<string, string>;
+  ortalama?: number | null;
+  gecme_siniri?: number | null;
+  uyarilar?: string[];
+  engeller?: string[];
+  defter_istenebilir?: boolean;
+  teslim_isaretlenebilir?: boolean;
+  notlar_yazilabilir?: boolean;
+  karar_verilebilir?: boolean;
+  geri_alinabilir?: boolean;
+};
+
+export const stajSonlarim = () => al<StajSonu[]>("/api/staj-sonu");
+export function stajSonuBelgesiYukle(id: number, tur: "DEFTER" | "DEKONT", dosya: File) {
+  const form = new FormData();
+  form.append("dosya", dosya);
+  return istek<StajSonu>(`/api/basvurular/${id}/staj-sonu/belgeler/${tur}`, form);
+}
+export const stajSonuBilgisi = (id: number, vlog_baglantisi: string | null, danisman_id: number | null) =>
+  istek<StajSonu>(`/api/basvurular/${id}/staj-sonu`, { vlog_baglantisi, danisman_id }, "PUT");
+export const stajSonuGonder = (id: number) => istek<StajSonu>(`/api/basvurular/${id}/staj-sonu/gonder`);
+
+const ss = (id: number, uc: string) => `/api/hoca/basvurular/${id}/staj-sonu/${uc}`;
+export const eldenTeslim = (id: number, ne: EldenTeslim["ne"], alindi: boolean) => istek<Inceleme>(ss(id, "elden-teslim"), { ne, alindi });
+export const defterIste = (id: number, notu: string) => istek<Inceleme>(ss(id, "defter-iste"), { notu });
+export const defterDuzeltme = (id: number, notu: string) => istek<Inceleme>(ss(id, "duzeltme"), { notu });
+export const sicilNotlari = (id: number, notlar: Record<string, string | null>) => istek<Inceleme>(ss(id, "sicil-notlari"), { notlar });
+export function sicilFisiYukle(id: number, dosya: File) {
+  const form = new FormData();
+  form.append("dosya", dosya);
+  return istek<Inceleme>(ss(id, "sicil-fisi"), form);
+}
+export const stajSonucu = (id: number, kabul_gun: number, notu: string | null) => istek<Inceleme>(ss(id, "sonuc"), { kabul_gun, notu });
+export const sonucuGeriAl = (id: number, notu: string) => istek<Inceleme>(ss(id, "sonuc-geri-al"), { notu });

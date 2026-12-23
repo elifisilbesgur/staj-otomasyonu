@@ -21,6 +21,7 @@ import { OkulBelgeleri } from "./sayfalar/OkulBelgeleri";
 import { Portal } from "./sayfalar/Portal";
 import { Rehber } from "./sayfalar/Rehber";
 import { StajGunleri } from "./sayfalar/StajGunleri";
+import { StajSonu } from "./sayfalar/StajSonu";
 import { Uyelik } from "./sayfalar/Uyelik";
 import { ADRESLER, git, HERKESE_ACIK, incelemeNo, useAdres } from "./yonlendirme";
 import "./tema.css";
@@ -28,7 +29,7 @@ import "./stil.css";
 
 const OGRENCI_SAYFALARI: string[] = [
   ADRESLER.anaSayfa, ADRESLER.form, ADRESLER.bilgiler, ADRESLER.isyeri, ADRESLER.yetkili, ADRESLER.gunler,
-  ADRESLER.okulBelgeleri, ADRESLER.belgeler, ADRESLER.ek3, ADRESLER.sonuc,
+  ADRESLER.okulBelgeleri, ADRESLER.belgeler, ADRESLER.ek3, ADRESLER.sonuc, ADRESLER.stajSonu,
 ];
 
 const hocaSayfasi = (adres: string) =>
@@ -177,6 +178,7 @@ function Uygulama() {
   else if (adres === ADRESLER.belgeler) sayfa = <Belgeler />;
   else if (adres === ADRESLER.ek3) sayfa = <Ek3Onayi />;
   else if (adres === ADRESLER.sonuc) sayfa = <Sonuc />;
+  else if (adres === ADRESLER.stajSonu) sayfa = <StajSonu />;
   else sayfa = <AnaSayfa kullanici={kullanici} kullaniciDegisti={setKullanici} />;
 
   return (

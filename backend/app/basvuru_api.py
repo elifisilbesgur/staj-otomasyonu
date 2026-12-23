@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from pathlib import Path
 
-from app import ayarlar, basvuru_islemleri as bi, belge_dosyasi, okuma_isi, pdf_inceleme, saat
+from app import ayarlar, basvuru_islemleri as bi, belge_dosyasi, okuma_isi, pdf_inceleme, saat, staj_sonu
 from app.form_alanlari import OKUL_BELGELERI, okul_belgeleri
 from app.sifreleme import gizle, hassas_mi
 from app.kontroller import etiket
@@ -40,8 +40,7 @@ from app.modeller import (
 )
 from app.takvim import bahar_butunlemesi_son_gun, takvimi_yukle
 from app.tarih import (
-    HAFTA_ICI, PAZARTESI, SAYILMAMA_NEDENLERI, TakvimEksikHatasi, bitis_hesapla, en_erken_baslangic, sayilir_mi,
-    sayilmama_nedeni, son_teslim,
+    PAZARTESI, SAYILMAMA_NEDENLERI, TakvimEksikHatasi, en_erken_baslangic, sayilir_mi, sayilmama_nedeni,
 )
 from app.veritabani import db_oturumu
 
@@ -196,19 +195,6 @@ def _belge_bilgisi(belge: Belge | None) -> dict | None:
     }
 
 
-def _son_teslim(db: Session, basvuru: Basvuru) -> date | None:
-    """Defter ve vlogun son teslim günü: cumartesi sayılmayan bitişten teslim süresi kadar ay sonra
-    (güncel_ayarlar 3. bölüm, "Son teslim" sütunu)."""
-    bitis = basvuru.bitis
-    try:
-        if basvuru.cumartesi and basvuru.isaretli_gunler is None:
-            bitis = bitis_hesapla(basvuru.baslangic, takvimi_yukle(db, basvuru.donem_id), HAFTA_ICI,
-                                  basvuru.gun_sayisi)
-    except TakvimEksikHatasi:
-        return None
-    return son_teslim(bitis, ayarlar.deger(db, basvuru.donem_id, "teslim_suresi_ay"))
-
-
 def _geri_cekme_uyarisi(db: Session, basvuru: Basvuru) -> str | None:
     """Geri çekmenin öğrenciye bedeli: gönderim günü silinir, bugün artık gönderilemiyorsa yeniden gönderemez."""
     if basvuru.durum != BasvuruDurumu.komisyonda.value or basvuru.duzeltme_kisimlari is not None:
@@ -227,7 +213,8 @@ def _ozet(db: Session, basvuru: Basvuru) -> dict:
         "gun_sayisi": basvuru.gun_sayisi, "baslangic_gerekcesi": basvuru.baslangic_gerekcesi,
         "isaretli_gunler": basvuru.isaretli_gunler,
         "kabul_formu": bi.kabul_formu(basvuru.staj_turu),          # EK-1 ya da EK-1A
-        "son_teslim": _son_teslim(db, basvuru),
+        "son_teslim": staj_sonu.son_teslim(db, basvuru),
+        "teslim_kurali": staj_sonu.teslim_kurali(db, basvuru),
         "durum": basvuru.durum, "durum_metni": bi.DURUM_METINLERI[basvuru.durum],
         "siradaki_adim": SIRADAKI_ADIM.get(basvuru.durum),
         "donem_kapanis": basvuru.donem.kapanis,
@@ -448,7 +435,8 @@ def _gorebilir_mi(db: Session, belge: Belge, kullanici: Kullanici) -> bool:
                      belge_id=belge.id, neden="Belgeyi yalnızca komisyon üyesi açabilir.")
         db.commit()
         raise HTTPException(403, "Belgeyi yalnızca komisyon üyesi açabilir.")
-    return db.get(Basvuru, belge.basvuru_id).ogrenci_id == kullanici.id
+    # Sicil fişi gizlidir; öğrenci kendi fişini de açamaz
+    return belge.tur != staj_sonu.SICIL and db.get(Basvuru, belge.basvuru_id).ogrenci_id == kullanici.id
 
 
 @router.get("/belgeler/{belge_id}")
@@ -551,7 +539,8 @@ def geri_cek(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db: Sessi
 # --- boş formlar ---------------------------------------------------------------------
 
 BOS_FORMLAR = {"EK-1": "EK-1.docx", "EK-1A": "EK-1A.docx", "EK-2": "EK-2.docx",
-               "SICIL-FISI": "Sicil_fisi.docx"}
+               "SICIL-FISI": "Sicil_fisi.docx", "DEFTER-KAPAGI": "Defter_kapagi.docx",
+               "DEFTER-SAYFASI": "Defter_sayfasi.docx"}
 
 
 @router.get("/bos-formlar/{tur}")

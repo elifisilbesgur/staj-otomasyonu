@@ -1,6 +1,8 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 12. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 13. sürüm.
+
+**23 Aralık 2026 kararı (13. sürüm):** Hocanın staj sonu kuralları geldi (11. bölüm). Teslim süresi yaz stajında güz yarıyılı başladıktan, dönem içi stajda staj bittikten sonra **30 gün**. Defter tek PDF yüklenir; başvuru belgesi ve sicil fişi elden teslim edilir.
 
 **23 Aralık 2026 kararı:** Hocanın başvuru süresi kuralları geldi (3. bölüm): en az 10 gün önce başvuru, geç başvuruda uyarı, son gün 15 Temmuz, iki kişilik komisyon. Formlarda ve EK-1 denetim kurallarının 21. maddesinde yazan 20 gün yerine **10 gün** esas alınır.
 
@@ -83,16 +85,16 @@ Bu kurallardan çıkan sonuçlar:
 
 Aynı dönemde başvuran öğrencilerin staj tarihleri farklı olabilir:
 
-| Başlangıç | Bitiş | Cumartesi sayılırsa bitiş | Son teslim |
-|---|---|---|---|
-| 5 Temmuz | 2 Ağustos | 28 Temmuz | 2 Ekim |
-| 12 Temmuz | 9 Ağustos | 4 Ağustos | 9 Ekim |
-| 19 Temmuz | 13 Ağustos | 10 Ağustos | 13 Ekim |
-| 26 Temmuz | 20 Ağustos | 17 Ağustos | 20 Ekim |
-| 2 Ağustos | 27 Ağustos | 24 Ağustos | 27 Ekim |
-| 9 Ağustos | 6 Eylül | 1 Eylül | 6 Kasım |
+| Başlangıç | Bitiş | Cumartesi sayılırsa bitiş |
+|---|---|---|
+| 5 Temmuz | 2 Ağustos | 28 Temmuz |
+| 12 Temmuz | 9 Ağustos | 4 Ağustos |
+| 19 Temmuz | 13 Ağustos | 10 Ağustos |
+| 26 Temmuz | 20 Ağustos | 17 Ağustos |
+| 2 Ağustos | 27 Ağustos | 24 Ağustos |
+| 9 Ağustos | 6 Eylül | 1 Eylül |
 
-Son teslim sütunu, cumartesi sayılmayan bitişe göredir. Aynı yaz iki staj yapacak öğrenci iki başvurusunu da bu dönemde verir; örneğin 5 Temmuz - 2 Ağustos ve 9 Ağustos - 6 Eylül.
+Yaz stajında son teslim günü bütün öğrencilerde aynıdır: güz yarıyılının ilk günü + 30 gün (11. bölüm). Aynı yaz iki staj yapacak öğrenci iki başvurusunu da bu dönemde verir; örneğin 5 Temmuz - 2 Ağustos ve 9 Ağustos - 6 Eylül.
 
 ## 4. Belgeler
 
@@ -102,9 +104,10 @@ Son teslim sütunu, cumartesi sayılmayan bitişe göredir. Aynı yaz iki staj y
 | EK-1A | Öğrenci doldurur, işyeri imzalar | Dönem içi staj, başvuruda | KDYS.FR.0297, Rev. 01, 08.07.2026 |
 | EK-2 | Öğrenci ve firma | Firma ücretin bir kısmını devletten isteyecekse, başvuruda | KDYS.FR.0298, Rev. 02, 08.07.2026 |
 | EK-3 (Excel) | Sistem doldurur, öğrenci onaylar | Herkes, başvuruda | - |
-| Banka dekontu | Öğrenci ya da firma | EK-2 verenler, staj bitiminde | - |
-| Staj defteri ve vlog | Öğrenci | Herkes, staj bitiminden sonra 2 ay içinde | - |
-| Sicil fişi | İşyeri doldurur, komisyon yükler | Herkes, kapalı zarfla elden | 15.02.2023 |
+| Banka dekontu | Öğrenci yükler | EK-2 verenler, staj bitiminde | - |
+| Staj defteri (tek PDF) ve vlog bağlantısı | Öğrenci yükler | Herkes, 11. bölümdeki teslim süresinde | Bölümün kapak ve sayfa şablonu |
+| Islak imzalı başvuru belgesi | Öğrenci elden verir | Herkes, staj sonunda | - |
+| Sicil fişi | İşyeri doldurur, öğrenci kapalı zarfla elden verir, komisyon notları yazar | Herkes, teslim süresinde | 15.02.2023 |
 
 Eski form kontrolü, formun sağ üstündeki doküman no ve revizyon bilgisinden yapılır. **EK-1'de iki sürüm geçerlidir** (hocanın 25. kuralı): ilk sürüm (Rev 00, revizyon tarihi boş) ve güncel sürüm (Rev 01, 08.07.2026). Doküman no KDYS.FR.0296, ilk yayın 19.03.2025, sayfa 1/1. İki sürümün değerleri karışmışsa (Rev 00 ve elle yazılmış revizyon tarihi gibi) ya da bir alan farklıysa yanlıştır. **Karar** (18 Aralık 2026)
 
@@ -224,7 +227,7 @@ Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor
 
 | Ayar | Değer | Durum |
 |---|---|---|
-| Kanal | WhatsApp | Karar |
+| Kanal | Site içi bildirim ve e-posta; Telegram sonra | Karar |
 | Yedek kanal | E-posta | Karar |
 | Mesaj düzeni | Bütün eksikler tek mesajda; TC kimlik no ve belge içeriği yazılmaz | Karar |
 | Ne zaman gider | Öğrenci eksikle çıkarsa; ekrandayken eksik ekranda gösterilir | Karar |
@@ -239,7 +242,7 @@ Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor
 | Onay gelmediyse komisyona yaz | Staja 10 gün kala |
 | SGK kaydını e-Devlet'ten kontrol et | Staja 3 gün kala |
 | Tarih değişikliğini ya da vazgeçmeyi sistemden iste | En az 5 gün önce |
-| Defter ve sicil fişini teslim et | Bitişten sonra 2 ay içinde |
+| Defter ve sicil fişini teslim et | Son teslime 10, 3 ve 1 gün kala; süre geçince bir kez |
 
 Komisyona yapılan hatırlatma (hocanın isteği, 23 Aralık 2026): gelecek pazartesinin SGK listesi iletilmediyse hafta başında ve çarşamba birer kez, çarşamba geçtiyse iletilmeyen öğrenci kaldıkça her gün. Saat 08.00'den önce gitmez. İki komisyon üyesine de gider.
 
@@ -260,7 +263,22 @@ Kaynak el kitabı ve sicil fişi formu. Hepsi **Karar**, panelden değişir ya d
 
 - **Defter:** Her staj günü için en az bir sayfa, 12 punto. Her sayfa işyerince imzalı ve kaşeli.
 - **Vlog:** En az 10 dakika; ilk, orta ve son günden bölümler. Bağlantısı ve karekodu defterin son sayfasında. Komisyon kaldırmayı düşünüyor, şimdilik açık.
-- **Sicil fişi:** Gizli. Öğrenci kapalı zarfı elden teslim eder, komisyon sisteme yükler. Öğrenci içeriğini göremez.
+- **Sicil fişi:** Gizli. Öğrenci kapalı zarfı elden teslim eder, komisyon notları sisteme yazar, isterse taramasını yükler. Öğrenci, danışman ve büro içeriğini göremez.
+
+### Teslim ve sonuç (hocanın isteği, 23 Aralık 2026)
+
+- **Teslim süresi:** Yaz stajında güz yarıyılı başladıktan sonra 30 gün, dönem içi stajda staj bittikten sonra 30 gün. Güz yarıyılının ilk günü panelde "Yazdan sonraki güz yarıyılı" olarak girilir; girilmediyse son gün yazılmaz, kural yazılır. Süre panelden değişir. **Karar**
+- Stajın son günü öğrenci yüklemeye başlar, ertesi gün gönderebilir. Staj bitince başvuru "Belgeler bekleniyor" olur. Karar bekleyen iptal talebi varsa önce o sonuçlanır.
+- Defter tek PDF yüklenir (en çok 50 MB, panelden değişir). Sayfa sayısı iş gününden azsa gönderilmez (38. kontrol). Komisyon istemedikçe defterin kendisi teslim edilmez; isterse elden teslim listesine eklenir.
+- Vlog için bağlantı alanı var (http ya da https ile başlamalı). Videonun süresine ve içeriğine komisyon bakar (41. kontrol).
+- EK-2'li stajda banka dekontu da yüklenir.
+- Öğrenci danışmanını listeden seçer. Liste, sistemdeki açık danışman hesaplarıdır.
+- Islak imzalı başvuru belgesi ve sicil fişi elden teslim edilir; komisyon "teslim alındı" diye işaretler, işaret geri alınabilir. Defter yüklenmeden sicil fişi teslim alınmaz (bölümün sayfası).
+- Geç teslim durdurulmaz; komisyona "geç teslim" diye işaretlenir (43. kontrol).
+- Komisyon defterde düzeltme ister: not zorunlu, başvuru "Belgeler bekleniyor"a döner.
+- **Sicil fişi notları:** Beş başlık (Devam durumu, Sorumluluk duygusu, İşi vaktinde ve tam yapma, Grup çalışmasına yatkınlık, Kendisini geliştirme isteği), A Pekiyi 4, B İyi 3, C Orta 2, D Başarısız 1. Belgelerde geçme sınırı yok. **Geçici:** ortalama 2'nin altındaysa ya da bir not D ise komisyon uyarılır; karar yine komisyonundur. Sınır panelden değişir ya da boşaltılır. Hocanın onayı bekleniyor.
+- **Sonuç:** Komisyon kabul edilen iş günü sayısını yazar (sicil fişinin altındaki "... iş günü kabulü / ... iş günü red"). Bütün günler kabulse staj "Tamamlandı" olur ve seçilen danışmana bildirilir; danışman OBS'ye kendisi işler. Danışman seçilmediyse ya da hesabı kapalıysa komisyona bildirilir. Günlerin bir kısmı ya da hepsi red edilirse not zorunlu, başvuru "Kabul edilmedi" olur. Sonuç gerekçeyle geri alınabilir.
+- Red edilen günler için sistem 20 günden kısa yeni staj açamıyor; öğrenci tam bir staj başvurusu yapar. Hocaya sorulabilir.
 
 ## 12. Yönetim paneli
 
@@ -276,7 +294,7 @@ Komisyon üyeleri, 1. bölümdeki sabit kurallar dışında her şeyi uygulaman�
 | EK-2 | Açık |
 | Banka dekontu | Açık |
 | EK-3 onay kutusu | Açık |
-| WhatsApp bildirimi | Açık; kapanırsa e-posta kullanılır |
+| Telegram bildirimi | Henüz yok (bildirim işinde eklenecek) |
 
 13. bölümdeki kontroller de, sabit ikisi dışında, tek tek açılıp kapatılabilir.
 
@@ -391,6 +409,8 @@ Kuralların hepsi karara bağlandı. Yalnızca şunlar ileride değişebilir:
 | Konu | Şimdilik | Ne olunca değişir |
 |---|---|---|
 | Vlog | Açık | Komisyon kaldırırsa |
+| Sicil fişi geçme sınırı | Ortalama 2, yalnızca uyarı | Hoca başka bir sınır söyleyince |
+| Red edilen günlerin tekrarı | Tam staj başvurusu | Hoca kısa staja izin verirse |
 | Net asgari ücret | Girilmedi | Güncel tutar panele yazılınca; o zamana kadar 31 numaralı kontrol hocaya düşer |
 | Yerel yapay zeka modeli | Gemini kullanılıyor | Hocanın kuralına göre yerel modele geçilince |
 | Tablo | 3. sürümde | Hocanın kuralları tabloya işlenince |

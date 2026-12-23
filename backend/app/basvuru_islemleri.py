@@ -100,7 +100,7 @@ DURUM_METINLERI = {
     "taslak": "Taslak", "eksik_var": "Eksik var", "onay_bekliyor": "Onay bekliyor",
     "komisyonda": "Komisyonda", "incelemede": "İncelemede", "duzeltme_istendi": "Düzeltme istendi", "onaylandi": "Onaylandı",
     "buroda": "Büroda", "stajda": "Stajda", "belgeler_bekleniyor": "Belgeler bekleniyor",
-    "degerlendirmede": "Değerlendirmede", "tamamlandi": "Tamamlandı", "reddedildi": "Reddedildi",
+    "degerlendirmede": "Değerlendirmede", "tamamlandi": "Tamamlandı", "basarisiz": "Kabul edilmedi", "reddedildi": "Reddedildi",
     "iptal": "İptal",
 }
 

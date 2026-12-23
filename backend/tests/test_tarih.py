@@ -29,7 +29,6 @@ from app.tarih import (
     gerekce_gecerli_mi,
     okunur_tarih,
     sayilmama_nedeni,
-    son_teslim,
     yaz_basvuru_donemi,
     yaz_baslangic_kontrol,
 )
@@ -121,20 +120,19 @@ def test_stajdan_10_takvim_gunu_once(gun, gec):
 
 
 @pytest.mark.parametrize(
-    "baslangic, bitis, cumartesili_bitis, teslim",
+    "baslangic, bitis, cumartesili_bitis",
     [
-        (date(2027, 7, 5), date(2027, 8, 2), date(2027, 7, 28), date(2027, 10, 2)),
-        (date(2027, 7, 12), date(2027, 8, 9), date(2027, 8, 4), date(2027, 10, 9)),
-        (date(2027, 7, 19), date(2027, 8, 13), date(2027, 8, 10), date(2027, 10, 13)),
-        (date(2027, 7, 26), date(2027, 8, 20), date(2027, 8, 17), date(2027, 10, 20)),
-        (date(2027, 8, 2), date(2027, 8, 27), date(2027, 8, 24), date(2027, 10, 27)),
-        (date(2027, 8, 9), date(2027, 9, 6), date(2027, 9, 1), date(2027, 11, 6)),
+        (date(2027, 7, 5), date(2027, 8, 2), date(2027, 7, 28)),
+        (date(2027, 7, 12), date(2027, 8, 9), date(2027, 8, 4)),
+        (date(2027, 7, 19), date(2027, 8, 13), date(2027, 8, 10)),
+        (date(2027, 7, 26), date(2027, 8, 20), date(2027, 8, 17)),
+        (date(2027, 8, 2), date(2027, 8, 27), date(2027, 8, 24)),
+        (date(2027, 8, 9), date(2027, 9, 6), date(2027, 9, 1)),
     ],
 )
-def test_guncel_ayarlar_tarih_tablosu(takvim, baslangic, bitis, cumartesili_bitis, teslim):
+def test_guncel_ayarlar_tarih_tablosu(takvim, baslangic, bitis, cumartesili_bitis):
     assert bitis_hesapla(baslangic, takvim) == bitis
     assert bitis_hesapla(baslangic, takvim, HAFTA_ICI_VE_CUMARTESI) == cumartesili_bitis
-    assert son_teslim(bitis) == teslim
 
 
 # --- Kullanıcının eklediği testler ------------------------------------------
@@ -238,10 +236,6 @@ def test_tatili_girilmemis_yil_hesaplanmaz(takvim):
     with pytest.raises(TakvimEksikHatasi) as hata:
         bitis_hesapla(date(2027, 12, 13), takvim)
     assert hata.value.yil == 2028
-
-
-def test_son_teslim_ay_sonu_tasmasi():
-    assert son_teslim(date(2027, 12, 31)) == date(2028, 2, 29)
 
 
 # --- Sayılmama nedeni, yarım günler, gerekçe -----------------------------------------

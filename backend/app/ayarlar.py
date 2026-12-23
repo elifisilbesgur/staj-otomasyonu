@@ -52,7 +52,14 @@ VARSAYILAN_AYARLAR: list[tuple[str, Any, bool]] = [
     ("hatirlatma_araligi_gun", 2, True),
     ("en_cok_hatirlatma", 3, True),
     # Staj sonu
-    ("teslim_suresi_ay", 2, True),
+    # Yaz stajında güz yarıyılı başladıktan, dönem içi stajda staj bittikten sonra
+    ("teslim_suresi_gun", 30, True),
+    # Teslime bu kadar gün kala hatırlatma başlar
+    ("teslim_hatirlatma_gun", 10, True),
+    ("en_buyuk_defter_mb", 50, True),
+    # Sicil fişindeki beş notun ortalaması (A 4, B 3, C 2, D 1). Belgelerde geçme sınırı yok; onay bekleyen öneri.
+    # Altındaysa komisyon uyarılır, karar yine komisyonundur.
+    ("sicil_gecme_ortalamasi", 2, True),
     ("vlog_en_az_dakika", 10, True),
     # Tek tuşla açılıp kapananlar
     ("staj_defteri", None, True),

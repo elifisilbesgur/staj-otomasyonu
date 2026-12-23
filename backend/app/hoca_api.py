@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app import basvuru_islemleri as bi, bildirimler, denetim_raporu, kisisel, talepler
+from app import basvuru_islemleri as bi, bildirimler, denetim_raporu, kisisel, staj_sonu, talepler
 from app.basvuru_api import _hata, basvuru_detay, gizli_ek3, tam_degerler
 from app.basvuru_formu import okunur_bilgiler
 from app.giris import rol_gerekli
@@ -56,10 +56,13 @@ SEKMELER = {
     "incelenen": {BasvuruDurumu.incelemede},
     "ogrencide": set(OGRENCIDE_DURUMLAR),
     "onaylanan": {BasvuruDurumu.onaylandi, BasvuruDurumu.buroda, BasvuruDurumu.stajda,
-                  BasvuruDurumu.belgeler_bekleniyor, BasvuruDurumu.degerlendirmede, BasvuruDurumu.tamamlandi},
+                  BasvuruDurumu.belgeler_bekleniyor},
+    "degerlendirme": {BasvuruDurumu.degerlendirmede},
+    "biten": {BasvuruDurumu.tamamlandi, BasvuruDurumu.basarisiz},
     "reddedilen": {BasvuruDurumu.reddedildi, BasvuruDurumu.iptal},
 }
 SEKME_ADLARI = {"bekleyen": "Bekleyen", "incelenen": "İncelenen", "ogrencide": "Öğrencide", "onaylanan": "Onaylanan",
+                "degerlendirme": "Değerlendirme", "biten": "Biten",
                 "reddedilen": "Reddedilen"}
 
 TALEP_SEKMESI = "talep"
@@ -226,6 +229,7 @@ def basvuru_incele(basvuru_id: int, kullanici: Kullanici = Depends(HOCA),
         "gecmis": _gecmis(db, basvuru),
         "talepler": [talepler.gorunum(db, t, komisyona=True) for t in basvuru.talepler],
         "talebe_karar_verebilir": komisyon and talepler.bekleyen(basvuru) is not None,
+        "staj_sonu": staj_sonu.komisyona(db, basvuru, kisisel.gorebilir(kullanici)),
         "denetim_raporu": denetim_raporu.basvuru_raporu(db, basvuru),
         "belge_acabilir": komisyon,
         "inceleyen": _inceleyen(basvuru),

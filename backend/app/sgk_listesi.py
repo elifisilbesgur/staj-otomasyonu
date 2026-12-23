@@ -9,7 +9,6 @@ Komisyon listeyi indirince "Onaylandı" başvurular "Büroda" olur. Sonradan ona
 """
 
 from collections import defaultdict
-from collections.abc import Callable
 from datetime import date, timedelta
 
 from sqlalchemy import select
@@ -20,7 +19,6 @@ from app.basvuru_islemleri import IsKuraliHatasi, form_bilgileri, gecerli_belgel
 from app.ek1_bicim import eh_coz
 from app.modeller import KARAR_BEKLEYEN_DURUMLAR, Basvuru, BasvuruDurumu, IslemKaydi, Kullanici
 from app.tarih import okunur_tarih
-from app.veritabani import OturumYap
 
 HAZIRLIK_GUNU = 5                 # pazartesiden 5 gün önce: bir önceki çarşamba
 HATIRLATMA_SAATI = 8              # Türkiye saatiyle; gece bildirim gitmez
@@ -137,14 +135,3 @@ def hatirlat(db: Session) -> bool:
     islem_yaz(db, HATIRLATMA, kullanici_id=None, yeni=hafta.isoformat(), neden=baslik,
               ayrinti={"gun": bugun.isoformat()})
     return True
-
-
-def hatirlat_ve_gonder(oturum_yap: Callable[[], Session] = OturumYap) -> None:
-    """Zamanlayıcının çağırdığı iş (app.okuma_isi)."""
-    if saat.simdi().astimezone(saat.TURKIYE).hour < HATIRLATMA_SAATI:
-        return
-    with oturum_yap() as db:
-        yazildi = hatirlat(db)
-        db.commit()
-    if yazildi:
-        bildirimler.epostalari_gonder(oturum_yap)

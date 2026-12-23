@@ -140,9 +140,10 @@ export function rehber(k: Kurallar, yaz: Portal["yaz"]): RehberBolumu[] {
         },
         {
           ad: "Belgelerini teslim et",
-          aciklama: teslim ? `Staj bitince ${teslim} süresinde teslim et.` : "Bu dönem teslim edilecek defter ya da sicil fişi yok.",
+          aciklama: teslim ? `Yaz stajında güz yarıyılı başladıktan, dönem içi stajda staj bittikten sonra ${k.teslim_gun} gün içinde ${teslim} teslim et.` : "Bu dönem teslim edilecek defter ya da sicil fişi yok.",
           maddeler: [
-            ...(sartlar.staj_defteri ? ["Defteri okunaklı biçimde tarayıp tek PDF yap."] : []),
+            ...(sartlar.staj_defteri ? [<>Defteri okunaklı biçimde tarayıp tek PDF yap, <Bag href={ADRESLER.stajSonu}>Staj sonu</Bag> sayfasından yükle. Komisyon istemedikçe defterin kendisini getirmezsin.</>] : []),
+            "Islak imzalı staj başvuru belgesini de komisyona elden ver.",
             ...(sartlar.sicil_fisi ? ["Sicil fişinin zarfını komisyona elden ver. Senin yerine bir arkadaşın da getirebilir, kargo kabul edilmez."] : []),
             <>Son teslim günün <Bag href={ADRESLER.anaSayfa}>Başvurum</Bag> sayfanda yazar.</>,
           ],

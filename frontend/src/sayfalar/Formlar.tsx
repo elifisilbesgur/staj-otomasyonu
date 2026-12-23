@@ -11,14 +11,14 @@ const FORMLAR = [
   { tur: "EK-1A", ad: "EK-1A, dönem içi staj kabul formu", ac: "Dönem içinde staj yapacak öğrenci EK-1 yerine bunu doldurur." },
   { tur: "EK-2", ad: "EK-2, işsizlik fonu katkısı bilgi formu", ac: "Yalnızca işyeri staj ücretinin bir kısmını devletten isteyecekse gerekir." },
   { tur: "SICIL-FISI", ad: "Staj sicil fişi", ac: "Staj sonunda işyeri doldurur, kapalı zarfla teslim edilir." },
+  { tur: "DEFTER-KAPAGI", ad: "Staj defteri kapağı", ac: "Defterin ilk sayfası." },
+  { tur: "DEFTER-SAYFASI", ad: "Staj defteri sayfası", ac: "Her staj günü için en az bir sayfa; işyerine imzalatıp kaşelet." },
 ] as const;
 
 const OKUL = [
   { ad: "Staj El Kitabı", ac: "PDF", adres: OKUL_BELGELERI.elKitabi },
   { ad: "Staj Yönergesi", ac: "PDF", adres: OKUL_BELGELERI.yonerge },
   { ad: "Staj zorunluluk belgesi", ac: "PDF, işyeri isterse verilir", adres: OKUL_BELGELERI.zorunluluk },
-  { ad: "Staj defteri kapağı", ac: "Word", adres: OKUL_BELGELERI.defterKapagi },
-  { ad: "Staj defteri sayfası", ac: "Word", adres: OKUL_BELGELERI.defterSayfasi },
   { ad: "Bölümün staj sayfası", ac: "Web sayfası", adres: OKUL_BELGELERI.stajSayfasi },
 ];
 

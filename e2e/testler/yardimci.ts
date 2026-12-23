@@ -159,3 +159,17 @@ export async function incelemeyeAl(page: Page) {
   await page.getByRole("button", { name: "İncelemeye Al" }).click();
   await expect(page.getByText("Başvuru incelemeye alındı; öğrenciye bildirildi.")).toBeVisible();
 }
+
+/** Uydurma, boş sayfalı bir PDF: staj defterinin taraması yerine. */
+export function bosPdf(sayfa: number): Buffer {
+  const nesneler = ["<< /Type /Catalog /Pages 2 0 R >>",
+    `<< /Type /Pages /Count ${sayfa} /Kids [${Array.from({ length: sayfa }, (_, i) => `${i + 3} 0 R`).join(" ")}] >>`,
+    ...Array.from({ length: sayfa }, () => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>")];
+  let metin = "%PDF-1.4\n";
+  const yerler: number[] = [];
+  nesneler.forEach((n, i) => { yerler.push(metin.length); metin += `${i + 1} 0 obj\n${n}\nendobj\n`; });
+  const xref = metin.length;
+  metin += `xref\n0 ${nesneler.length + 1}\n0000000000 65535 f \n${yerler.map((y) => `${String(y).padStart(10, "0")} 00000 n \n`).join("")}`;
+  metin += `trailer\n<< /Size ${nesneler.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(metin, "latin1");
+}

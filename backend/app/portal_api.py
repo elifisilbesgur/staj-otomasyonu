@@ -44,6 +44,7 @@ def _kurallar(db: Session, yaz: Donem) -> dict:
         "haftalik_en_az_gun": ayarlar.deger(db, donem_ici.id, "donem_ici_haftalik_en_az_gun"),
         "talep_en_az_gun": ayarlar.deger(db, yaz.id, "talep_en_az_gun_once"),
         "vlog_dakika": ayarlar.deger(db, yaz.id, "vlog_en_az_dakika"),
+        "teslim_gun": ayarlar.deger(db, yaz.id, "teslim_suresi_gun"),
         "sartlar": {ad: ayarlar.acik_mi(db, yaz.id, ad) for ad in SARTLAR},
         "form_surumleri": {ad: {k: s.get(k) for k in ("dokuman_no", "revizyon_no", "revizyon_tarihi")}
                            for ad, s in surumler.items()},

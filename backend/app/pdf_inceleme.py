@@ -68,6 +68,13 @@ def resimleri_bul(icerik: bytes) -> list[dict] | None:
         return None
 
 
+def sayfa_sayisi(icerik: bytes) -> int:
+    try:
+        return len(PdfReader(io.BytesIO(icerik)).pages)
+    except Exception:
+        raise DosyaHatasi(422, "PDF açılamadı; dosyayı yeniden tarayıp yükle.") from None
+
+
 def ilk_sayfayi_ayir(icerik: bytes) -> tuple[bytes, bytes]:
     """Tek taramadaki iki formu ayırır: ilk sayfa kabul formu, kalan sayfalar EK-2."""
     try:

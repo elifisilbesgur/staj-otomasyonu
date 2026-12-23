@@ -60,7 +60,9 @@ SARTLAR = [
 # (ad, etiket, birim, en küçük) — taslak 8 "Sayılar"; ilk beşi taslaktakiler
 SAYILAR = [
     ("staj_suresi_is_gunu", "Staj süresi", "iş günü", 1),
-    ("teslim_suresi_ay", "Teslim süresi", "ay", 1),
+    ("teslim_suresi_gun", "Defter ve sicil fişi teslim süresi", "gün", 1),
+    ("teslim_hatirlatma_gun", "Teslim hatırlatması, son güne", "gün kala başlar", 1),
+    ("sicil_gecme_ortalamasi", "Sicil fişinde geçme sınırı, ortalama", "(4 üzerinden)", 1),
     ("hatirlatma_araligi_gun", "Hatırlatma aralığı", "gün", 1),
     ("en_cok_hatirlatma", "En çok hatırlatma", "kez", 0),
     ("net_asgari_ucret", "Net asgari ücret", "TL", 0),
@@ -72,6 +74,7 @@ SAYILAR = [
     ("ucret_alt_sinir_yuzde", "Ücret, net asgari ücretin en az", "yüzdesi", 0),
     ("vlog_en_az_dakika", "Vlog en az", "dakika", 1),
     ("en_buyuk_dosya_mb", "En büyük dosya", "MB", 1),
+    ("en_buyuk_defter_mb", "En büyük defter dosyası", "MB", 1),
     ("belge_okunamadi_esik_yuzde", "Belge okunamadı sayılır, belirsiz alan oranı", "yüzdeden fazlaysa", 1),
 ]
 TAKVIM_ANAHTARLARI = [("yarim_gun_sayilir", "Yarım günleri staj gününden say", "Arife günleri ve 28 Ekim")]
@@ -82,8 +85,10 @@ TATIL_TURLERI = {TatilTuru.tam.value: "tam gün", TatilTuru.yarim.value: "yarım
 # Bu değişikliklerde kayıtlı bitiş tarihleri yeniden hesaplanır
 BITISI_ETKILEYENLER = {("ayar", "yarim_gun_sayilir")}
 ORTAK_TURLER = ("tatil", "tatil_yili")          # bütün dönemlerin başvurularına uygulanır
-BOS_KALABILEN_SAYILAR = {"net_asgari_ucret"}
+BOS_KALABILEN_SAYILAR = {"net_asgari_ucret", "sicil_gecme_ortalamasi"}
 
+# Yaz stajının teslim süresi ve 20. kontrol buna bakar; bir sonraki akademik yılın güz yarıyılı olarak saklanır
+SONRAKI_GUZ = "sonraki_guz_yariyili"
 TAKVIM_OLAYLARI = {
     "guz_finalleri": "Güz finalleri",
     "guz_butunlemesi": "Güz bütünlemesi",
@@ -92,6 +97,7 @@ TAKVIM_OLAYLARI = {
     "bahar_butunlemesi": "Bahar bütünlemesi",
     "yaz_ogretimi": "Yaz öğretimi",
     "guz_yariyili": "Güz yarıyılı",
+    SONRAKI_GUZ: "Yazdan sonraki güz yarıyılı",
 }
 FORMLAR = ("EK-1", "EK-1A", "EK-2")
 ETKILENEN_DURUMLAR = OGRENCIDE_DURUMLAR | KARAR_BEKLEYEN_DURUMLAR
@@ -174,9 +180,14 @@ def _ayar_satiri(db: Session, donem_id: int, ad: str):
     return _ayar(db, donem_id, ad)
 
 
+def _takvim_yeri(donem: Donem, olay: str) -> tuple[str, str]:
+    """(akademik yıl, olay): olayın saklandığı yer."""
+    return (akademik_yil(donem.yil + 1), "guz_yariyili") if olay == SONRAKI_GUZ else (akademik_yil(donem.yil), olay)
+
+
 def _takvim_olayi(db: Session, donem: Donem, olay: str) -> AkademikTakvim | None:
-    return db.scalar(select(AkademikTakvim).where(
-        AkademikTakvim.akademik_yil == akademik_yil(donem.yil), AkademikTakvim.olay == olay))
+    yil, ad = _takvim_yeri(donem, olay)
+    return db.scalar(select(AkademikTakvim).where(AkademikTakvim.akademik_yil == yil, AkademikTakvim.olay == ad))
 
 
 def simdiki_deger(db: Session, donem: Donem, tur: str, anahtar: str) -> Any:
@@ -372,7 +383,8 @@ def _yaz(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kullanic
             raise IsKuraliHatasi(422, "Bitiş başlangıçtan önce olamaz.")
         olay = _takvim_olayi(db, donem, anahtar)
         if olay is None:
-            olay = AkademikTakvim(akademik_yil=akademik_yil(donem.yil), olay=anahtar, baslangic=bas, bitis=son)
+            yil, ad = _takvim_yeri(donem, anahtar)
+            olay = AkademikTakvim(akademik_yil=yil, olay=ad, baslangic=bas, bitis=son)
             db.add(olay)
         olay.baslangic, olay.bitis = bas, son
         return {"baslangic": bas.isoformat(), "bitis": son.isoformat()}
@@ -570,8 +582,8 @@ def panel_verisi(db: Session, donem: Donem) -> dict:
         "eklenen": m.karar_veren == "Hoca (elle)",
         "sartla_durdu": None if m.sabit or m.no not in duran else SART_ADLARI[duran[m.no]][1],
     } for m in sorted(donem_maddeleri(db, donem.id).values(), key=lambda m: m.no)]
-    takvim = db.scalars(select(AkademikTakvim).where(AkademikTakvim.akademik_yil == akademik_yil(donem.yil))
-                        .order_by(AkademikTakvim.baslangic)).all()
+    takvim = sorted(((ad, o) for ad in TAKVIM_OLAYLARI if (o := _takvim_olayi(db, donem, ad)) is not None),
+                    key=lambda x: x[1].baslangic)
     formlar = ayarlar.deger(db, donem.id, "form_surumleri") or {}
     return {
         "donem": {"id": donem.id, "yil": donem.yil, "staj_turu": donem.staj_turu.value,
@@ -581,8 +593,8 @@ def panel_verisi(db: Session, donem: Donem) -> dict:
         "sayilar": sayilar,
         "maddeler": maddeler,
         "kapatilabilir": sum(not m["sabit"] for m in maddeler),
-        "takvim": [{"olay": o.olay, "etiket": TAKVIM_OLAYLARI.get(o.olay, o.olay),
-                    "baslangic": o.baslangic, "bitis": o.bitis} for o in takvim],
+        "takvim": [{"olay": ad, "etiket": TAKVIM_OLAYLARI[ad],
+                    "baslangic": o.baslangic, "bitis": o.bitis} for ad, o in takvim],
         "takvim_olaylari": [{"olay": k, "etiket": v} for k, v in TAKVIM_OLAYLARI.items()],
         "takvim_anahtarlari": [{"ad": ad, "etiket": e, "aciklama": a, "acik": ayarlar.acik_mi(db, donem.id, ad)}
                                for ad, e, a in TAKVIM_ANAHTARLARI],

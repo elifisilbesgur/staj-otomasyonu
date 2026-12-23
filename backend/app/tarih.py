@@ -8,7 +8,6 @@ Kurallar docs/güncel_ayarlar.md dosyasındaki 1. ve 2. bölümlerden gelir.
 
 from __future__ import annotations
 
-import calendar
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -139,19 +138,6 @@ def basvuru_son_gunu(baslangic: date, en_az_gun: int) -> date:
 def gec_basvuru_mu(baslangic: date, basvuru_gunu: date, en_az_gun: int) -> bool:
     """Başvuru stajdan en az en_az_gun takvim günü önce yapılmadıysa geçtir (tam o gün geç sayılmaz)."""
     return basvuru_gunu > basvuru_son_gunu(baslangic, en_az_gun)
-
-
-def ay_ekle(gun: date, ay: int) -> date:
-    """Tarihe ay ekler. Ayın o günü yoksa (ör. 31 Kasım) ayın son günü alınır."""
-    toplam = gun.month - 1 + ay
-    yil, ay_no = gun.year + toplam // 12, toplam % 12 + 1
-    son_gun = calendar.monthrange(yil, ay_no)[1]
-    return date(yil, ay_no, min(gun.day, son_gun))
-
-
-def son_teslim(bitis: date, teslim_suresi_ay: int = 2) -> date:
-    """Defter ve sicil fişinin son teslim günü: bitişten sonra teslim süresi kadar ay."""
-    return ay_ekle(bitis, teslim_suresi_ay)
 
 
 # --- Başlangıç kontrolleri ---------------------------------------------------

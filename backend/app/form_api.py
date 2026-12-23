@@ -13,7 +13,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from app import basvuru_formu as bf, basvuru_islemleri as bi, form_doldur
+from app import basvuru_formu as bf, basvuru_islemleri as bi, form_doldur, staj_sonu
 from app.basvuru_api import OGRENCI, GunlerIstegi, _hata, _kendi_basvurusu, basvuru_detay
 from app.form_alanlari import katki_isteniyor
 from app.modeller import BasvuruFormu, Kullanici
@@ -45,6 +45,8 @@ def guncel(kullanici: Kullanici = Depends(OGRENCI), db: Session = Depends(db_otu
     form = bf.acik_taslak(db, kullanici)
     if form is None and (basvuru := bf.guncel_basvuru(db, kullanici)) is not None:
         form = basvuru.form
+        if staj_sonu.teslime_gecir(db, basvuru):       # stajı bittiyse teslim aşamasına geçer
+            db.commit()
     return _cevap(db, kullanici, form)
 
 

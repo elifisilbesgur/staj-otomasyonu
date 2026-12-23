@@ -38,7 +38,7 @@ def test_basvuru_donemi_giris_istemeden_gorunur(istemci, bugun, acik, acilacak, 
 
 def test_kurallar_ayarlardan_gelir(istemci):
     k = portal(istemci)["kurallar"]
-    assert (k["staj_sayisi"], k["is_gunu"], k["en_az_gun_once"], k["haftalik_en_az_gun"], k["vlog_dakika"]) == (2, 20, 10, 3, 10)
+    assert (k["staj_sayisi"], k["is_gunu"], k["en_az_gun_once"], k["haftalik_en_az_gun"], k["vlog_dakika"], k["teslim_gun"]) == (2, 20, 10, 3, 10, 30)
     assert k["form_surumleri"]["EK-1A"]["dokuman_no"] == "KDYS.FR.0297"
     assert k["sartlar"]["vlog"] is True
 

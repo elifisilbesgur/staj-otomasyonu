@@ -10,6 +10,7 @@ import { BELGE_ADI, type BelgeTuru, type Renk } from "../../durum";
 import { GizliDeger } from "../../gizli";
 import { Kutu, Rozet, Yukleniyor } from "../../ortak";
 import { ADRESLER, Bag } from "../../yonlendirme";
+import { StajSonuBolumu } from "./StajSonuBolumu";
 import { TalepBolumu } from "./TalepBolumu";
 
 const SONUC: Record<Kontrol["sonuc"], [string, Renk]> = {
@@ -21,6 +22,7 @@ const SONUC: Record<Kontrol["sonuc"], [string, Renk]> = {
 
 const DURUM_RENGI: Record<string, Renk> = {
   komisyonda: "bilgi", incelemede: "bilgi", onaylandi: "tamam", duzeltme_istendi: "uyari", reddedildi: "hata",
+  belgeler_bekleniyor: "uyari", degerlendirmede: "bilgi", tamamlandi: "tamam", basarisiz: "hata",
 };
 
 function Belge({ tur, ad, belge, veri }: {
@@ -429,6 +431,7 @@ export function Inceleme({ id }: { id: number }) {
           {veri.okul_belgeleri.map((x) => <Belge key={x.tur} tur={x.tur} ad={x.ad} belge={x.belge} veri={veri} />)}
         </div>
         <div className="inceleme-bilgi">
+          {veri.staj_sonu && <StajSonuBolumu key={veri.staj_sonu.durum} veri={veri} degisti={setVeri} />}
           {veri.talepler.length > 0 && <TalepBolumu veri={veri} degisti={setVeri} />}
           <Duzeltilenler veri={veri} />
           <Maddeler baslik="Dikkat isteyenler" kontroller={dikkat} renk="uyari"

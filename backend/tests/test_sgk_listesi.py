@@ -7,7 +7,7 @@ import pytest
 from openpyxl import load_workbook
 from sqlalchemy import select
 
-from app import saat, sgk_listesi
+from app import hatirlatma, saat, sgk_listesi
 from app.modeller import Basvuru, Bildirim, IslemKaydi, Kullanici, Okuma
 from tests.test_basvuru import _hazirlik, okuyucu  # noqa: F401
 from tests.test_hoca import baskan, buro, danisman, gonderilmis, incelemeye_al
@@ -135,8 +135,8 @@ def test_gece_hatirlatma_gitmez(h, okuyucu, db, monkeypatch):  # noqa: F811
     onaylanmis("01", okuyucu, h)
     saat.bugunu_ayarla(date(2027, 6, 30))
     monkeypatch.setattr(saat, "simdi", lambda: datetime(2027, 6, 30, 4, 59, tzinfo=timezone.utc))
-    sgk_listesi.hatirlat_ve_gonder()
+    hatirlatma.calistir_ve_gonder()
     assert not hatirlatmalar(db)
     monkeypatch.setattr(saat, "simdi", lambda: datetime(2027, 6, 30, 5, 0, tzinfo=timezone.utc))
-    sgk_listesi.hatirlat_ve_gonder()
+    hatirlatma.calistir_ve_gonder()
     assert [b.eposta_durumu for b in hatirlatmalar(db)] == ["gonderilmedi"]      # uydurma adrese e-posta gitmez

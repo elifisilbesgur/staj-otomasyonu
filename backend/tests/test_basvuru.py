@@ -358,18 +358,6 @@ def test_bitisi_kod_hesaplar():
     assert d["bitis"] == "2027-07-28"
 
 
-@pytest.mark.parametrize("baslangic, cumartesi, teslim", [
-    (date(2027, 7, 5), False, "2027-10-02"),
-    (date(2027, 7, 5), True, "2027-10-02"),     # cumartesi sayılsa da sayılmayan bitişe göre
-    (date(2027, 8, 9), True, "2027-11-06"),
-])
-def test_son_teslim_cumartesi_sayilmayan_bitisten_iki_ay_sonra(baslangic, cumartesi, teslim):
-    c = istemci_ac(1)
-    d = basvur(c, baslangic, cumartesi).json()
-    assert d["son_teslim"] == teslim
-    assert c.get("/api/basvurular").json()[0]["son_teslim"] == teslim
-
-
 @pytest.mark.parametrize("gun, kod", [
     (date(2027, 6, 28), "butunleme_bitmedi"), (date(2027, 8, 30), "is_gunu_degil"),
     (date(2027, 7, 10), "hafta_sonu"),

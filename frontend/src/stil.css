@@ -816,3 +816,7 @@ main:has(> .giris-sahne) { max-width: none; padding: 0; }
 .rehber-icerik ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .rehber-icerik .dikkat { color: var(--uyari); font-weight: 600; }
 @media (max-width: 640px) { .rehber-icerik { padding-left: 0; } }
+
+/* Staj sonu: sicil fişi notları */
+.sicil-notlari { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; }
+.tam-genis { flex: 1 1 100%; }

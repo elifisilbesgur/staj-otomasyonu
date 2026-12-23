@@ -21,6 +21,7 @@ Başvuru tabloları (3. aşama):
 - kontrol_maddeleri: her dönemin kontrol listesi, madde açık mı, sorun olunca ne olur.
 - kontrol_sonuclari: her başvuruda her maddenin son sonucu.
 - talepler: onaylanan staj için öğrencinin iptal ya da tarih değişikliği talebi ve komisyonun kararı.
+- staj_sonu: staj bitince teslim edilenler, komisyonun değerlendirmesi ve sonuç.
 - bildirimler: kişiye giden bildirimler; okundu mu, e-postası gitti mi.
 - islem_kaydi: durum geçişleri, yüklemeler, belge açmalar, düzeltmeler: kim, ne, ne zaman, neden.
 """
@@ -212,6 +213,7 @@ class BasvuruDurumu(str, enum.Enum):
     belgeler_bekleniyor = "belgeler_bekleniyor"
     degerlendirmede = "degerlendirmede"
     tamamlandi = "tamamlandi"
+    basarisiz = "basarisiz"                    # günlerin hepsi ya da bir bölümü kabul edilmedi
     reddedildi = "reddedildi"
     iptal = "iptal"
 
@@ -268,6 +270,7 @@ class Basvuru(Taban):
     belgeler: Mapped[list[Belge]] = relationship(back_populates="basvuru", order_by="Belge.id")
     form: Mapped[BasvuruFormu | None] = relationship(back_populates="basvuru", uselist=False)
     talepler: Mapped[list[Talep]] = relationship(back_populates="basvuru", order_by="Talep.id")
+    staj_sonu: Mapped[StajSonu | None] = relationship(back_populates="basvuru", uselist=False)
 
 
 class BasvuruFormu(Taban):
@@ -292,7 +295,7 @@ class Belge(Taban):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     basvuru_id: Mapped[int] = mapped_column(ForeignKey("basvurular.id", ondelete="CASCADE"), index=True)
-    tur: Mapped[str] = mapped_column(String(10))                 # EK-1, EK-1A, EK-2, PROGRAM, TRANSKRIPT, EK-1-imza
+    tur: Mapped[str] = mapped_column(String(10))                 # EK-1, EK-1A, EK-2, PROGRAM, TRANSKRIPT, EK-1-imza, DEFTER, DEKONT, SICIL
     dosya_adi: Mapped[str] = mapped_column(String(100))          # veri/ altında rastgele ad
     ozgun_ad: Mapped[str | None] = mapped_column(String(200))    # yalnızca ekranda gösterilir
     ozet: Mapped[str] = mapped_column(String(64), index=True)    # içeriğin SHA-256 özeti
@@ -440,6 +443,35 @@ class Talep(Taban):
 
     basvuru: Mapped[Basvuru] = relationship(back_populates="talepler")
     cevaplayan: Mapped[Kullanici | None] = relationship()
+
+
+class StajSonu(Taban):
+    """Staj bittikten sonraki teslim ve değerlendirme (app.staj_sonu). Yüklenen dosyalar belgeler tablosundadır."""
+
+    __tablename__ = "staj_sonu"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    basvuru_id: Mapped[int] = mapped_column(ForeignKey("basvurular.id", ondelete="CASCADE"), unique=True)
+    vlog_baglantisi: Mapped[str | None] = mapped_column(String(500))
+    danisman_id: Mapped[int | None] = mapped_column(ForeignKey("kullanicilar.id"))
+    defter_sayfa: Mapped[int | None] = mapped_column(Integer)         # yüklenen PDF'in sayfa sayısı
+    gonderim_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Süre buna göre ölçülür; düzeltip yeniden göndermek değiştirmez
+    ilk_gonderim_gunu: Mapped[date | None] = mapped_column(Date)
+    duzeltme_notu: Mapped[str | None] = mapped_column(Text)
+    # Komisyon defterin kendisini de istediyse
+    defter_istendi: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    defter_istek_notu: Mapped[str | None] = mapped_column(Text)
+    # Elden teslim alınanlar: {"sicil_fisi": {"gun", "zaman", "uye_id"}}
+    teslimler: Mapped[Any] = mapped_column(JSON, default=dict)
+    # {"devam": "A", ...}; gizlidir, yalnızca komisyona gider
+    sicil_notlari: Mapped[Any] = mapped_column(JSON, default=dict)
+    kabul_gun: Mapped[int | None] = mapped_column(Integer)
+    sonuc_notu: Mapped[str | None] = mapped_column(Text)
+    sonuc_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sonuc_uye_id: Mapped[int | None] = mapped_column(ForeignKey("kullanicilar.id"))
+
+    basvuru: Mapped[Basvuru] = relationship(back_populates="staj_sonu")
 
 
 class Bildirim(Taban):

@@ -1,6 +1,7 @@
 // Öğrencinin adım adım başvurusu baştan sona, örnek formlarla (ornek_formlar/beklenen.json).
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
+  bosPdf,
   doluFormIndir, girisYap, gunleriKaydet, gunleriSec, hocaGirisi, ilkUcAdim, incelemeyeAl, imzaliFormYukle, kart, onaylaVeGonder, ornek,
   ucAdimiYaz, yatayKaydirmaYok,
 } from "./yardimci";
@@ -32,7 +33,8 @@ test.describe("01: hatasız, ücretsiz staj (telefon genişliğinde)", () => {
 
     await page.goto("/basvurum");
     await expect(page.getByRole("heading", { name: "Belgelerin tamam" })).toBeVisible();
-    await expect(page.getByText("2 Ekim 2027 Cumartesi")).toBeVisible();   // defter ve vlog son günü
+    // Yaz stajında son gün güz yarıyılının başlangıcına bağlı; 2027-2028 takvimi girilmedi.
+    await expect(page.getByText("Teslim süresi güz yarıyılı başladıktan sonra 30 gündür.").first()).toBeVisible();
     await page.getByRole("link", { name: "Gözden geçir", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "EK-3 öğrenci bilgileri" })).toBeVisible();
@@ -455,6 +457,68 @@ test.describe("komisyon üyesi", () => {
     }
   });
 
+  test("staj sonu: öğrenci defteri ve vlogu yüklüyor, komisyon elden teslimi işaretleyip stajı kabul ediyor", async ({ browser }) => {
+    // Deniz Uydurma'nın stajı 19 Temmuz - 13 Ağustos 2027
+    await page.request.put("/api/gelistirme/bugun", { data: { bugun: "2027-08-16" } });
+    const ogrenci = await browser.newPage({ viewport: { width: 390, height: 844 }, storageState: oturum1 });
+    try {
+      await ogrenci.goto("/basvurum");
+      await expect(ogrenci.getByRole("heading", { name: "Stajın bitti, belgelerini teslim et" })).toBeVisible();
+      await ogrenci.getByRole("link", { name: "Staj sonu sayfası" }).click();
+      await expect(ogrenci.getByRole("heading", { name: "Staj sonu", level: 1 })).toBeVisible();
+      await expect(ogrenci.getByText("Son teslim günü henüz belli değil")).toBeVisible();
+      await expect(ogrenci.getByRole("button", { name: "Belgelerimi gönder" })).toBeDisabled();
+      // Az sayfalı defter uyarılır
+      const defter = kart(ogrenci, "Staj defteri");
+      await defter.locator('input[type="file"]').setInputFiles({ name: "defter.pdf", mimeType: "application/pdf", buffer: bosPdf(5) });
+      await expect(defter.getByText(/Defterin 5 sayfa/)).toBeVisible();
+      await defter.locator('input[type="file"]').setInputFiles({ name: "defter.pdf", mimeType: "application/pdf", buffer: bosPdf(20) });
+      await expect(defter.getByText(/20 sayfa/)).toBeVisible();
+      await ogrenci.getByLabel("Vlog bağlantısı").fill("https://video.ornek.test/staj-vlogum");
+      await ogrenci.getByLabel("Danışmanın").selectOption({ label: "Danışman Hoca (deneme)" });
+      await ogrenci.getByRole("button", { name: "Kaydet", exact: true }).click();
+      await expect(ogrenci.getByText("Kaydedildi.")).toBeVisible();
+      await ogrenci.getByRole("button", { name: "Belgelerimi gönder" }).click();
+      await expect(ogrenci.getByText("Belgelerini gönderdin")).toBeVisible();
+      await yatayKaydirmaYok(ogrenci);
+
+      await page.goto("/hoca/basvurular");
+      await page.getByRole("button", { name: /^Değerlendirme/ }).click();
+      await page.getByRole("link", { name: "Deniz Uydurma başvurusunu incele" }).click();
+      const bolum = kart(page, "Staj sonu");
+      await expect(bolum.getByText("https://video.ornek.test/staj-vlogum")).toBeVisible();
+      // Defterde düzeltme istenir, öğrenci yeniden gönderir
+      await bolum.getByRole("button", { name: "Defterde düzeltme iste" }).click();
+      await bolum.getByLabel(/Öğrenci neyi düzeltsin/).fill("3. haftanın sayfalarında kaşe eksik.");
+      await bolum.getByRole("button", { name: "Öğrenciye gönder" }).click();
+      await ogrenci.reload();
+      await expect(ogrenci.getByText("3. haftanın sayfalarında kaşe eksik.")).toBeVisible();
+      await ogrenci.getByRole("button", { name: "Belgelerimi gönder" }).click();
+      await expect(ogrenci.getByText("Belgelerini gönderdin")).toBeVisible();
+
+      await page.reload();
+      await bolum.getByRole("button", { name: "Islak imzalı başvuru belgesi: teslim alındı" }).click();
+      await expect(bolum.getByRole("button", { name: "Islak imzalı başvuru belgesi: teslim işaretini kaldır" })).toBeVisible();
+      await bolum.getByRole("button", { name: "Sicil fişi (kapalı zarf): teslim alındı" }).click();
+      await expect(bolum.getByRole("button", { name: "Sicil fişi (kapalı zarf): teslim işaretini kaldır" })).toBeVisible();
+      for (const ad of ["Devam durumu", "Sorumluluk duygusu", "İşi vaktinde ve tam yapma", "Grup çalışmasına yatkınlık", "Kendisini geliştirme isteği"]) {
+        await bolum.getByLabel(ad).selectOption("B");
+      }
+      await bolum.getByRole("button", { name: "Notları kaydet" }).click();
+      await expect(bolum.getByText("Ortalama:")).toContainText("3");
+      await bolum.getByRole("button", { name: "Stajı kabul et" }).click();
+      await expect(bolum.getByText("Staj kabul edildi")).toBeVisible();
+      await yatayKaydirmaYok(page);
+
+      await ogrenci.reload();
+      await expect(ogrenci.getByText("Stajın kabul edildi")).toBeVisible();
+      await expect(ogrenci.getByText(/Sorumluluk duygusu/)).toHaveCount(0);       // sicil fişi gizli
+    } finally {
+      await ogrenci.close();
+      await page.request.put("/api/gelistirme/bugun", { data: { bugun: null } });
+    }
+  });
+
   test("dönem içi başvuruda ders programını, transkripti ve gün çakışmasını görüyor", async () => {
     await page.goto("/hoca/basvurular");
     await page.getByRole("link", { name: "Barış Hayalioğlu başvurusunu incele" }).first().click();
@@ -537,21 +601,21 @@ test.describe("komisyon üyesi", () => {
   test("panelden teslim süresini değiştiriyor, değişiklik geçmişte görünüyor", async () => {
     await page.getByRole("link", { name: "Yönetim paneli" }).click();
     await expect(page.getByRole("heading", { name: "Yönetim paneli" })).toBeVisible();
-    const kutu = page.getByRole("textbox", { name: /^Teslim süresi/ });
-    await expect(kutu).toHaveValue("2");
-    await kutu.fill("3");
+    const kutu = page.getByRole("textbox", { name: /^Defter ve sicil fişi teslim süresi/ });
+    await expect(kutu).toHaveValue("30");
+    await kutu.fill("45");
     await kutu.press("Enter");
     const cubuk = page.getByRole("region", { name: "Kaydedilmemiş değişiklik" });
-    await expect(cubuk.getByText("Teslim süresi: 2 ay → 3 ay")).toBeVisible();
+    await expect(cubuk.getByText("Defter ve sicil fişi teslim süresi: 30 gün → 45 gün")).toBeVisible();
     await expect(cubuk.getByText(/başvurunun durumu değişmez/)).toBeVisible();
     await cubuk.getByRole("button", { name: "Kaydet" }).click();
-    await expect(page.getByText("Teslim süresi kaydedildi.")).toBeVisible();
+    await expect(page.getByText("Defter ve sicil fişi teslim süresi kaydedildi.")).toBeVisible();
 
-    const satir = page.getByRole("region", { name: "Son değişiklikler" }).getByRole("row", { name: /Teslim süresi/ });
-    await expect(satir.getByRole("cell", { name: "2 ay" })).toBeVisible();
-    await expect(satir.getByRole("cell", { name: "3 ay" })).toBeVisible();
+    const satir = page.getByRole("region", { name: "Son değişiklikler" }).getByRole("row", { name: /Defter ve sicil fişi teslim süresi/ });
+    await expect(satir.getByRole("cell", { name: "30 gün" })).toBeVisible();
+    await expect(satir.getByRole("cell", { name: "45 gün" })).toBeVisible();
     await expect(satir.getByText("Komisyon Üyesi (deneme)")).toBeVisible();
-    await expect(page.getByRole("textbox", { name: /^Teslim süresi/ })).toHaveValue("3");
+    await expect(page.getByRole("textbox", { name: /^Defter ve sicil fişi teslim süresi/ })).toHaveValue("45");
   });
 
   test("resmî tatil ekliyor, onaylanmamış başvuruların bitişi yenileniyor; sonra siliyor", async () => {

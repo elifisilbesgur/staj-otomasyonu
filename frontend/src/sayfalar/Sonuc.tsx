@@ -16,6 +16,10 @@ const DURUM_ACIKLAMASI: Record<string, string> = {
   buroda: "Başvurun onaylandı ve staj bürosuna iletildi. Büro SGK girişini yapınca durumun \"Stajda\" olur.",
   stajda: "SGK girişin yapıldı. İyi stajlar!",
   reddedildi: "Başvurun reddedildi.",
+  belgeler_bekleniyor: "Stajın bitti. Defterini ve diğer belgelerini \"Staj sonu\" sayfasından teslim et.",
+  degerlendirmede: "Staj sonu belgelerin komisyonda.",
+  tamamlandi: "Stajın kabul edildi. OBS'ye danışmanın işleyecek.",
+  basarisiz: "Stajın kabul edilmedi. Ayrıntısı \"Staj sonu\" sayfasında.",
 };
 
 /** Hoca incelemeye almadan başvuru geri çekilir. Bu arada incelemeye alındıysa sunucu reddeder, ekran yenilenir. */
@@ -136,7 +140,7 @@ export function Sonuc() {
         <dl className="ozet">
           <div><dt>Tür</dt><dd>{STAJ_ADI[b.staj_turu]}, {b.kacinci_staj}. staj</dd></div>
           <div><dt>Başlama ve bitiş</dt><dd>{tamTarih(b.baslangic)} – {tamTarih(b.bitis)}</dd></div>
-          {b.son_teslim && <div><dt>Defter ve vlog için son gün</dt><dd>{tamTarihGun(b.son_teslim)}</dd></div>}
+          <div><dt>Defter ve vlog teslimi</dt><dd>{b.son_teslim ? `Son gün ${tamTarihGun(b.son_teslim)}` : b.teslim_kurali}</dd></div>
         </dl>
       </section>
     </>

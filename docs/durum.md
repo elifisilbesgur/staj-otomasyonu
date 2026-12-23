@@ -1,6 +1,6 @@
 # Durum (yeni oturumda önce bunu oku)
 
-Son güncelleme: 23 Aralık 2026. SGK giriş listesi ile iptal ve tarih talebi bitti, kullanıcının denemesi bekleniyor. Sıradaki: chatbot (planın 4. adımı).
+Son güncelleme: 23 Aralık 2026. Staj sonu (teslim süresi, defter, vlog, elden teslim, sicil fişi, sonuç) bitti, kullanıcının denemesi bekleniyor. Sırada hocanın kalan istekleri: bildirimler, soru-cevap, imza ve kaşe kontrolü, PWA ve Telegram, baştan sona test, yayın ve yedek; en sonda chatbot.
 
 ## Bitti
 - ADIM 1-2 (kullanıcı commitledi): API katmanı, adresler, giriş, ana sayfa, staj günleri, yükleme.
@@ -684,11 +684,47 @@ haftada görünür. Hatırlatmanın aynı gün ikinci kez gitmemesi işlem kayd�
 4. `e2e/testler/` — "Tarih değişikliği talebi senaryosu eklendi"
 5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "SGK ve talep kuralları güncellendi"
 
+## Staj sonu (23 Ara; bitti, commitlenmedi)
+Hocanın staj sonu istekleri (kalan promptların ilki).
+
+### Ne yapıldı
+- `app/staj_sonu.py`: teslim süresi (yazda güz yarıyılı + 30 gün, dönem içinde bitiş + 30 gün), istenen belgeler, öğrencinin yüklemesi ve
+  gönderimi, komisyonun elden teslim işareti, defteri isteme, düzeltme, sicil fişi notları, sonuç ve sonucu geri alma.
+- `app/staj_sonu_api.py`: öğrenci için `GET /api/staj-sonu`, belge yükleme, vlog ve danışman, gönderme; komisyon için
+  `/api/hoca/basvurular/{id}/staj-sonu/...` uçları.
+- `app/hatirlatma.py`: bütün hatırlatmalar tek yerde (başvuru son günü, düzeltme, onay gelmedi, SGK, teslim 10/3/1 gün ve süre geçince).
+- `staj_sonu` tablosu, `basarisiz` durumu, göç `d3b7f0a5c918` (ileri, geri, ileri denendi). Ayarlar: `teslim_suresi_gun` 30 (eski
+  `teslim_suresi_ay`'ın yerine), `teslim_hatirlatma_gun` 10, `en_buyuk_defter_mb` 50, `sicil_gecme_ortalamasi` 2.
+- Bölümün sitesindeki defter kapağı ve sayfa şablonu `bos_formlar/` içinde (kişisel üst bilgisi temizlendi), Belgeler sayfasından iner.
+- Ekran: öğrenci menüsüne "Staj sonu" sayfası (`sayfalar/StajSonu.tsx`); incelemeye "Staj sonu" bölümü (`sayfalar/hoca/StajSonuBolumu.tsx`);
+  "Başvurular"da "Değerlendirme" ve "Biten" sekmeleri. Öğrenci menüsünden "Ana sayfa" kalktı (logo oraya götürür), menü 1280 pikselde sığsın diye.
+- Başvuru formu açılınca da stajı biten başvuru "Belgeler bekleniyor" olur.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_staj_sonu.py`). Playwright 20 senaryo geçiyor (yeni: staj sonu baştan sona).
+
+### Nasıl denenir (staj sonu)
+1. Onaylı bir başvuru hazırla (SGK bölümündeki 1. adım).
+2. Geliştirmede bugünü stajın bitişinden sonraya al: `PUT /api/gelistirme/bugun` gövdesi `{"bugun": "2027-08-16"}` (API belgesinden).
+3. Öğrencide "Staj sonu": defter PDF'i, vlog bağlantısı, danışman, "Belgelerimi gönder".
+4. Komisyonda "Başvurular" > "Değerlendirme" > İncele > "Staj sonu": elden teslimi işaretle, notları seç, "Stajı kabul et". Danışmanın
+   bildirimlerine düşer.
+
+### Sınav için kısa özet (staj sonu)
+Staj bitince başvuru teslim aşamasına geçer. Öğrencinin yükledikleri okuma servisine gitmez; yalnızca PDF'in sayfa sayısı sayılır. Elden
+verilenler için komisyon işaret koyar, işaretin kimde ve ne zaman olduğu kayda geçer. Sicil fişinin notları yalnızca komisyona görünür.
+Bütün günler kabul edilince staj tamamlanır ve danışmana bildirim gider.
+
+### Commit önerisi (staj sonu, sırayla)
+1. `backend/app/`, `backend/alembic/versions/d3b7f0a5c918_staj_sonu.py`, `bos_formlar/Defter_*.docx` — "Staj sonu teslimi ve değerlendirmesi eklendi"
+2. `backend/tests/` — "Staj sonu testleri eklendi"
+3. `frontend/src/` — "Staj sonu ekranları eklendi"
+4. `e2e/testler/` — "Staj sonu senaryosu eklendi"
+5. `docs/güncel_ayarlar.md`, `docs/durum.md` — "Staj sonu kuralları yazıldı"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.
-- Rehberin 17. adımında teslim süresi sayıyla yazmaz, "Başvurum" sayfasına yönlendirir. Onaylı plandaki 1 aylık teslim süresi staj sonu
-  adımında (planın 6. adımı) işlenecek; `teslim_suresi_ay` şu an 2.
 - Onaylı planın sırası: chatbot, bildirim, staj sonu, yerel yapay zekâ ve PWA, prova.
 
 ## Dosyalar

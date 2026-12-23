@@ -14,6 +14,7 @@ import { Talepler } from "./Talepler";
 
 /** Onaydan sonraki, tarih değişikliği ya da iptal istenebilen durumlar */
 const ONAYLI = new Set(["onaylandi", "buroda", "stajda"]);
+const STAJ_SONU = new Set(["belgeler_bekleniyor", "degerlendirmede", "tamamlandi", "basarisiz"]);
 
 type Is = { baslik: string; metin: ReactNode; dugme?: { yazi: string; adres: string } };
 
@@ -43,6 +44,19 @@ function siradakiIs(form: BasvuruFormu | null, b: Basvuru | null, donem: Donem |
       baslik: "Staj başvurunu başlat",
       metin: `Adım adım tamamlanır. Yazdıkların taslak olarak kaydedilir, sonra kaldığın yerden devam edersin.${kapanis}`,
       dugme: { yazi: "Başvuruya başla", adres: ADRESLER.bilgiler },
+    };
+  }
+  if (STAJ_SONU.has(b.durum)) {
+    const metin: Record<string, string> = {
+      belgeler_bekleniyor: `Defterini${b.son_teslim ? ` ${tamTarihGun(b.son_teslim)} gününe kadar` : ""} teslim et.`,
+      degerlendirmede: "Belgelerini gönderdin, komisyon değerlendiriyor.",
+      tamamlandi: "Stajın kabul edildi. OBS'ye danışmanın işleyecek.",
+      basarisiz: "Ayrıntısı Staj sonu sayfasında.",
+    };
+    return {
+      baslik: b.durum === "belgeler_bekleniyor" ? "Stajın bitti, belgelerini teslim et" : `Stajın: ${b.durum_metni}`,
+      metin: metin[b.durum],
+      dugme: { yazi: "Staj sonu sayfası", adres: ADRESLER.stajSonu },
     };
   }
   if (!OGRENCIDE.has(b.durum)) {
@@ -213,7 +227,7 @@ function OzetKartlari({ basvuru, donem }: { basvuru: Basvuru | null; donem: Done
         <div className="kart ozet-kart">
           <span className="etiket">Defter ve vlog teslimi</span>
           <span className="deger">{basvuru.son_teslim ? tamTarih(basvuru.son_teslim) : "Staj bitince"}</span>
-          <span className="alt">{basvuru.son_teslim ? "Son gün" : "Staj günlerine göre hesaplanır"}</span>
+          <span className="alt">{basvuru.son_teslim ? "Son gün" : basvuru.teslim_kurali}</span>
         </div>
       )}
     </div>
@@ -342,8 +356,8 @@ export function AnaSayfa({ kullanici, kullaniciDegisti }: { kullanici: Kullanici
                 ? <div><dt>Staj günleri</dt><dd>{basvuru.isaretli_gunler.map((g) => STAJ_GUNLERI[g]).join(", ")}</dd></div>
                 : <div><dt>Cumartesi</dt><dd>{basvuru.cumartesi ? "Çalışılıyor" : "Çalışılmıyor"}</dd></div>}
               <div><dt>Durum</dt><dd>{basvuru.durum_metni}</dd></div>
-              {basvuru.son_teslim && (
-                <div><dt>Defter ve vlog için son gün</dt><dd>{tamTarihGun(basvuru.son_teslim)}</dd></div>
+              {!OGRENCIDE.has(basvuru.durum) && basvuru.durum !== "reddedildi" && (
+                <div><dt>Defter ve vlog teslimi</dt><dd>{basvuru.son_teslim ? `Son gün ${tamTarihGun(basvuru.son_teslim)}` : basvuru.teslim_kurali}</dd></div>
               )}
             </dl>
             {degisebilir && !adimKilitli(basvuru, ADRESLER.gunler) && <Bag href={ADRESLER.gunler}>Staj günlerini değiştir</Bag>}

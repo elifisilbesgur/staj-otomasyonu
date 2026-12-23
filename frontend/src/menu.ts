@@ -28,6 +28,7 @@ export const MENU: MenuOgesi[] = [
     ad: "Başvuru formu", adres: ADRESLER.form, kimin: "ogrenci", hazir: true,
     altSayfalar: [ADRESLER.bilgiler, ADRESLER.isyeri, ADRESLER.yetkili, ADRESLER.gunler, ADRESLER.okulBelgeleri, ADRESLER.belgeler, ADRESLER.ek3],
   },
+  { ad: "Staj sonu", adres: ADRESLER.stajSonu, kimin: "ogrenci", hazir: true },
 
   { ad: "Başvurular", adres: ADRESLER.hocaBasvurular, kimin: "hoca", hazir: true },
   { ad: "Toplu işlem", adres: ADRESLER.topluIslem, kimin: "hoca", roller: [...KOMISYON_ROLLERI, "buro"], hazir: true },

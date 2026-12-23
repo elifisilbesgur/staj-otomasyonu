@@ -42,7 +42,8 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
   const hoca = !!kullanici && HOCA_ROLLERI.includes(kullanici.rol);
   const gorunen = MENU.filter((o) => o.hazir);
   // Hoca menüsü dolu olduğu için genel sayfalardan yalnızca ana sayfa görünür; ötekilere oradan gidilir.
-  const genel = gorunen.filter((o) => o.kimin === "herkes" && (!hoca || o.adres === ADRESLER.portal));
+  // Öğrencide ana sayfaya logodan gidilir; menü dar ekranda sığsın diye ayrıca yazılmaz.
+  const genel = gorunen.filter((o) => o.kimin === "herkes" && (hoca ? o.adres === ADRESLER.portal : !ogrenci || o.adres !== ADRESLER.portal));
   const ogrenciye = ogrenci ? gorunen.filter((o) => o.kimin === "ogrenci") : [];
   const hocaya = hoca
     ? gorunen.filter((o) => hocaOgesiAcik(o, kullanici!.rol))

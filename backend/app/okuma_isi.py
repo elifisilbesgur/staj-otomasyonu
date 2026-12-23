@@ -22,7 +22,7 @@ from datetime import timedelta
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
-from app import ayarlar, saat, sgk_listesi, sifreleme
+from app import ayarlar, hatirlatma, saat, sifreleme
 from app.basvuru_islemleri import islem_yaz, yeniden_kontrol
 from app.belge_dosyasi import yol
 from app.modeller import Belge, Okuma, OkumaDurumu
@@ -173,7 +173,7 @@ def bekleyenleri_isle(
 # --- zamanlayıcı ---------------------------------------------------------------------
 
 _zamanlayici = None
-SGK_ARALIK_DK = 5          # hatırlatma günde en çok bir kez gider; sık bakmak yalnızca gecikmeyi önler
+HATIRLATMA_ARALIK_DK = 5          # hatırlatma günde en çok bir kez gider; sık bakmak yalnızca gecikmeyi önler
 
 
 def zamanlayiciyi_baslat() -> None:
@@ -193,7 +193,7 @@ def zamanlayiciyi_baslat() -> None:
         max_instances=1, coalesce=True, next_run_time=saat.simdi(),
     )
     _zamanlayici.add_job(
-        sgk_listesi.hatirlat_ve_gonder, "interval", minutes=SGK_ARALIK_DK, id="sgk_hatirlatma",
+        hatirlatma.calistir_ve_gonder, "interval", minutes=HATIRLATMA_ARALIK_DK, id="hatirlatma",
         max_instances=1, coalesce=True, next_run_time=saat.simdi(),
     )
     _zamanlayici.start()
