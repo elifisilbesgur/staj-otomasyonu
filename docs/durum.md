@@ -849,6 +849,21 @@ Bunların kodu sahte servislerle sınandı; ayarlar girilince elle denenmeli.
 1. `yayin/`, `.env.example`, `.gitignore` — "Sunucuda HTTPS ile yayın ve yedekleme eklendi"
 2. `backend/tests/test_bastan_sona.py`, `backend/requirements.txt`, `e2e/` — "Baştan sona senaryolar eklendi"
 
+## Staj sohbeti / chatbot (24 Ara; bitti, commitlenmedi)
+- `app/sohbet.py`, `app/sohbet_api.py` (`POST /api/sohbet`, giriş ister, saatte 30 soru): güncel_ayarlar.md bölümlere ayrılır,
+  soruya en yakın 6 bölüm + panel değerleri + yayındaki soru-cevaplar yapay zekâya verilir. Cevap kaynak kimliği göstermezse
+  ya da verilmemiş kaynak gösterirse "bilmiyorum" sayılır. Staj dışı soru reddedilir.
+- Ön yüz: `sayfalar/Sohbet.tsx`, `src/sohbet.ts` (yapay zekâ kapalıyken rehberde ve soru-cevapta yerel arama).
+  Staj rehberinde ve staj tarihleri adımında (ekrandaki tarihlerle).
+- Düzeltme: soru-cevap ve sohbetteki gizleme 12 haneli öğrenci numarasını gizlemiyordu (9-11 hane aranıyordu).
+- Testler: `test_sohbet.py` (15 soruluk deneme setinde doğru bölüm kaynaklarda; kaynaksız cevap gösterilmiyor), Playwright 21.
+
+### Commit önerisi
+1. `backend/app/sohbet*.py`, `backend/app/main.py`, `backend/app/soru_cevap.py` — "Staj sohbeti eklendi"
+2. `backend/tests/test_sohbet.py` — "Staj sohbeti testleri eklendi"
+3. `frontend/src/`, `e2e/testler/` — "Sohbet kutusu rehbere ve tarih ekranına eklendi"
+4. `docs/` — "Sohbet kuralları yazıldı"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

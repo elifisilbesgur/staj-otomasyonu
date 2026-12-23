@@ -863,6 +863,13 @@ export type KomisyonSorusu = {
 export type TopluSoruSonucu = { eklenen: number; atlanan: { satir: number; neden: string }[] };
 
 export const soruCevapListesi = (ara = "") => al<YayindakiSoru[]>(`/api/soru-cevap${ara ? `?ara=${encodeURIComponent(ara)}` : ""}`);
+export type SohbetCevabi = {
+  durum: "cevap" | "bilinmiyor" | "kapsam_disi" | "hata" | "kapali";
+  cevap: string;
+  kaynaklar: { baslik: string }[];
+};
+export const sohbetSor = (soru: string, baglam: string, gecmis: { soru: string; cevap: string }[]) =>
+  istek<SohbetCevabi>("/api/sohbet", { soru, baglam, gecmis });
 export const soruSor = (metin: string, yine_de_sor = false) => istek<SoruSonucu>("/api/soru-cevap/sorular", { metin, yine_de_sor });
 export const sorularim = () => al<SorumBilgisi[]>("/api/soru-cevap/sorularim");
 export const tatminOlmadim = (id: number) => istek<SorumBilgisi>(`/api/soru-cevap/sorular/${id}/tatmin-olmadim`);

@@ -18,6 +18,7 @@ from app.hesap_api import router as hesap_router
 from app.hoca_api import ROL_METINLERI, router as hoca_router
 from app.portal_api import router as portal_router
 from app.soru_cevap_api import router as soru_cevap_router
+from app.sohbet_api import router as sohbet_router
 from app.imza_kontrolu_api import router as imza_kontrolu_router
 from app.staj_sonu_api import router as staj_sonu_router
 from app.talep_api import router as talep_router
@@ -52,6 +53,7 @@ app.include_router(hesap_router)
 app.include_router(microsoft_router)
 app.include_router(portal_router)
 app.include_router(soru_cevap_router)
+app.include_router(sohbet_router)
 app.include_router(imza_kontrolu_router)
 
 

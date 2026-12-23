@@ -7,6 +7,7 @@ import { gunAy, gunAyHafta, gunOku, KISA_GUNLER, kisaGunAy, tamTarih } from "../
 import { STAJ_ADI, STAJ_GUNLERI } from "../durum";
 import { Kutu, SureUyarisi } from "../ortak";
 import { ADRESLER, Bag, git } from "../yonlendirme";
+import { Sohbet } from "./Sohbet";
 
 type Onizleme = { gunler: Gunler | null; hata: string; uygunIlkGun: string | null };
 
@@ -364,6 +365,22 @@ function Tarihler({ veri }: { veri: AdimVerisi }) {
           </div>
         </section>
       </div>
+      <Sohbet kullanici="ogrenci" baslik="Tarihlerle ilgili sorun mu var?" baglam={tarihBaglami(tur, onizleme)} />
     </>
   );
+}
+
+/** Sohbete verilen ekran bilgisi: seçilen tür, başlangıç, bitiş ve sayılmayan günler. Kişisel bilgi yok. */
+function tarihBaglami(tur: StajTuru, o: Onizleme): string {
+  const parca = [`Staj türü: ${STAJ_ADI[tur]}`];
+  if (o.gunler) {
+    parca.push(`Başlangıç: ${tamTarih(o.gunler.baslangic)}`, `Bitiş: ${tamTarih(o.gunler.bitis)}`);
+    for (const s of o.gunler.sayilmayanlar) {
+      parca.push(`${s.baslik}: ${s.gunler.map((g) => `${tamTarih(g.tarih)}${g.ad ? ` (${g.ad})` : ""}`).join(", ")}`);
+    }
+    if (o.gunler.sure_uyarisi) parca.push(`Uyarı: ${o.gunler.sure_uyarisi}`);
+  } else if (o.hata) {
+    parca.push(`Ekrandaki hata: ${o.hata}`);
+  }
+  return parca.join("\n").slice(0, 2500);
 }

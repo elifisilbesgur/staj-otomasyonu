@@ -1,10 +1,12 @@
 // Girişsiz açılan staj rehberi: 17 adım, dört bölüm. Adımlar kapalı gelir, tıklayınca ayrıntısı açılır.
 import { useState } from "react";
+import type { Kullanici } from "../api";
 import { usePortal } from "../kancalar";
 import { Kutu, Rozet, SayfaBasi, Yukleniyor } from "../ortak";
 import { rehber } from "../rehber";
+import { Sohbet } from "./Sohbet";
 
-export function Rehber() {
+export function Rehber({ kullanici }: { kullanici: Kullanici | null }) {
   const { veri, hata } = usePortal();
   const [acik, setAcik] = useState<Set<number>>(new Set([1]));
   const bolumler = veri?.kurallar ? rehber(veri.kurallar, veri.yaz) : [];
@@ -61,6 +63,7 @@ export function Rehber() {
           </ol>
         </section>
       ))}
+      <Sohbet kullanici={kullanici} />
     </>
   );
 }

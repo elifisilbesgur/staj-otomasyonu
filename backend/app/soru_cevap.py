@@ -55,7 +55,7 @@ DURUM_METINLERI = {
 _GIZLENECEKLER = [
     re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+"),                            # e-posta
     re.compile(r"(?<!\d)(\+?90[\s-]?)?0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)"),  # cep telefonu
-    re.compile(r"(?<!\d)\d{9,11}(?!\d)"),                                 # T.C. kimlik no, öğrenci no
+    re.compile(r"(?<!\d)\d{9,12}(?!\d)"),                                 # T.C. kimlik no (11), öğrenci no (12)
     re.compile(r"\bTR\d{2}[\s\d]{20,30}\b", re.IGNORECASE),               # IBAN
 ]
 

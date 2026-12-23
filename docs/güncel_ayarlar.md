@@ -1,6 +1,8 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 15. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 24 Aralık 2026, 16. sürüm.
+
+**24 Aralık 2026 (16. sürüm):** Staj sohbeti (chatbot) eklendi (9. bölüm).
 
 **23 Aralık 2026 (15. sürüm):** Telegram, telefon bildirimi (PWA) ve komisyon için Teams eklendi (10. bölüm).
 
@@ -255,6 +257,15 @@ Hocanın isteği (23 Aralık 2026). Bütün öğrencilerin görebildiği soru-ce
 | Geçmiş yıllar | Excel ya da CSV; başlıklar Soru, Cevap, (Yıl). Aynı soru ve cevap ikinci kez eklenmez | Hocanın isteği |
 | Gizlilik | Soranın kim olduğu hiçbir ekranda (komisyonda da) görünmez. Sorudaki T.C. no, telefon, e-posta ve öğrenci no gösterilirken ve yapay zekâya giderken "[gizlendi]" olur | Hocanın isteği |
 | Sağlayıcı | `.env`: `YAPAY_ZEKA_SAGLAYICI` (claude, gemini ya da boş), `YAPAY_ZEKA_MODELI`. Boşsa kapalıdır | Öneri |
+
+### Staj sohbeti (chatbot)
+
+- Sayfanın içinde bir kutudur, yüzen balon değildir: staj rehberinde ve staj tarihleri adımında. **Karar** (22 Aralık 2026)
+- Kaynağı bu dosyanın bölümleri, panelin güncel değerleri ve komisyonun yayındaki cevaplarıdır. Her cevap dayandığı bölümü gösterir; kaynak göstermeyen cevap gösterilmez, "bulamadım" yazar. **Karar**
+- Staj dışı soruya cevap vermez. Kişisel bilgi (TC, telefon, e-posta, öğrenci no) yapay zekâya gitmeden gizlenir. **Karar**
+- Hiçbir şey kaydedilmez, komisyona gitmez. Cevap bulunamazsa öğrenci "Komisyona sor" ile soru-cevap bölümüne gönderir. **Karar**
+- Yapay zekâ kapalıysa ya da giriş yapılmamışsa rehberde ve soru-cevapta arar. Kişi başına saatte en çok 30 soru. **Karar**
+- Tarih ekranında seçilen başlangıç, bitiş ve sayılmayan günler de kaynak olarak verilir. **Karar**
 
 ## 10. Bildirim
 

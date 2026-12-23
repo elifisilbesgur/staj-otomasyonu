@@ -837,3 +837,18 @@ main:has(> .giris-sahne) { max-width: none; padding: 0; }
 /* İmza ve kaşe kontrolü */
 .imza-kontrolu { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
 .imza-kontrolu li { display: grid; gap: 2px; }
+
+/* Staj sohbeti (sayfanın içinde) */
+.sohbet-ornekler { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sohbet-mesajlar { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-height: 480px; overflow-y: auto; }
+.sohbet-mesajlar:empty { display: none; }
+.sohbet-soru { margin: 0 0 6px auto; max-width: 85%; width: fit-content; padding: 10px 14px; border-radius: 14px 14px 4px 14px;
+  background: var(--ana); color: var(--ana-ustu); overflow-wrap: anywhere; }
+.sohbet-cevap { max-width: 92%; padding: 10px 14px; border-radius: 14px 14px 14px 4px; background: var(--ana-acik);
+  border: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+.sohbet-cevap > p { margin: 0 0 6px; }
+.sohbet-cevap > p:last-child { margin-bottom: 0; }
+.sohbet-cevap ul { margin: 4px 0 8px; padding-left: 20px; }
+.sohbet-kaynak { font-size: 13px; color: var(--soluk); }
+.sohbet-girdi { display: flex; gap: 8px; margin-top: 14px; }
+.sohbet-girdi input { flex: 1; min-width: 0; }

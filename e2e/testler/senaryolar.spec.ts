@@ -229,6 +229,14 @@ test("11: pazartesi dışında başlıyor; gerekçe istenir, sayılmayan günler
 
   await page.goto("/basvurum/staj-gunleri");
   await expect(gerekce).toHaveValue("İşyeri o hafta salı günü açılıyor.");
+
+  // Tarih ekranındaki sohbet: yapay zekâ kapalıyken rehberden bulur; öğrenci isterse komisyona sorabilir
+  const sohbet = page.getByRole("region", { name: "Tarihlerle ilgili sorun mu var?" });
+  await sohbet.getByLabel("Sorun").fill("Pazar günleri ve resmî tatiller sayılır mı?");
+  await sohbet.getByRole("button", { name: "Sor", exact: true }).click();
+  await expect(sohbet.getByText(/adım: Staj günlerini belirle/)).toBeVisible();
+  await expect(sohbet.getByRole("button", { name: "Komisyona sor" })).toBeVisible();
+  await yatayKaydirmaYok(page);
 });
 
 test("tema düğmesi açık ve koyu tema arasında geçiyor, seçim hatırlanıyor", async ({ page }) => {
@@ -297,6 +305,17 @@ test("portal: giriş yapmadan ana sayfa, 17 adımlık rehber ve belgeler açıl�
   await expect(page.getByText("SGK girişin yapılmadan staja başlama.")).toBeVisible();
   await page.getByRole("button", { name: "Hepsini aç" }).click();
   await expect(page.locator(".rehber-adim[open]")).toHaveCount(17);
+
+  // Sohbet kutusu: girişsiz ve yapay zekâ kapalıyken rehberde arar, kaynağını gösterir; staj dışı soruda bir şey uydurmaz
+  const sohbet = page.getByRole("region", { name: "Staj asistanına sor" });
+  await sohbet.getByLabel("Sorun").fill("Cumartesi çalışırsam sayılır mı?");
+  await sohbet.getByRole("button", { name: "Sor", exact: true }).click();
+  await expect(sohbet.getByText("Bununla ilgili bulduklarım:")).toBeVisible();
+  await expect(sohbet.getByText(/Staj rehberi, \d+\. adım: Staj günlerini belirle/)).toBeVisible();
+  await sohbet.getByLabel("Sorun").fill("Yarın hava nasıl olacak?");
+  await sohbet.getByRole("button", { name: "Sor", exact: true }).click();
+  await expect(sohbet.getByText("Rehberde ve soru-cevapta buna uyan bir şey bulamadım.")).toBeVisible();
+  await expect(sohbet.getByRole("button", { name: "Komisyona sor" })).toHaveCount(0);     // girişsiz
 
   await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Belgeler" }).click();
   await expect(page.getByRole("link", { name: "Staj El Kitabı" })).toHaveAttribute("href", /\.pdf$/);

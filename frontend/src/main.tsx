@@ -128,7 +128,7 @@ function Uygulama() {
     return (
       <Cerceve kullanici={kullanici} cikisYap={cikisYap}>
         {adres === ADRESLER.portal ? <Portal kullanici={kullanici} />
-          : adres === ADRESLER.rehber ? <Rehber />
+          : adres === ADRESLER.rehber ? <Rehber kullanici={kullanici} />
           : adres === ADRESLER.formlar ? <Formlar />
           : adres === ADRESLER.soruCevap ? <SoruCevap kullanici={kullanici} />
           : <BizeUlasin />}
