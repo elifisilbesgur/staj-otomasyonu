@@ -823,3 +823,40 @@ export function sicilFisiYukle(id: number, dosya: File) {
 }
 export const stajSonucu = (id: number, kabul_gun: number, notu: string | null) => istek<Inceleme>(ss(id, "sonuc"), { kabul_gun, notu });
 export const sonucuGeriAl = (id: number, notu: string) => istek<Inceleme>(ss(id, "sonuc-geri-al"), { notu });
+
+// --- soru-cevap ---
+
+export type YayindakiSoru = { id: number; soru: string; cevap: string; yil: string | null; tarih: string | null };
+export type SoruDurumu = "komisyonda" | "yapay_zeka" | "cevaplandi";
+export type SorumBilgisi = {
+  id: number; soru: string; durum: SoruDurumu; durum_metni: string; zaman: string; cevap: string | null;
+  yayinda: boolean; yapay_zeka_cevabi: string | null; tatmin_olmadi: boolean;
+};
+export type SoruSonucu =
+  | { tur: "benzer"; sorular: YayindakiSoru[] }
+  | { tur: "yapay_zeka" | "komisyonda"; soru: SorumBilgisi };
+export type KomisyonSorusu = {
+  id: number; soru: string; durum: SoruDurumu; durum_metni: string; zaman: string; cevap: string | null;
+  yapay_zeka_cevabi: string | null; yapay_zeka_gerekcesi: string | null;
+  yapay_zeka_sonucu: "kapali" | "emin" | "emin_degil" | "hata" | null;
+  tatmin_olmadi: boolean; kaynak: "ogrenci" | "gecmis_yil"; yil: string | null; yayinda: boolean;
+  ogrenci_sordu: boolean; cevap_zamani: string | null;
+};
+export type TopluSoruSonucu = { eklenen: number; atlanan: { satir: number; neden: string }[] };
+
+export const soruCevapListesi = (ara = "") => al<YayindakiSoru[]>(`/api/soru-cevap${ara ? `?ara=${encodeURIComponent(ara)}` : ""}`);
+export const soruSor = (metin: string, yine_de_sor = false) => istek<SoruSonucu>("/api/soru-cevap/sorular", { metin, yine_de_sor });
+export const sorularim = () => al<SorumBilgisi[]>("/api/soru-cevap/sorularim");
+export const tatminOlmadim = (id: number) => istek<SorumBilgisi>(`/api/soru-cevap/sorular/${id}/tatmin-olmadim`);
+export const komisyonSorulari = (durum: "bekleyen" | "cevaplandi" | "hepsi") =>
+  al<{ sorular: KomisyonSorusu[]; bekleyen: number }>(`/api/hoca/soru-cevap?durum=${durum}`);
+export const soruyuCevapla = (id: number, cevap: string, soru: string | null, yayinla: boolean) =>
+  istek<KomisyonSorusu>(`/api/hoca/soru-cevap/${id}/cevap`, { cevap, soru, yayinla });
+export const soruYayini = (id: number, yayinda: boolean) => istek<KomisyonSorusu>(`/api/hoca/soru-cevap/${id}/yayin`, { yayinda });
+export function topluSoruYukle(dosya: File, yayinla: boolean) {
+  const form = new FormData();
+  form.append("dosya", dosya);
+  form.append("yayinla", String(yayinla));
+  return istek<TopluSoruSonucu>("/api/hoca/soru-cevap/toplu", form);
+}
+export const ORNEK_SORU_DOSYASI = "/api/hoca/soru-cevap/ornek.csv";

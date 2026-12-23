@@ -744,6 +744,32 @@ pytest'in bütün testleri geçiyor (yeni: `test_bildirimler.py`). Playwright 20
 3. `frontend/src/` — "Bildirim sayfası ve zil eklendi"
 4. `docs/` — "Bildirim kuralları yazıldı"
 
+## Soru-cevap (23 Ara; bitti, commitlenmedi)
+Hocanın soru-cevap isteği.
+
+### Ne yapıldı
+- `app/soru_cevap.py`: benzer soru arama (kelime köklerinin örtüşmesi), yapay zekâya sorma, komisyona gönderme, komisyonun cevabı,
+  yayına alma, geçmiş yılların toplu yüklenmesi, kişisel bilgiyi gizleme.
+- `app/okuma/yapay_zeka.py`: soru-cevabın ve sıradaki imza/kaşe kontrolünün kullanacağı yapay zekâ bağlantısı (Claude ve Gemini).
+  `.env`'de `YAPAY_ZEKA_SAGLAYICI` boşsa kapalıdır; anahtarlar yalnızca `STAJ_CLAUDE_KEY` ve `STAJ_GEMINI_KEY`'den okunur.
+- `app/soru_cevap_api.py`: herkese açık liste ve arama, öğrencinin sorusu, "tatmin olmadım", komisyonun listesi, cevabı, yayını,
+  toplu yükleme ve örnek CSV.
+- `sorular` tablosu, göç `a4c8e2f1b735` (ileri, geri, ileri denendi). Backend `docs/` klasörünü salt okunur görür (kaynak belge).
+- Ekran: girişsiz "Soru-cevap" sayfası (`sayfalar/SoruCevap.tsx`); komisyon menüsünde "Sorular" (`sayfalar/hoca/Sorular.tsx`).
+  Menü 1280 pikselde sığsın diye öğrenci menüsünden "Bize ulaşın", komisyon menüsünden "Ana sayfa" kalktı (ana sayfadan ve logodan gidilir).
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_soru_cevap.py`; yapay zekâ sahtedir, internete çıkmaz). Playwright 21 senaryo geçiyor
+(yeni: soru-cevap baştan sona).
+
+### Commit önerisi (soru-cevap, sırayla)
+1. `backend/app/`, `backend/alembic/versions/a4c8e2f1b735_soru_cevap.py`, `backend/requirements.txt`, `.env.example`,
+   `docker-compose*.yml` — "Soru-cevap bölümü eklendi"
+2. `backend/tests/test_soru_cevap.py` — "Soru-cevap testleri eklendi"
+3. `frontend/src/` — "Soru-cevap ekranları eklendi"
+4. `e2e/testler/` — "Soru-cevap senaryosu eklendi"
+5. `docs/` — "Soru-cevap kuralları yazıldı"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

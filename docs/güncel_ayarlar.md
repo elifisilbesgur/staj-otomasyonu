@@ -1,6 +1,8 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 13. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 14. sürüm.
+
+**23 Aralık 2026 (14. sürüm):** Hocanın soru-cevap isteği eklendi (9. bölüm, "Soru-cevap").
 
 **23 Aralık 2026 kararı (13. sürüm):** Hocanın staj sonu kuralları geldi (11. bölüm). Teslim süresi yaz stajında güz yarıyılı başladıktan, dönem içi stajda staj bittikten sonra **30 gün**. Defter tek PDF yüklenir; başvuru belgesi ve sicil fişi elden teslim edilir.
 
@@ -222,6 +224,22 @@ Diğer bütün alanlar zorunludur. Tam liste tablonun "Form alanları" sayfasın
 Gerçek formla testte rıza yazılı alınmalı, işyeri yetkilisinin bilgileri ve IBAN kapatılmalı; öğrencinin rızası yalnızca kendi bilgilerini kapsar.
 
 Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor. İleride açılırsa önce üniversitenin KVKK birimine sorulur: [Yurt dışına aktarım yönetmeliğinin 16. maddesine](https://www.alomaliye.com/2024/07/10/kisisel-verilerin-yurt-disina-aktarilmasi/) göre açık rıza yalnızca tek ya da birkaç seferlik aktarımlarda geçerli; kamu kurumları da kamu hukukuna tabi işlerinde buna dayanamıyor.
+
+### Soru-cevap
+
+Hocanın isteği (23 Aralık 2026). Bütün öğrencilerin görebildiği soru-cevap bölümü.
+
+| Ayar | Değer | Durum |
+|---|---|---|
+| Kim okur | Herkes, giriş yapmadan; yalnızca komisyonun cevapladığı ve yayına aldığı sorular | Öneri (elif onaylamadı) |
+| Kim sorar | Giriş yapmış öğrenci | Hocanın isteği |
+| Benzer soru | Önce yayındaki sorulara bakılır, benzeri varsa "Daha önce soruldu, böyle cevaplandı" gösterilir, soru kaydedilmez | Hocanın isteği |
+| Yapay zekâ cevabı | Kaynak: bu dosya, panelin güncel ayarları ve yayındaki cevaplar. Yalnızca eminse gösterilir, "yapay zekâ cevabı, komisyon değiştirebilir" yazar, komisyona bildirilir | Hocanın isteği |
+| Komisyona gider | Yapay zekâ emin değilse, çalışmazsa, kapalıysa ya da öğrenci tatmin olmazsa | Hocanın isteği |
+| Komisyonun cevabı | Onaylar ya da değiştirir; cevap öğrenciye bildirilir, "yayınla" seçiliyse listeye girer | Hocanın isteği |
+| Geçmiş yıllar | Excel ya da CSV; başlıklar Soru, Cevap, (Yıl). Aynı soru ve cevap ikinci kez eklenmez | Hocanın isteği |
+| Gizlilik | Soranın kim olduğu hiçbir ekranda (komisyonda da) görünmez. Sorudaki T.C. no, telefon, e-posta ve öğrenci no gösterilirken ve yapay zekâya giderken "[gizlendi]" olur | Hocanın isteği |
+| Sağlayıcı | `.env`: `YAPAY_ZEKA_SAGLAYICI` (claude, gemini ya da boş), `YAPAY_ZEKA_MODELI`. Boşsa kapalıdır | Öneri |
 
 ## 10. Bildirim
 

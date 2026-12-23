@@ -31,6 +31,12 @@ class Yapilandirma(BaseSettings):
     okuma_zamanlayici: bool = True
     okuma_kuyruk_aralik_sn: int = 60
     okuma_yeniden_deneme_dk: int = 10
+    # Soru-cevap ve imza/kaşe kontrolünün yapay zekâsı: claude, gemini ya da boş (kapalı, iş elle yapılır).
+    # Model boşsa claude için claude-opus-5-6, gemini için OKUMA_MODELI.
+    yapay_zeka_saglayici: str = ""
+    yapay_zeka_modeli: str = ""
+    # Soru-cevapta yapay zekâya kaynak olarak verilen belgelerin klasörü (güncel_ayarlar.md)
+    kaynak_belgeler_klasoru: str = "../docs"
     ornek_formlar_klasoru: str = "../ornek_formlar"
     bos_formlar_klasoru: str = "../bos_formlar"
     jwt_gizli_anahtar: str

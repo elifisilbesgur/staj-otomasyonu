@@ -614,6 +614,51 @@ test.describe("komisyon üyesi", () => {
     await ziyaretci.close();
   });
 
+  test("soru-cevap: öğrenci soruyor, komisyon cevaplıyor; cevap herkese açık listede, soranın adı yok", async ({ browser }) => {
+    const ogrenci = await browser.newPage({ storageState: oturum1 });
+    try {
+      await ogrenci.goto("/soru-cevap");
+      await ogrenci.getByLabel("Sorun").fill("Staj yerini değiştirmek istersem ne yapmalıyım?");
+      await ogrenci.getByRole("button", { name: "Sor", exact: true }).click();
+      // Deneme ortamında yapay zekâ kapalı: soru komisyona gider
+      await expect(ogrenci.getByText("Sorun komisyona gönderildi")).toBeVisible();
+      await expect(kart(ogrenci, "Sorularım").getByText("Komisyonun cevabı bekleniyor")).toBeVisible();
+      await yatayKaydirmaYok(ogrenci);
+
+      await page.goto("/hoca/soru-cevap");
+      await expect(page.getByRole("button", { name: "Bekleyen 1" })).toBeVisible();
+      await expect(page.getByText("Yapay zekâ kapalı")).toBeVisible();
+      await expect(page.getByText("Deniz Uydurma")).toHaveCount(0);
+      await page.getByLabel("Cevap").fill("Önce komisyona iptal ya da tarih değişikliği talebi gönder.");
+      await page.getByRole("button", { name: "Cevapla", exact: true }).click();
+      await expect(page.getByText("Soru cevaplandı.")).toBeVisible();
+      await yatayKaydirmaYok(page);
+
+      const csv = "Soru;Cevap;Yıl\nStaj sigortasını kim yapar?;Üniversite yapar.;2025\n";
+      await page.getByLabel("Dosya").setInputFiles({ name: "gecmis.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      await page.getByRole("button", { name: "Yükle" }).click();
+      await expect(page.getByText("1 soru eklendi.")).toBeVisible();
+
+      await ogrenci.reload();
+      await expect(kart(ogrenci, "Sorularım").getByText("Önce komisyona iptal ya da tarih değişikliği talebi gönder.")).toBeVisible();
+      // Aynı soru yeniden sorulunca eski cevap gösterilir
+      await ogrenci.getByLabel("Sorun").fill("Staj yerimi değiştirmek istersem ne yapmalıyım?");
+      await ogrenci.getByRole("button", { name: "Sor", exact: true }).click();
+      await expect(ogrenci.getByText("Daha önce soruldu, böyle cevaplandı")).toBeVisible();
+
+      const ziyaretci = await browser.newPage();
+      await ziyaretci.goto("/soru-cevap");
+      await expect(ziyaretci.getByText("Soru sormak için")).toBeVisible();
+      await ziyaretci.getByLabel("Ara").fill("sigorta");
+      await ziyaretci.getByText("Staj sigortasını kim yapar?").click();
+      await expect(ziyaretci.getByText("Üniversite yapar.")).toBeVisible();
+      await expect(ziyaretci.getByText("Deniz Uydurma")).toHaveCount(0);
+      await ziyaretci.close();
+    } finally {
+      await ogrenci.close();
+    }
+  });
+
   test("panelden teslim süresini değiştiriyor, değişiklik geçmişte görünüyor", async () => {
     await page.getByRole("link", { name: "Yönetim paneli" }).click();
     await expect(page.getByRole("heading", { name: "Yönetim paneli" })).toBeVisible();

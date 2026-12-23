@@ -514,6 +514,33 @@ class BildirimGonderimi(Taban):
     bildirim: Mapped[Bildirim] = relationship(back_populates="gonderimler")
 
 
+class Soru(Taban):
+    """Soru-cevap bölümündeki soru (app.soru_cevap). Soranın kim olduğu hiçbir ekranda gösterilmez;
+    soran_id yalnızca cevap gelince ona bildirim gitsin diye tutulur."""
+
+    __tablename__ = "sorular"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    metin: Mapped[str] = mapped_column(Text)
+    # komisyonda (cevap bekliyor), yapay_zeka (yapay zekâ cevapladı, komisyon bakacak), cevaplandi
+    durum: Mapped[str] = mapped_column(String(20), index=True)
+    cevap: Mapped[str | None] = mapped_column(Text)
+    # Yapay zekânın cevabı; komisyon değiştirse de saklanır
+    yapay_zeka_cevabi: Mapped[str | None] = mapped_column(Text)
+    yapay_zeka_gerekcesi: Mapped[str | None] = mapped_column(Text)
+    # kapali, emin, emin_degil, hata
+    yapay_zeka_sonucu: Mapped[str | None] = mapped_column(String(20))
+    tatmin_olmadi: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # ogrenci ya da gecmis_yil (toplu yükleme)
+    kaynak: Mapped[str] = mapped_column(String(20), default="ogrenci", server_default="ogrenci")
+    yil: Mapped[str | None] = mapped_column(String(20))
+    yayinda: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", index=True)
+    soran_id: Mapped[int | None] = mapped_column(ForeignKey("kullanicilar.id", ondelete="SET NULL"))
+    cevaplayan_id: Mapped[int | None] = mapped_column(ForeignKey("kullanicilar.id"))
+    zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    cevap_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Duyuru(Taban):
     """Portalın ana sayfasındaki duyuru. Silinmez, yayından kaldırılır."""
 

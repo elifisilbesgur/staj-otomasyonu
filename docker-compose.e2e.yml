@@ -25,11 +25,13 @@ services:
       VERI_KLASORU: /veri
       ORNEK_FORMLAR_KLASORU: /ornek_formlar
       BOS_FORMLAR_KLASORU: /bos_formlar
+      KAYNAK_BELGELER_KLASORU: /docs
     volumes:
       - ./backend:/app
       - ./veri/e2e:/veri
       - ./ornek_formlar:/ornek_formlar:ro
       - ./bos_formlar:/bos_formlar:ro
+      - ./docs:/docs:ro
     depends_on:
       db:
         condition: service_healthy

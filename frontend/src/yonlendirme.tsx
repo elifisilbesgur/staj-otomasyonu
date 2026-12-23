@@ -23,11 +23,13 @@ export const ADRESLER = {
   stajSonu: "/staj-sonu",
   bildirimler: "/bildirimler",
   bizeUlasin: "/bize-ulasin",
+  soruCevap: "/soru-cevap",
   hocaBasvurular: "/hoca/basvurular",
   topluIslem: "/hoca/toplu-islem",
   yonetim: "/hoca/yonetim",
   hesaplar: "/hoca/hesaplar",
   duyurular: "/hoca/duyurular",
+  hocaSorular: "/hoca/soru-cevap",
 } as const;
 
 /** Hoca inceleme ekranının adresi: /hoca/basvurular/12 */
@@ -40,7 +42,7 @@ export function incelemeNo(adres: string): number | null {
 }
 
 /** Giriş yapmadan da açılabilen sayfalar. */
-export const HERKESE_ACIK: string[] = [ADRESLER.portal, ADRESLER.rehber, ADRESLER.formlar, ADRESLER.bizeUlasin];
+export const HERKESE_ACIK: string[] = [ADRESLER.portal, ADRESLER.rehber, ADRESLER.formlar, ADRESLER.soruCevap, ADRESLER.bizeUlasin];
 
 const DEGISTI = "adres-degisti";
 

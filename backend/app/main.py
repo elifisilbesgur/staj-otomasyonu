@@ -17,6 +17,7 @@ from app.giris import gecerli_kullanici, rol_gerekli, router as giris_router
 from app.hesap_api import router as hesap_router
 from app.hoca_api import ROL_METINLERI, router as hoca_router
 from app.portal_api import router as portal_router
+from app.soru_cevap_api import router as soru_cevap_router
 from app.staj_sonu_api import router as staj_sonu_router
 from app.talep_api import router as talep_router
 from app.toplu_api import router as toplu_router
@@ -49,6 +50,7 @@ app.include_router(panel_router)
 app.include_router(hesap_router)
 app.include_router(microsoft_router)
 app.include_router(portal_router)
+app.include_router(soru_cevap_router)
 
 
 @app.get("/api/saglik")
