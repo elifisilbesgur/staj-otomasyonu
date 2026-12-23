@@ -22,6 +22,8 @@ class Kanal:
     varsayilan = True
     # Kullanıcının hesabını bağlaması gerekiyor mu (Telegram, telefon)
     baglanabilir = False
+    # Kişiye değil ortak kanala gider (Teams): her olay için bir kez, kişinin seçimine bakılmadan
+    ortak = False
 
     def ayarli_mi(self) -> bool:
         raise NotImplementedError
@@ -41,8 +43,13 @@ def sayfa_adresi(bildirim: Bildirim) -> str:
 
 
 from app.kanallar.eposta import EpostaKanali  # noqa: E402
+from app.kanallar.teams import TeamsKanali  # noqa: E402
+from app.kanallar.telefon import TelefonKanali  # noqa: E402
+from app.kanallar.telegram import TelegramKanali  # noqa: E402
 
-HEPSI: list[Kanal] = [EpostaKanali()]
+HEPSI: list[Kanal] = [EpostaKanali(), TelegramKanali(), TelefonKanali(), TeamsKanali()]
+KISISEL: list[Kanal] = [k for k in HEPSI if not k.ortak]
+ORTAK: list[Kanal] = [k for k in HEPSI if k.ortak]
 
 
 def bul(ad: str) -> Kanal | None:

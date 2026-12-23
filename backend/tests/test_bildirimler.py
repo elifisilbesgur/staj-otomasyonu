@@ -57,7 +57,7 @@ def test_karar_bildirimi_sayfa_adresi_ve_konusuyla_e_postaya_gider(okuyucu, epos
 def test_kullanici_e_postayi_ya_da_bir_konuyu_kapatir(okuyucu, eposta_kutusu, db):  # noqa: F811
     c, bid = gonderilmis("01", okuyucu)
     ayar = c.get("/api/bildirimler/ayarlar").json()
-    assert ayar["kanallar"] == {"eposta": True}
+    assert ayar["kanallar"] == {"eposta": True, "telegram": True, "telefon": True}
     assert set(ayar["kategoriler"]) == {"durum", "duzeltme", "hatirlatma", "soru"}        # komisyon konusu öğrencide yok
     assert ayar["kanal_bilgileri"][0]["hedef"] == "ogrenci1@ornek.test"
     cevap = c.put("/api/bildirimler/ayarlar", json={"kategoriler": {"durum": False}, "kanallar": {"bilinmeyen": True}})

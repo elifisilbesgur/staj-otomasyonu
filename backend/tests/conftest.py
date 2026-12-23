@@ -16,7 +16,8 @@ os.environ["BASKAN_EPOSTA"] = "baskan@ornek.test"
 os.environ["KOMISYON_UYESI_EPOSTA"] = "uye@ornek.test"
 os.environ["IZINLI_ALAN_ADLARI"] = "balikesir.edu.tr,ogr.balikesir.edu.tr,ornek.test"
 os.environ["SAHTE_BUGUN"] = ""
-for _ad in ("SMTP_SUNUCU", "MICROSOFT_KIRACI_ID", "MICROSOFT_ISTEMCI_ID", "MICROSOFT_ISTEMCI_SIRRI"):
+for _ad in ("SMTP_SUNUCU", "MICROSOFT_KIRACI_ID", "MICROSOFT_ISTEMCI_ID", "MICROSOFT_ISTEMCI_SIRRI", "TELEGRAM_BOT_ANAHTARI",
+            "TELEGRAM_BOT_ADI", "VAPID_GIZLI_ANAHTAR", "VAPID_ACIK_ANAHTAR", "TEAMS_WEBHOOK_ADRESI", "YAPAY_ZEKA_SAGLAYICI"):
     os.environ[_ad] = ""                      # testler e-posta göndermez, Microsoft'a gitmez
 os.environ["OKUMA_ZAMANLAYICI"] = "0"           # testlerde okuma elle çalıştırılır
 os.environ["OKUMA_SAGLAYICI"] = "sahte"         # testler internete çıkmaz

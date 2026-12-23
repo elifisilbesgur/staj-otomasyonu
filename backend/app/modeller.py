@@ -95,6 +95,8 @@ class Kullanici(Taban):
     whatsapp_izni: Mapped[bool] = mapped_column(Boolean, default=False)
     # Kullanıcının seçtiği bildirim kanalları ve konuları; boşsa varsayılanlar (app.bildirimler.ayarlari)
     bildirim_ayarlari: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
+    # Telegram'da bota bağlandıysa sohbetin numarası (app.kanallar.telegram)
+    telegram_sohbet_id: Mapped[str | None] = mapped_column(String(30))
     olusturma: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     @property
@@ -541,6 +543,31 @@ class Soru(Taban):
     cevaplayan_id: Mapped[int | None] = mapped_column(ForeignKey("kullanicilar.id"))
     zaman: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     cevap_zamani: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class KanalBaglantiKodu(Taban):
+    """Telegram'ı hesaba bağlamak için tek kullanımlık kod (t.me/<bot>?start=<kod>)."""
+
+    __tablename__ = "kanal_baglanti_kodlari"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kod: Mapped[str] = mapped_column(String(40), unique=True)
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id", ondelete="CASCADE"), index=True)
+    kanal: Mapped[str] = mapped_column(String(20))
+    son_gecerlilik: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PushAboneligi(Taban):
+    """Telefon ya da bilgisayar tarayıcısının bildirim aboneliği (PWA, Web Push)."""
+
+    __tablename__ = "push_abonelikleri"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    olusturma: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Duyuru(Taban):

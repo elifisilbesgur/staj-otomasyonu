@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   bildirimAyarlari, bildirimAyarlariniKaydet, bildirimleriGetir, bildirimleriOku, bildirimSayisi,
-  type Bildirim, type BildirimAyarlari,
+  telegramBaglantisi, telegramiCoz, type Bildirim, type BildirimAyarlari, type KanalBilgisi,
 } from "../api";
+import { buCihazdaAc, buCihazdaKapat, buCihazdakiAbonelik, iosTarayicisi, telefonDestekli } from "../telefon";
 import { gunSaat } from "../bicim";
 import { Kutu, Rozet, SayfaBasi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag, useAdres } from "../yonlendirme";
@@ -128,11 +129,20 @@ function Ayarlar() {
                   <span>{k.metin}{k.hedef && <small>{k.hedef}</small>}</span>
                 </label>
               </div>
-              {!k.hazir && <Rozet renk="sade">Sistemde henüz kurulmadı</Rozet>}
+              {!k.hazir ? <Rozet renk="sade">Sistemde henüz kurulmadı</Rozet>
+                : k.ad === "telegram" ? <TelegramBagla k={k} degisti={setVeri} hata={setHata} />
+                : k.ad === "telefon" ? <TelefonAc degisti={setVeri} hata={setHata} /> : null}
             </li>
           ))}
         </ul>
       </fieldset>
+      {veri.ortak_kanallar.length > 0 && (
+        <p className="ipucu">
+          {veri.ortak_kanallar.map((k) => k.hazir
+            ? `${k.metin}: komisyona gelen bildirimler ortak kanala da bir kez gönderilir.`
+            : `${k.metin}: ortak kanal henüz kurulmadı.`).join(" ")}
+        </p>
+      )}
       <fieldset>
         <legend>Konular</legend>
         <div className="dikey">
@@ -148,6 +158,70 @@ function Ayarlar() {
       {mesaj && <Kutu renk="tamam">{mesaj}</Kutu>}
       {hata && <Kutu renk="hata">{hata}</Kutu>}
     </section>
+  );
+}
+
+/** Tek kullanımlık bağlantıyı açar; kullanıcı botta "Başlat"a basınca bağlanır. Bu sırada ayarlar yoklanır. */
+function TelegramBagla({ k, degisti, hata }: { k: KanalBilgisi; degisti: (v: BildirimAyarlari) => void; hata: (m: string) => void }) {
+  const [bekliyor, setBekliyor] = useState(false);
+  useEffect(() => {
+    if (!bekliyor || k.hedef) { setBekliyor(false); return; }
+    let sayac = 0;
+    const zaman = window.setInterval(() => {
+      sayac += 1;
+      bildirimAyarlari().then(degisti).catch(() => undefined);
+      if (sayac >= 60) setBekliyor(false);                   // 5 dakika sonra yoklamayı bırakır
+    }, 5000);
+    return () => window.clearInterval(zaman);
+  }, [bekliyor, k.hedef, degisti]);
+
+  if (k.hedef) {
+    return <button type="button" className="ikincil kucuk" onClick={() => telegramiCoz().then(degisti).catch((e: Error) => hata(e.message))}>Bağlantıyı kaldır</button>;
+  }
+  return (
+    <div className="dikey">
+      <button type="button" className="dugme kucuk" onClick={async () => {
+        hata("");
+        const pencere = window.open("", "_blank");              // açılır pencere engeline takılmasın diye önce açılır
+        try {
+          const { adres } = await telegramBaglantisi();
+          if (pencere) pencere.location.href = adres; else window.location.href = adres;
+          setBekliyor(true);
+        } catch (e) {
+          pencere?.close();
+          hata((e as Error).message);
+        }
+      }}>Telegram'ı bağla</button>
+      {bekliyor && <small className="soluk">Telegram'da botu açıp "Başlat"a bas. Bağlanınca burada "Bağlı" yazar.</small>}
+    </div>
+  );
+}
+
+/** Bu cihazda bildirimi açar ya da kapatır; her cihaz ayrı açılır. */
+function TelefonAc({ degisti, hata }: { degisti: (v: BildirimAyarlari) => void; hata: (m: string) => void }) {
+  const [acik, setAcik] = useState<boolean | null>(null);
+  const [bekle, setBekle] = useState(false);
+  useEffect(() => { buCihazdakiAbonelik().then((a) => setAcik(a !== null)).catch(() => setAcik(false)); }, []);
+  if (!telefonDestekli()) {
+    return <small className="soluk">{iosTarayicisi()
+      ? "iPhone'da önce Safari'de Paylaş > Ana Ekrana Ekle ile siteyi ekle, oradan aç."
+      : "Bu tarayıcı bildirimi desteklemiyor."}</small>;
+  }
+  if (acik === null) return null;
+  return (
+    <button type="button" className={acik ? "ikincil kucuk" : "dugme kucuk"} disabled={bekle} onClick={async () => {
+      hata("");
+      setBekle(true);
+      try {
+        const yeni = acik ? await buCihazdaKapat() : await buCihazdaAc();
+        if (yeni) degisti(yeni);
+        setAcik(!acik);
+      } catch (e) {
+        hata((e as Error).message);
+      } finally {
+        setBekle(false);
+      }
+    }}>{acik ? "Bu cihazda kapat" : "Bu cihazda aç"}</button>
   );
 }
 

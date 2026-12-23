@@ -26,6 +26,7 @@ import { Rehber } from "./sayfalar/Rehber";
 import { StajGunleri } from "./sayfalar/StajGunleri";
 import { StajSonu } from "./sayfalar/StajSonu";
 import { Uyelik } from "./sayfalar/Uyelik";
+import { hizmetCalisaniniKaydet } from "./telefon";
 import { ADRESLER, git, HERKESE_ACIK, incelemeNo, useAdres } from "./yonlendirme";
 import "./tema.css";
 import "./stil.css";
@@ -194,6 +195,8 @@ function Uygulama() {
     </Cerceve>
   );
 }
+
+hizmetCalisaniniKaydet();
 
 createRoot(document.getElementById("kok")!).render(
   <StrictMode>

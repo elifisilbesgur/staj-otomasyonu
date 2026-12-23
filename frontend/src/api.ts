@@ -416,7 +416,14 @@ export type BildirimAyarlari = {
   kategoriler: Record<string, boolean>;
   kanal_bilgileri: KanalBilgisi[];
   kategori_adlari: Record<string, string>;
+  /** Komisyona: bütün komisyona giden ortak kanallar (Teams); kişi seçmez */
+  ortak_kanallar: { ad: string; metin: string; hazir: boolean }[];
 };
+export const telegramBaglantisi = () => istek<{ adres: string; gecerlilik_dk: number }>("/api/bildirimler/telegram/bagla");
+export const telegramiCoz = () => istek<BildirimAyarlari>("/api/bildirimler/telegram", undefined, "DELETE");
+export const telefonAnahtari = () => al<{ acik_anahtar: string | null }>("/api/bildirimler/telefon/anahtar");
+export const telefonAboneOl = (abonelik: PushSubscriptionJSON) => istek<BildirimAyarlari>("/api/bildirimler/telefon", abonelik);
+export const telefonAboneligiSil = (endpoint: string) => istek<BildirimAyarlari>("/api/bildirimler/telefon/sil", { endpoint });
 export const bildirimAyarlari = () => al<BildirimAyarlari>("/api/bildirimler/ayarlar");
 export const bildirimAyarlariniKaydet = (secim: Pick<BildirimAyarlari, "kanallar" | "kategoriler">) =>
   istek<BildirimAyarlari>("/api/bildirimler/ayarlar", secim, "PUT");

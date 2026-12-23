@@ -790,6 +790,30 @@ pytest'in bütün testleri geçiyor (yeni: `test_imza_kontrolu.py`, yapay zekâ 
 3. `frontend/src/`, `e2e/testler/` — "İmza ve kaşe kontrolü ekranda gösterildi"
 4. `docs/` — "İmza ve kaşe kontrolü kuralları yazıldı"
 
+## Telegram, telefon bildirimi (PWA) ve Teams (23 Ara; bitti, commitlenmedi)
+Hocanın bildirim isteğinin ikinci yarısı.
+
+### Ne yapıldı
+- `app/kanallar/telegram.py`: tek kullanımlık bağlantı (`t.me/<bot>?start=<kod>`, 15 dk), botu 20 saniyede bir yoklama
+  (`getUpdates`; web kancası gerekmez), `/durdur`. Engellenen botta bağlantı kalkar.
+- `app/kanallar/telefon.py`: Web Push (pywebpush, VAPID). Her cihaz ayrı abonelik; 404/410 dönen abonelik silinir.
+  Anahtar üretimi: `python -m app.vapid_uret`.
+- `app/kanallar/teams.py`: komisyon bildirimi Teams kanalına Adaptive Card olarak bir kez gider (Workflows web kancası).
+- Tablolar: `kullanicilar.telegram_sohbet_id`, `kanal_baglanti_kodlari`, `push_abonelikleri`; göç `c3e5a7b9d104`.
+- Uçlar: `/api/bildirimler/telegram/bagla`, `DELETE /api/bildirimler/telegram`, `/api/bildirimler/telefon/anahtar`,
+  `/api/bildirimler/telefon`, `/api/bildirimler/telefon/sil`.
+- Ön yüz: `public/manifest.webmanifest`, `public/sw.js` (yalnızca bildirim; önbellek yok), simgeler, `src/telefon.ts`;
+  Bildirimler sayfasında "Telegram'ı bağla" ve "Bu cihazda aç".
+
+### Testler
+pytest'in bütün testleri geçiyor (728; yeni: `test_kanallar.py`, dış servisler sahte). Playwright 21 senaryo geçiyor.
+
+### Commit önerisi (sırayla)
+1. `backend/app/`, `backend/alembic/versions/c3e5a7b9d104_telegram_ve_telefon.py`, `.env.example` — "Telegram, telefon ve Teams bildirimi eklendi"
+2. `backend/tests/` — "Bildirim kanalı testleri eklendi"
+3. `frontend/` — "PWA ve bildirim bağlama ekranı eklendi"
+4. `docs/` — "Bildirim kanalı kuralları yazıldı"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

@@ -97,7 +97,7 @@ def ayarlari(kullanici: Kullanici) -> dict:
     """Kanal ve konu seçimleri. Yazılmamış olan açık sayılır."""
     kayitli = kullanici.bildirim_ayarlari or {}
     return {
-        "kanallar": {k.ad: bool((kayitli.get("kanallar") or {}).get(k.ad, k.varsayilan)) for k in kanallar.HEPSI},
+        "kanallar": {k.ad: bool((kayitli.get("kanallar") or {}).get(k.ad, k.varsayilan)) for k in kanallar.KISISEL},
         "kategoriler": {k: bool((kayitli.get("kategoriler") or {}).get(k, True)) for k in kategoriler(kullanici)},
     }
 
@@ -108,13 +108,16 @@ def ayarlari_gorunum(db: Session, kullanici: Kullanici) -> dict:
         **secim,
         "kanal_bilgileri": [
             {"ad": k.ad, "metin": k.metin, "hazir": k.ayarli_mi(), "hedef": k.hedef_metni(db, kullanici),
-             "baglanabilir": k.baglanabilir} for k in kanallar.HEPSI],
+             "baglanabilir": k.baglanabilir} for k in kanallar.KISISEL],
+        # Komisyona: ortak kanallar (Teams) bilgi olarak; kişi seçmez
+        "ortak_kanallar": [{"ad": k.ad, "metin": k.metin, "hazir": k.ayarli_mi()} for k in kanallar.ORTAK]
+        if kullanici.rol in KOMISYON else [],
         "kategori_adlari": kategoriler(kullanici),
     }
 
 
 def ayarlari_kaydet(db: Session, kullanici: Kullanici, kanal_secimi: dict[str, bool], kategori_secimi: dict[str, bool]) -> None:
-    gecerli_kanal = {k.ad for k in kanallar.HEPSI}
+    gecerli_kanal = {k.ad for k in kanallar.KISISEL}
     simdiki = ayarlari(kullanici)
     simdiki["kanallar"].update({k: bool(v) for k, v in kanal_secimi.items() if k in gecerli_kanal})
     simdiki["kategoriler"].update({k: bool(v) for k, v in kategori_secimi.items() if k in kategoriler(kullanici)})
@@ -154,6 +157,10 @@ def okundu_isaretle(db: Session, kullanici: Kullanici, en_son_id: int) -> None:
 # --- dış kanallara gönderim --------------------------------------------------------------------
 
 
+def _ortak_kanal_alicisi(db: Session) -> int | None:
+    return db.scalar(select(func.min(Kullanici.id)).where(Kullanici.rol.in_(KOMISYON), Kullanici.aktif))
+
+
 def _dagit(db: Session) -> bool:
     """Sıradaki bir bildirim için gönderim kayıtlarını açar. Sırada bildirim kalmadıysa False."""
     bildirim = db.scalar(select(Bildirim).where(Bildirim.dagitim.is_(None))
@@ -163,8 +170,14 @@ def _dagit(db: Session) -> bool:
     alici = db.get(Kullanici, bildirim.kullanici_id)
     secim = ayarlari(alici)
     if alici.aktif and secim["kategoriler"].get(bildirim.kategori, True):
-        for kanal in kanallar.HEPSI:
-            if secim["kanallar"][kanal.ad]:
+        for kanal in kanallar.KISISEL:
+            # Bağlanması gereken kanal (Telegram, telefon) yalnızca bağlıysa
+            if secim["kanallar"][kanal.ad] and (not kanal.baglanabilir or kanal.hedef_metni(db, alici)):
+                db.add(BildirimGonderimi(bildirim_id=bildirim.id, kanal=kanal.ad, durum="bekliyor", deneme=0))
+    if bildirim.kategori == "komisyon" and alici.id == _ortak_kanal_alicisi(db):
+        # Aynı olay her komisyon üyesine ayrı bildirim olarak yazılır; ortak kanala bir kez gider
+        for kanal in kanallar.ORTAK:
+            if kanal.ayarli_mi():
                 db.add(BildirimGonderimi(bildirim_id=bildirim.id, kanal=kanal.ad, durum="bekliyor", deneme=0))
     bildirim.dagitim = saat.simdi()
     db.commit()

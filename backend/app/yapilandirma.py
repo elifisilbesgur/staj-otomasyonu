@@ -53,6 +53,15 @@ class Yapilandirma(BaseSettings):
     smtp_kullanici: str = ""
     smtp_parola: SecretStr = SecretStr("")
     smtp_gonderen: str = ""
+    # Telegram bildirimi: BotFather'ın verdiği anahtar ve botun kullanıcı adı (@ olmadan). Boşsa kanal kapalı.
+    telegram_bot_anahtari: SecretStr = SecretStr("")
+    telegram_bot_adi: str = ""
+    # Telefon (PWA) bildirimi: VAPID anahtar çifti (python -m app.vapid_uret) ve iletişim adresi (mailto:...)
+    vapid_gizli_anahtar: SecretStr = SecretStr("")
+    vapid_acik_anahtar: str = ""
+    vapid_iletisim: str = ""
+    # Komisyonun Teams kanalı: Workflows'taki "webhook isteği alındığında kanala gönder" akışının adresi
+    teams_webhook_adresi: SecretStr = SecretStr("")
     # Microsoft (Teams) ile giriş; üçü de doluysa açılır (app.microsoft_giris)
     microsoft_kiraci_id: str = ""
     microsoft_istemci_id: str = ""

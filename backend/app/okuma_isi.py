@@ -200,6 +200,12 @@ def zamanlayiciyi_baslat() -> None:
     _zamanlayici.add_job(
         bildirimler.gonder, "interval", minutes=1, id="bildirim_gonderimi", max_instances=1, coalesce=True,
     )
+    # Telegram botuna gelen "/start <kod>" mesajları (app.kanallar.telegram)
+    from app.kanallar import telegram
+
+    _zamanlayici.add_job(
+        telegram.guncellemeleri_isle, "interval", seconds=20, id="telegram", max_instances=1, coalesce=True,
+    )
     # İmzalı formların imza ve kaşe kontrolü (app.imza_kontrolu)
     _zamanlayici.add_job(
         imza_kontrolu.bekleyenleri_kontrol_et, "interval", minutes=1, id="imza_kontrolu", max_instances=1,

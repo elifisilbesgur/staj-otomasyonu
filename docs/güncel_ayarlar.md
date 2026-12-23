@@ -1,6 +1,8 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 14. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 15. sürüm.
+
+**23 Aralık 2026 (15. sürüm):** Telegram, telefon bildirimi (PWA) ve komisyon için Teams eklendi (10. bölüm).
 
 **23 Aralık 2026 (14. sürüm):** Hocanın soru-cevap ve imza/kaşe kontrolü istekleri eklendi (9. bölüm).
 
@@ -258,15 +260,19 @@ Hocanın isteği (23 Aralık 2026). Bütün öğrencilerin görebildiği soru-ce
 
 | Ayar | Değer | Durum |
 |---|---|---|
-| Kanal | Site içi bildirim her zaman; e-posta, kullanıcı seçerse. Telegram, telefon bildirimi ve komisyon için Teams 5. işte | Karar |
+| Kanal | Site içi bildirim her zaman. E-posta, Telegram ve telefon bildirimi kullanıcı seçerse; Telegram ve telefon ayrıca bağlanır. Komisyona gelenler Teams kanalına da bir kez gider | Karar |
+| Telegram bağlama | Kullanıcı "Telegram'ı bağla"ya basar, botta "Başlat" der. Bağlantı tek kullanımlıktır, 15 dakika geçerlidir. Botta /durdur bağlantıyı kaldırır. Botu engelleyenin bağlantısı kendiliğinden kalkar | Karar |
+| Telefon bildirimi | Her cihaz ayrı açılır, yalnızca https adresinde çalışır. iPhone'da site önce ana ekrana eklenir. Süresi biten cihaz kendiliğinden silinir | Karar |
+| Teams | Komisyonun ortak kanalına tek bir kart gider (kişiye değil). Öğrenciye Teams'ten bildirim gitmez | Karar |
+| Gönderilen bilgi | Başlık, kısa metin ve sitedeki sayfanın bağlantısı. TC kimlik no, belge içeriği ve soranın adı dış kanala gitmez | Karar |
 | Konular | Başvuru durumu, düzeltme, süre hatırlatması, soru-cevap; komisyonda ayrıca gelen işler. Kullanıcı konuyu dış kanallardan kapatabilir, sitede yine görünür | Karar |
-| Yeniden deneme | Gidemeyen e-posta 1, 5, 30 ve 120 dakika sonra yeniden denenir, sonra bırakılır | Karar |
+| Yeniden deneme | Gidemeyen e-posta, Telegram, telefon ve Teams mesajı 1, 5, 30 ve 120 dakika sonra yeniden denenir, sonra bırakılır | Karar |
 | Yedek kanal | E-posta | Karar |
 | Mesaj düzeni | Bütün eksikler tek mesajda; TC kimlik no ve belge içeriği yazılmaz | Karar |
 | Ne zaman gider | Öğrenci eksikle çıkarsa; ekrandayken eksik ekranda gösterilir | Karar |
 | Hatırlatma aralığı | 2 gün | Karar |
 | En çok hatırlatma | 3, sonra hocaya düşer | Karar |
-| Karar bildirimi | İncelemeye alma, düzeltme, onay ve ret: öğrencinin ana sayfasında, e-posta sunucusu ayarlıysa e-postayla da. Telegram sonra eklenecek | Karar |
+| Karar bildirimi | İncelemeye alma, düzeltme, onay ve ret: öğrencinin ana sayfasında, seçtiği dış kanallardan da | Karar |
 
 Öğrenciye yapılacak hatırlatmalar (hepsi **Karar**):
 
