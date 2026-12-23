@@ -10,6 +10,7 @@ import { AdimBasi } from "../adimlar";
 import { gunSaat, okunur } from "../bicim";
 import { adimKilitli, basvuruAdimlari, BELGE_ADI, belgeHali, belgeSorunlari, genelSorunlar, gerekliBelgeler, type BelgeTuru } from "../durum";
 import { useBasvuru } from "../kancalar";
+import { ImzaKontrolu } from "./ImzaKontrolu";
 import { Kutu, Rozet, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag } from "../yonlendirme";
 
@@ -262,6 +263,7 @@ function BelgeKarti({ basvuru, tur, koy, yenile, kilitli }: {
 
       {hata && <Kutu renk="hata" baslik="Dosya yüklenemedi">{hata}</Kutu>}
       {yukleniyor && <Kutu renk="bilgi">Dosyan gönderiliyor…</Kutu>}
+      <ImzaKontrolu sonuc={belge?.imza_kontrolu} ogrenci />
 
       {hal.tur === "gerekmiyor" && <p className="soluk">{hal.aciklama}</p>}
 

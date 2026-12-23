@@ -61,7 +61,8 @@ export function useBasvuru(): BasvuruVerisi {
   // Belge okunurken kendiliğinden yenile.
   useEffect(() => {
     window.clearTimeout(zamanlayici.current);
-    if (!basvuru || !okumaSuruyor(basvuru)) return;
+    const imzaBekliyor = !!basvuru && Object.values(basvuru.belgeler).some((x) => x?.imza_kontrolu?.durum === "bekliyor");
+    if (!basvuru || (!okumaSuruyor(basvuru) && !imzaBekliyor)) return;
     const bekliyor = Object.values(basvuru.belgeler).some((x) => x?.okuma_durumu === "okuma_bekliyor");
     zamanlayici.current = window.setTimeout(yenile, bekliyor ? BEKLERKEN_MS : OKUNURKEN_MS);
     return () => window.clearTimeout(zamanlayici.current);

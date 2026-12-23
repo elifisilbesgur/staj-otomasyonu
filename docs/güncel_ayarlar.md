@@ -2,7 +2,7 @@
 
 Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 23 Aralık 2026, 14. sürüm.
 
-**23 Aralık 2026 (14. sürüm):** Hocanın soru-cevap isteği eklendi (9. bölüm, "Soru-cevap").
+**23 Aralık 2026 (14. sürüm):** Hocanın soru-cevap ve imza/kaşe kontrolü istekleri eklendi (9. bölüm).
 
 **23 Aralık 2026 kararı (13. sürüm):** Hocanın staj sonu kuralları geldi (11. bölüm). Teslim süresi yaz stajında güz yarıyılı başladıktan, dönem içi stajda staj bittikten sonra **30 gün**. Defter tek PDF yüklenir; başvuru belgesi ve sicil fişi elden teslim edilir.
 
@@ -224,6 +224,19 @@ Diğer bütün alanlar zorunludur. Tam liste tablonun "Form alanları" sayfasın
 Gerçek formla testte rıza yazılı alınmalı, işyeri yetkilisinin bilgileri ve IBAN kapatılmalı; öğrencinin rızası yalnızca kendi bilgilerini kapsar.
 
 Proje gerçek öğrencilere açılmayacağı için KVKK onayı şu an gerekmiyor. İleride açılırsa önce üniversitenin KVKK birimine sorulur: [Yurt dışına aktarım yönetmeliğinin 16. maddesine](https://www.alomaliye.com/2024/07/10/kisisel-verilerin-yurt-disina-aktarilmasi/) göre açık rıza yalnızca tek ya da birkaç seferlik aktarımlarda geçerli; kamu kurumları da kamu hukukuna tabi işlerinde buna dayanamıyor.
+
+### İmza ve kaşe kontrolü
+
+Hocanın 9. isteği (23 Aralık 2026). İmzalı başvuru formu (EK-1 ya da EK-1A) yüklenince görüntü anlayabilen yapay zekâ bakar.
+
+| Ayar | Değer | Durum |
+|---|---|---|
+| Sorular | Öğrenci imzası, işyeri sorumlusunun imzası, işyeri kaşesi: var / yok / emin değilim. İmza ve kaşe: ıslak görünüyor / resim olarak eklenmiş / emin değilim. Her birinde kısa gerekçe | Hocanın isteği |
+| Öğrenci | Eksik, emin değil ya da resim varsa formun kartında ve gönderme ekranında uyarı görür; gönderim engellenmez | Hocanın isteği |
+| Komisyon | Sonucu inceleme ekranında görür, "Yeniden kontrol et" ile tekrarlatır. Yapay zekâ reddetmez, kararı komisyon verir | Hocanın isteği |
+| Servis yoksa | Yapay zekâ kapalıysa, çalışmazsa ya da cevabı anlaşılamazsa "Elle kontrol gerekli" yazar | Hocanın isteği |
+| Sağlayıcı | Claude ya da Gemini (`YAPAY_ZEKA_SAGLAYICI`), anahtar `.env`'de. OpenRouter eklenmedi | Öneri |
+| Kişisel bilgi | Formda T.C. no gibi bilgiler var; gerçek formla açmadan önce hocaya sorulmalı (bulut modeli yasağı, 9. bölüm üstü) | Açık |
 
 ### Soru-cevap
 

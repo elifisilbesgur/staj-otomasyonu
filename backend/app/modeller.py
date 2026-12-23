@@ -313,6 +313,8 @@ class Belge(Taban):
     okuma_denemesi: Mapped[int] = mapped_column(Integer, default=0)
     sonraki_deneme: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     okuma_hatasi: Mapped[str | None] = mapped_column(Text)
+    # İmzalı formda yapay zekânın imza ve kaşe kontrolü (app.imza_kontrolu); yalnızca EK-1 ve EK-1A
+    imza_kontrolu: Mapped[dict | None] = mapped_column(JSON)
 
     basvuru: Mapped[Basvuru] = relationship(back_populates="belgeler")
     okuma: Mapped[Okuma | None] = relationship(back_populates="belge", uselist=False)

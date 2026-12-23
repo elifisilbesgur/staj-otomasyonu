@@ -7,6 +7,7 @@ import { AdimBasi } from "../adimlar";
 import { adimKilitli, basvuruAdimlari, OGRENCIDE, STAJ_ADI, STAJ_GUNLERI } from "../durum";
 import { GizliDeger } from "../gizli";
 import { useBasvuru } from "../kancalar";
+import { ImzaKontrolu } from "./ImzaKontrolu";
 import { Kutu, Rozet, SureUyarisi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag, git } from "../yonlendirme";
 
@@ -292,6 +293,9 @@ export function Ek3Onayi() {
                     </span>
                   </label>
                 )}
+                {Object.values(b.belgeler).filter((x) => x?.imza_kontrolu?.uyari).map((x) => (
+                  <ImzaKontrolu key={x!.id} sonuc={x!.imza_kontrolu} ogrenci />
+                ))}
                 <SureUyarisi metin={b.sure_uyarisi} />
                 {b.hocaya_isaretli && !b.sure_uyarisi && (
                   <Kutu renk="bilgi" baslik="Başvurun hocana işaretli gidecek">

@@ -3,13 +3,14 @@
 // düzeltme ve ret için gerekçe zorunlu. Her durum geçişi kim, ne zaman, neden bilgisiyle altta listelenir.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  basvuruIncele, belgeAdresi, donemAc, hocaGizliBilgiler, incelemeyeAl, kararVer, type Kisim, type BelgeBilgisi, type DenetimMaddesi, type Inceleme as IncelemeVerisi, type Karar, type Kontrol,
+  basvuruIncele, belgeAdresi, donemAc, hocaGizliBilgiler, imzaKontroluYenile, incelemeyeAl, kararVer, type Kisim, type BelgeBilgisi, type DenetimMaddesi, type Inceleme as IncelemeVerisi, type Karar, type Kontrol,
 } from "../../api";
 import { gunAy, gunSaat, okunur, tamTarih } from "../../bicim";
 import { BELGE_ADI, type BelgeTuru, type Renk } from "../../durum";
 import { GizliDeger } from "../../gizli";
 import { Kutu, Rozet, Yukleniyor } from "../../ortak";
 import { ADRESLER, Bag } from "../../yonlendirme";
+import { ImzaKontrolu } from "../ImzaKontrolu";
 import { StajSonuBolumu } from "./StajSonuBolumu";
 import { TalepBolumu } from "./TalepBolumu";
 
@@ -47,7 +48,37 @@ function Belge({ tur, ad, belge, veri }: {
         <Kutu renk="bilgi">Belgeyi yalnızca komisyon açabilir.</Kutu>
       )}
       <div className="soluk">{belge.ad} · {gunSaat(belge.yukleme)} yüklendi</div>
+      <ImzaKontroluKomisyon belge={belge} komisyon={veri.belge_acabilir} />
     </section>
+  );
+}
+
+function ImzaKontroluKomisyon({ belge, komisyon }: { belge: BelgeBilgisi; komisyon: boolean }) {
+  const [sonuc, setSonuc] = useState(belge.imza_kontrolu);
+  const [bekle, setBekle] = useState(false);
+  const [hata, setHata] = useState("");
+  useEffect(() => setSonuc(belge.imza_kontrolu), [belge.imza_kontrolu]);
+
+  async function yeniden() {
+    setBekle(true);
+    setHata("");
+    try {
+      setSonuc(await imzaKontroluYenile(belge.id));
+    } catch (e) {
+      setHata((e as Error).message);
+    } finally {
+      setBekle(false);
+    }
+  }
+
+  const dugme = komisyon && sonuc && sonuc.durum !== "bekliyor"
+    ? <button type="button" className="ikincil kucuk" disabled={bekle} onClick={yeniden}>{bekle ? "Kontrol ediliyor…" : "Yeniden kontrol et"}</button>
+    : undefined;
+  return (
+    <>
+      <ImzaKontrolu sonuc={sonuc} ogrenci={false} sag={dugme} />
+      {hata && <Kutu renk="hata">{hata}</Kutu>}
+    </>
   );
 }
 

@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from pathlib import Path
 
-from app import ayarlar, basvuru_islemleri as bi, belge_dosyasi, okuma_isi, pdf_inceleme, saat, staj_sonu
+from app import ayarlar, basvuru_islemleri as bi, belge_dosyasi, imza_kontrolu, okuma_isi, pdf_inceleme, saat, staj_sonu
 from app.form_alanlari import OKUL_BELGELERI, okul_belgeleri
 from app.sifreleme import gizle, hassas_mi
 from app.kontroller import etiket
@@ -192,6 +192,7 @@ def _belge_bilgisi(belge: Belge | None) -> dict | None:
         "id": belge.id, "tur": belge.tur, "ad": belge.ozgun_ad, "yukleme": belge.yukleme,
         "okuma_durumu": belge.okuma_durumu, "okuma_hatasi": None if belge.okuma_durumu != "hata" else belge.okuma_hatasi,
         "sonraki_deneme": belge.sonraki_deneme,
+        "imza_kontrolu": imza_kontrolu.gorunum(belge),
     }
 
 
@@ -361,11 +362,13 @@ def gizli_bilgiler(basvuru_id: int, kullanici: Kullanici = Depends(OGRENCI), db:
 
 def _belge_sakla(db: Session, basvuru: Basvuru, kullanici: Kullanici, tur: str, icerik: bytes, mime: str,
                  uzanti: str, ad: str | None) -> Belge:
-    return bi.belge_ekle(
+    belge = bi.belge_ekle(
         db, basvuru, kullanici, tur, belge_dosyasi.kaydet(icerik, uzanti), belge_dosyasi.ozgun_ad_temizle(ad),
         belge_dosyasi.ozet(icerik), mime, len(icerik),
         resimler=pdf_inceleme.resimleri_bul(icerik)
         if mime == "application/pdf" and tur not in OKUL_BELGELERI else None)
+    imza_kontrolu.bekliyor_isaretle(belge)
+    return belge
 
 
 async def _dosyayi_oku(db: Session, basvuru_id: int, kullanici: Kullanici,

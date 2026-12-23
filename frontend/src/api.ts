@@ -35,6 +35,17 @@ export type BelgeBilgisi = {
   okunamama_nedenleri?: string[];
   alanlar?: Record<string, Alan>;
   isaretler?: Record<string, Isaret>;
+  /** İmzalı formda (EK-1, EK-1A) yapay zekânın imza ve kaşe kontrolü; öteki belgelerde null */
+  imza_kontrolu?: ImzaKontrolu | null;
+};
+
+export type ImzaKontrolu = {
+  durum: "bekliyor" | "tamam" | "elle";
+  metin: string;
+  neden?: string | null;
+  uyari: boolean;
+  zaman?: string | null;
+  maddeler: { ad: string; soru: string; sonuc: "var" | "yok" | "emin_degil" | "islak" | "resim"; sonuc_metni: string; gerekce: string }[];
 };
 
 export type Kontrol = {
@@ -860,3 +871,5 @@ export function topluSoruYukle(dosya: File, yayinla: boolean) {
   return istek<TopluSoruSonucu>("/api/hoca/soru-cevap/toplu", form);
 }
 export const ORNEK_SORU_DOSYASI = "/api/hoca/soru-cevap/ornek.csv";
+
+export const imzaKontroluYenile = (belgeId: number) => istek<ImzaKontrolu>(`/api/hoca/belgeler/${belgeId}/imza-kontrolu`);

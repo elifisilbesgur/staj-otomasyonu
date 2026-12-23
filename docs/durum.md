@@ -770,6 +770,26 @@ pytest'in bütün testleri geçiyor (yeni: `test_soru_cevap.py`; yapay zekâ sah
 4. `e2e/testler/` — "Soru-cevap senaryosu eklendi"
 5. `docs/` — "Soru-cevap kuralları yazıldı"
 
+## İmza ve kaşe kontrolü (23 Ara; bitti, commitlenmedi)
+Hocanın 9. isteği.
+
+### Ne yapıldı
+- `app/imza_kontrolu.py`: imzalı EK-1 ya da EK-1A yüklenince "bekliyor" olur; zamanlayıcı yapay zekâya sorar (öğrenci imzası, işyeri
+  imzası, işyeri kaşesi, ıslak mı resim mi; her birine gerekçe). Kapalıysa ya da çalışmazsa "Elle kontrol gerekli". Başvurunun
+  durumu hiç değişmez.
+- `app/imza_kontrolu_api.py`: komisyonun "Yeniden kontrol et"i. `belgeler.imza_kontrolu` sütunu, göç `b6d1f3a8c492`.
+- `app/okuma/claude.py`: Claude okuyucusu artık çalışıyor (`OKUMA_SAGLAYICI=claude`), Gemini ile aynı talimat ve şema.
+- Ekran: `sayfalar/ImzaKontrolu.tsx`; öğrencide formun kartında ve gönderme ekranında, komisyonda inceleme ekranında.
+
+### Testler
+pytest'in bütün testleri geçiyor (yeni: `test_imza_kontrolu.py`, yapay zekâ sahte). Playwright 21 senaryo geçiyor.
+
+### Commit önerisi (imza ve kaşe, sırayla)
+1. `backend/app/`, `backend/alembic/versions/b6d1f3a8c492_imza_kontrolu.py` — "İmza ve kaşe kontrolü eklendi"
+2. `backend/tests/test_imza_kontrolu.py` — "İmza ve kaşe kontrolü testleri eklendi"
+3. `frontend/src/`, `e2e/testler/` — "İmza ve kaşe kontrolü ekranda gösterildi"
+4. `docs/` — "İmza ve kaşe kontrolü kuralları yazıldı"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

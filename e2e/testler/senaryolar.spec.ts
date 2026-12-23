@@ -376,6 +376,9 @@ test.describe("komisyon üyesi", () => {
     await page.goto("/hoca/basvurular");
     await page.getByRole("link", { name: "Deniz Uydurma başvurusunu incele" }).first().click();
     await expect(page).toHaveURL(/\/hoca\/basvurular\/\d+$/);
+    // Deneme ortamında yapay zekâ kapalı: imza ve kaşe için "elle kontrol gerekli" yazar, başvuru reddedilmez.
+    await expect(page.getByText("İmza ve kaşe: Elle kontrol gerekli")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Yeniden kontrol et" })).toBeVisible();
     // Karar düğmeleri incelemeye alınca açılır.
     await expect(page.getByRole("button", { name: "Onayla" })).toHaveCount(0);
     await incelemeyeAl(page);
