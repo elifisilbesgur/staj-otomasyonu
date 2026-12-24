@@ -877,6 +877,16 @@ elif'in isteği: kişisel veriye dokunan kısımlar yerelde, sohbet ve soru-ceva
 2. `backend/tests/` — "Yerel model testleri"
 3. `docker-compose.yml`, `yayin/`, `.env.example`, `docs/` — "Yerel model kurulumu yazıldı"
 
+## Canlı mor degrade tasarım (24 Ara; elif seçti, commitlenmedi)
+- `frontend/src/tema.css`: açık tema lavanta zemin, indigo #5b3df5 ana renk; koyu tema gece moru. Yeni değişkenler:
+  `--ana-degrade` (düğmeler), `--baslik-degrade` (sayfa başlıkları), `--zemin-arka` (sayfa zemini).
+- `frontend/src/stil.css`: düğme ve h1 degradeyi kullanır; yazdırmada ve yüksek kontrast modunda başlık düz renge döner.
+- Kontrast (WCAG): düğme yazısı beyaz/#5b3df5 6.1, beyaz/#9b34d8 5.4; soluk yazı #5e5a78/beyaz 6.5;
+  koyu temada #aaa5c8/#17142b 7.6. Hepsi AA (4.5) üstünde. Uçtan uca 21/21.
+
+### Commit önerisi
+1. `frontend/src/tema.css`, `frontend/src/stil.css`, `docs/durum.md` — "Canlı mor degrade tasarım"
+
 ## Gece işleri (24 Ara; bitti, commitlenmedi)
 - Telefon bildirimi: sw.js sitede doğru sunuluyor (200, text/javascript); elif'in bilgisayarında normal Chrome'da kaydoldu.
   Yüklenmeyen, uygulamanın içindeki deneme tarayıcısıydı. Bildirimler sayfası artık http (güvenli olmayan) adreste

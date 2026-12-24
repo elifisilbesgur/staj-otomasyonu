@@ -6,7 +6,7 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--zemin);
+  background: var(--zemin-arka, var(--zemin)) fixed;
   color: var(--metin);
   font-family: var(--yazi);
   font-size: var(--yazi-boyu);
@@ -48,7 +48,10 @@ a:hover { color: var(--ana-koyu); }
 :focus-visible { outline: 3px solid var(--odak); outline-offset: 2px; }
 
 h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
-h1 { font-size: 46px; line-height: 1.06; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
+h1 { font-size: 46px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+/* Sayfa başlığı degrade; ekran okuyucu ve yazdırma için düz renk de verilir. */
+h1 { color: var(--ana-koyu); background: var(--baslik-degrade); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+@media print, (forced-colors: active) { h1 { -webkit-text-fill-color: currentColor; background: none; } }
 h2 { font-size: 20px; line-height: 1.3; font-weight: 650; }
 h3 { font-size: 17px; line-height: 1.3; font-weight: 650; }
 
@@ -265,8 +268,8 @@ input[aria-invalid="true"] { border-color: var(--hata); }
 }
 .dugme:active, .ikincil:active { transform: scale(0.98); }
 .buyuk { min-height: 54px; padding: 0 28px; font-size: 16.5px; }
-.dugme { border: 1px solid var(--ana); background: var(--ana); color: var(--ana-ustu); }
-.dugme:hover { background: var(--ana-koyu); border-color: var(--ana-koyu); color: var(--ana-ustu); }
+.dugme { border: 1px solid transparent; background: var(--ana-degrade, var(--ana)); color: var(--ana-ustu); }
+.dugme:hover { background: var(--ana-degrade, var(--ana-koyu)); filter: brightness(1.08); color: var(--ana-ustu); }
 .ikincil { border: 1px solid var(--cizgi); background: var(--kart-zemin); color: var(--metin); }
 .ikincil:hover { background: var(--ana-acik); border-color: var(--kenar-girdi); color: var(--metin); }
 .dugme:disabled, .ikincil:disabled, .dugme[aria-disabled="true"] {
