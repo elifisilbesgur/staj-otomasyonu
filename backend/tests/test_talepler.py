@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from app import saat
-from app.modeller import Basvuru, Bildirim, IslemKaydi, Kullanici
+from app.modeller import Bildirim, IslemKaydi, Kullanici
 from tests.test_basvuru import _hazirlik, basvur, detay, istemci_ac, okuyucu  # noqa: F401
 from tests.test_hoca import baskan, buro, danisman, gonderilmis, incelemeye_al, uye
 from tests.test_sgk_listesi import indir, listeler

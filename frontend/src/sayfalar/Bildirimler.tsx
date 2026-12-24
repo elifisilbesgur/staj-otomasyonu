@@ -5,7 +5,7 @@ import {
   bildirimAyarlari, bildirimAyarlariniKaydet, bildirimleriGetir, bildirimleriOku, bildirimSayisi,
   telegramBaglantisi, telegramiCoz, type Bildirim, type BildirimAyarlari, type KanalBilgisi,
 } from "../api";
-import { buCihazdaAc, buCihazdaKapat, buCihazdakiAbonelik, iosTarayicisi, telefonDestekli } from "../telefon";
+import { buCihazdaAc, buCihazdaKapat, buCihazdakiAbonelik, telefonEngeli } from "../telefon";
 import { gunSaat } from "../bicim";
 import { Kutu, Rozet, SayfaBasi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag, useAdres } from "../yonlendirme";
@@ -202,11 +202,8 @@ function TelefonAc({ degisti, hata }: { degisti: (v: BildirimAyarlari) => void; 
   const [acik, setAcik] = useState<boolean | null>(null);
   const [bekle, setBekle] = useState(false);
   useEffect(() => { buCihazdakiAbonelik().then((a) => setAcik(a !== null)).catch(() => setAcik(false)); }, []);
-  if (!telefonDestekli()) {
-    return <small className="soluk">{iosTarayicisi()
-      ? "iPhone'da önce Safari'de Paylaş > Ana Ekrana Ekle ile siteyi ekle, oradan aç."
-      : "Bu tarayıcı bildirimi desteklemiyor."}</small>;
-  }
+  const engel = telefonEngeli();
+  if (engel) return <small className="soluk">{engel}</small>;
   if (acik === null) return null;
   return (
     <button type="button" className={acik ? "ikincil kucuk" : "dugme kucuk"} disabled={bekle} onClick={async () => {

@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy import select
 
-from app import belge_dosyasi, okuma_isi
+from app import okuma_isi
 from app.modeller import IslemKaydi, Okuma
 from tests.test_basvuru import detay, engelleyen_maddeler, istemci_ac, onayla_gonder
 from tests.test_basvuru_formu import (  # noqa: F401  (_hazirlik ve okuyucu fixture olarak kullanılır)

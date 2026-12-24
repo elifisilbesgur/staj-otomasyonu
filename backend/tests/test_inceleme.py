@@ -7,8 +7,8 @@ from threading import Barrier
 import pytest
 from sqlalchemy import select
 
-from app import bildirimler, eposta, saat
-from app.modeller import Basvuru, Bildirim, BildirimGonderimi, IslemKaydi, Kullanici
+from app import eposta, saat
+from app.modeller import Basvuru, BildirimGonderimi, IslemKaydi, Kullanici
 from tests.test_basvuru import (
     FORMLAR, _hazirlik, detay, okuyucu, onayla_gonder, ornek_basvuru, yukle_dosya,  # noqa: F401
 )

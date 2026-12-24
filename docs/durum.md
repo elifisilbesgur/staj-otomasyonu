@@ -877,6 +877,21 @@ elif'in isteği: kişisel veriye dokunan kısımlar yerelde, sohbet ve soru-ceva
 2. `backend/tests/` — "Yerel model testleri"
 3. `docker-compose.yml`, `yayin/`, `.env.example`, `docs/` — "Yerel model kurulumu yazıldı"
 
+## Gece işleri (24 Ara; bitti, commitlenmedi)
+- Telefon bildirimi: sw.js sitede doğru sunuluyor (200, text/javascript); elif'in bilgisayarında normal Chrome'da kaydoldu.
+  Yüklenmeyen, uygulamanın içindeki deneme tarayıcısıydı. Bildirimler sayfası artık http (güvenli olmayan) adreste
+  "yalnızca https adresinde açılır" diyor; önce "desteklemiyor" diyordu (`frontend/src/telefon.ts`, `Bildirimler.tsx`).
+- Yetki taraması: `tests/test_yetki_taramasi.py` uç noktaları uygulamadan okur. Girişsiz istek yalnızca açık uçlarda
+  geçer; her rol kendine kapalı uçta 403 alır; öğrenci başkasının başvurusuna, formuna, belgesine ulaşamaz;
+  geliştirme saati üretimde kapalı. Açık bulunmadı.
+- Gözlem (değiştirilmedi): danışman ve büro başvuru listesinin tamamını görür, kişisel bilgiler "Gizli" yazar.
+- Temizlik: testlerdeki kullanılmayan importlar kaldırıldı. Sunucu testleri 784/784, uçtan uca 21/21.
+
+### Commit önerisi
+1. `frontend/src/telefon.ts`, `frontend/src/sayfalar/Bildirimler.tsx` — "Bildirim https uyarısı"
+2. `backend/tests/` — "Uç noktaların yetki taraması, test temizliği"
+3. `docs/durum.md` — "Durum güncellendi"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

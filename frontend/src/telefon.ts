@@ -10,7 +10,7 @@ export const iosTarayicisi = () =>
 
 export function hizmetCalisaniniKaydet() {
   if (telefonDestekli() && window.isSecureContext) {
-    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("Bildirim hizmeti kaydedilemedi:", e));
   }
 }
 
@@ -22,8 +22,21 @@ function anahtarBaytlari(b64: string): Uint8Array<ArrayBuffer> {
   return dizi;
 }
 
+/** Neden açılamadığını söyler; açılabiliyorsa null. Güvenli olmayan (http, yerel ağ IP'si) adreste tarayıcı
+ * serviceWorker'ı hiç vermez, bu yüzden önce o denetlenir. */
+export function telefonEngeli(): string | null {
+  if (typeof window === "undefined") return "Bu tarayıcı bildirimi desteklemiyor.";
+  if (!window.isSecureContext) return "Bildirim yalnızca https adresinde açılır (bilgisayarda http://localhost da olur).";
+  if (!telefonDestekli()) {
+    return iosTarayicisi()
+      ? "iPhone'da önce Safari'de Paylaş > Ana Ekrana Ekle ile siteyi ekle, oradan aç."
+      : "Bu tarayıcı bildirimi desteklemiyor.";
+  }
+  return null;
+}
+
 export async function buCihazdakiAbonelik(): Promise<PushSubscription | null> {
-  if (!telefonDestekli()) return null;
+  if (!telefonDestekli() || !window.isSecureContext) return null;
   const kayit = await navigator.serviceWorker.getRegistration();
   return kayit ? kayit.pushManager.getSubscription() : null;
 }
