@@ -883,6 +883,8 @@ elif'in isteği: kişisel veriye dokunan kısımlar yerelde, sohbet ve soru-ceva
   staj sonunda yazan kalemli defter, imzalı formda imza ve kaşe, komisyonda işaretlenen liste, panelde dönen dişliler vb.
 - `SayfaBasi` adrese göre sahneyi kendisi seçer; kendi başlığını çizen sayfalar `SahneliBas` kullanır. Ana sayfada çanta.
 - Çizimler yalnızca görünüştür (aria-hidden), "hareketi azalt" seçiliyse durur, 420 pikselin altında gizlenir.
+- sahne.css kuralları `.sahne` altına sınırlandı: önce aynı sınıf adları (takvim, zil, nokta) asıl takvimi,
+  üst çubuktaki zili ve adım numaralarını da etkiliyordu.
 - `frontend/src/resim/baun-logo.png`: üst çubukta ve giriş ekranının sağ panelinde üniversite logosu.
 - Uçtan uca 21/21, tsc temiz, üretim derlemesi çalışıyor.
 
