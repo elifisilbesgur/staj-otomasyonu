@@ -7,7 +7,7 @@ import {
   type FormSurumu, type Onizleme, type Panel, type PanelDegisikligi,
 } from "../../api";
 import { gunSaat } from "../../bicim";
-import { Kutu, Rozet, Yukleniyor } from "../../ortak";
+import { Kutu, Rozet, Yukleniyor, SahneliBas } from "../../ortak";
 import { Tatiller } from "./Tatiller";
 
 const TURLER: Record<string, string> = { yaz: "yaz", donem_ici: "dönem içi" };
@@ -245,10 +245,12 @@ export function YonetimPaneli() {
 
   return (
     <>
-      <div className="sayfa-basi genis-bas">
-        <h1>Yönetim paneli</h1>
-        <p>Değişiklikler {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemindeki bütün öğrencilere uygulanır. Önceki dönemler etkilenmez.</p>
-      </div>
+      <SahneliBas sahne="cark">
+        <div className="sayfa-basi genis-bas">
+          <h1>Yönetim paneli</h1>
+          <p>Değişiklikler {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemindeki bütün öğrencilere uygulanır. Önceki dönemler etkilenmez.</p>
+        </div>
+      </SahneliBas>
 
       {panel.donemler.length > 1 && (
         <div className="suzgec">

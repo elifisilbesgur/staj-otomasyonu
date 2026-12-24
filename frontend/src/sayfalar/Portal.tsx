@@ -1,4 +1,5 @@
 // Girişsiz açılan ana sayfa: başvuru dönemi, duyurular ve öteki genel sayfalar.
+import { Sahne } from "../sahne";
 import { HOCA_ROLLERI, type Kullanici, type Portal as PortalVerisi } from "../api";
 import { gunAyHafta, tamTarih } from "../bicim";
 import { usePortal } from "../kancalar";
@@ -55,10 +56,13 @@ export function Portal({ kullanici }: { kullanici: Kullanici | null }) {
       <div className="pano">
         <section className="kart siradaki">
           <span className="selam">Balıkesir Üniversitesi Bilgisayar Mühendisliği</span>
-          <div className="siradaki-yazi">
-            <h1>Staj başvurunu buradan yap</h1>
-            <p>Bilgilerini yaz, dolu formu indirip imzalat ve yükle. Başvurunun hangi aşamada olduğunu buradan izle.</p>
-            <Dugmeler kullanici={kullanici} />
+          <div className="siradaki-govde-sahne">
+            <div className="siradaki-yazi">
+              <h1>Staj başvurunu buradan yap</h1>
+              <p>Bilgilerini yaz, dolu formu indirip imzalat ve yükle. Başvurunun hangi aşamada olduğunu buradan izle.</p>
+              <Dugmeler kullanici={kullanici} />
+            </div>
+            <Sahne ad="canta" className="buyuk-sahne" />
           </div>
         </section>
         {veri && (

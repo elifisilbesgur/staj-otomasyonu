@@ -30,6 +30,7 @@ import { hizmetCalisaniniKaydet } from "./telefon";
 import { ADRESLER, git, HERKESE_ACIK, incelemeNo, useAdres } from "./yonlendirme";
 import "./tema.css";
 import "./stil.css";
+import "./sahne.css";
 
 const OGRENCI_SAYFALARI: string[] = [
   ADRESLER.anaSayfa, ADRESLER.form, ADRESLER.bilgiler, ADRESLER.isyeri, ADRESLER.yetkili, ADRESLER.gunler,

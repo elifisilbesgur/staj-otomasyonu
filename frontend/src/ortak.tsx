@@ -6,6 +6,8 @@ import { hocaOgesiAcik, MENU, type MenuOgesi } from "./menu";
 import { useTema } from "./tema";
 import { useOkunmamis, Zil } from "./sayfalar/Bildirimler";
 import { ADRESLER, Bag, useAdres } from "./yonlendirme";
+import { Sahne, useAdresSahnesi, type SahneAdi } from "./sahne";
+import logo from "./resim/baun-logo.png";
 
 const TELEFON = "(max-width: 1100px)";
 
@@ -110,7 +112,7 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
           </svg>
         </button>
         <Bag className="marka" href={ADRESLER.portal} aria-label="Staj Yönetim Sistemi, ana sayfa">
-          <span className="logo-yeri" aria-hidden="true">BAÜN</span>
+          <img className="logo-yeri" src={logo} alt="" width={40} height={40} />
           <div className="marka-yazi">
             <b>Staj Yönetim Sistemi</b>
             <span className="marka-ust">Bilgisayar Mühendisliği</span>
@@ -163,13 +165,22 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
   );
 }
 
-export function SayfaBasi({ baslik, children }: { baslik: string; children?: ReactNode }) {
-  return (
+/** Sayfa başlığı. Adrese uygun bir sahne varsa başlığın yanında hareketli çizim görünür. */
+export function SayfaBasi({ baslik, children, sahne }: { baslik: string; children?: ReactNode; sahne?: SahneAdi }) {
+  const adresSahnesi = useAdresSahnesi();
+  const ad = sahne ?? adresSahnesi;
+  const bas = (
     <div className="sayfa-basi">
       <h1>{baslik}</h1>
       {children && <p>{children}</p>}
     </div>
   );
+  return ad ? <div className="sayfa-basi-sarmal">{bas}<Sahne ad={ad} /></div> : bas;
+}
+
+/** Kendi başlığını çizen sayfalar için: başlık ve sahne yan yana. */
+export function SahneliBas({ sahne, children }: { sahne: SahneAdi; children: ReactNode }) {
+  return <div className="sayfa-basi-sarmal">{children}<Sahne ad={sahne} /></div>;
 }
 
 export const Rozet = ({ renk, children }: { renk: Renk; children: ReactNode }) => (

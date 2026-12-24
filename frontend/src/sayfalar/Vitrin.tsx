@@ -1,6 +1,8 @@
 // Giriş ekranının sağ paneli: çizgilerle çizilmiş bina, büyük "BAÜN" yazısı ve sistemin bölümleri.
 // Yalnızca görünüştür; telefonda gizlenir.
 
+import logo from "../resim/baun-logo.png";
+
 type Nokta = [number, number];
 
 // Binanın köşeleri (üst yüz ve tabanı). Çizim 720 x 800'lük alana göre.
@@ -55,6 +57,7 @@ export function Vitrin() {
       </svg>
 
       <div className="vitrin-orta">
+        <img className="vitrin-logo" src={logo} alt="" width={88} height={88} />
         <span className="vitrin-baun">BAÜN</span>
         <span className="vitrin-alt">Bilgisayar Mühendisliği<br />Staj Yönetim Sistemi</span>
       </div>

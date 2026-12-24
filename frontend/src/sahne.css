@@ -1,0 +1,236 @@
+/* Sayfa başlıklarının yanındaki hareketli çizimler (sahne.tsx). Yalnızca transform ve opacity hareket eder.
+   "Hareketi azalt" seçiliyse hepsi durur, çizim yerinde kalır. */
+
+:root {
+  --s1: #5b3df5; --s2: #9b34d8; --s3: #ec4899; --s4: #f59e0b; --s5: #14b8a6; --s6: #38bdf8;
+  --sahne-kagit: #ffffff; --sahne-satir: #e6e3f5; --sahne-golge: rgb(70 40 200 / 0.14);
+}
+:root[data-tema="koyu"] {
+  --s1: #7c63ff; --s2: #b45cf0; --s3: #f472b6; --s4: #fbbf24; --s5: #2dd4bf; --s6: #7dd3fc;
+  --sahne-kagit: #f4f2ff; --sahne-satir: #d9d4f5; --sahne-golge: rgb(0 0 0 / 0.4);
+}
+
+/* Başlık ve sahne yan yana; dar ekranda sahne küçülür, çok darda gizlenir. */
+.sayfa-basi-sarmal { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.sayfa-basi-sarmal > .sayfa-basi { flex: 1 1 auto; }
+.sahne { flex: none; width: 200px; height: 164px; pointer-events: none; user-select: none; }
+.sahne svg { width: 100%; height: 100%; overflow: visible; }
+.sahne svg * { transform-box: fill-box; transform-origin: center; }
+@media (max-width: 760px) { .sahne { width: 120px; height: 98px; } .sayfa-basi-sarmal { gap: 12px; } }
+@media (max-width: 420px) { .sayfa-basi-sarmal .sahne { display: none; } }
+
+.r1-dolgu { fill: var(--s1); } .r2-dolgu { fill: var(--s2); } .r3-dolgu { fill: var(--s3); }
+.r4-dolgu { fill: var(--s4); } .r5-dolgu { fill: var(--s5); } .r6-dolgu { fill: var(--s6); }
+.r4-yazi { fill: var(--s4); }
+.kagit-yuz { fill: var(--sahne-kagit); }
+.satir { fill: var(--sahne-satir); }
+.golge-zemin { fill: var(--sahne-golge); }
+.tik { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.tik.buyuk { stroke-width: 8; }
+.tik.kucuk { stroke-width: 3; stroke: var(--s5); }
+.sahne text { font: 700 14px var(--yazi); fill: #fff; }
+
+/* --- Takvim: yapraklar sırayla yukarı döner ------------------------------------------- */
+.takvim { position: relative; width: 150px; height: 150px; margin: 6px auto 0; perspective: 520px; }
+.takvim-govde { position: absolute; inset: 14px 0 0; border-radius: 18px; background: var(--sahne-satir);
+  box-shadow: 0 14px 30px -12px var(--sahne-golge); }
+.takvim-halkalar { position: absolute; top: 4px; left: 0; right: 0; z-index: 10; display: flex; justify-content: space-evenly; }
+.takvim-halkalar i { width: 10px; height: 22px; border-radius: 6px; background: var(--s1); box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2); }
+.yaprak {
+  position: absolute; inset: 0; border-radius: 18px; overflow: hidden; background: var(--sahne-kagit);
+  display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; backface-visibility: hidden;
+  box-shadow: 0 1px 0 var(--sahne-satir); animation: yaprak-don 8s cubic-bezier(0.55, 0.05, 0.4, 1) infinite;
+}
+.yaprak-ust { width: 100%; padding: 16px 0 6px; text-align: center; font: 800 12px var(--yazi); letter-spacing: 0.12em; color: #fff; }
+.yaprak-gun { font: 800 54px/1 var(--yazi); margin-top: 6px; color: #17142b; }
+.yaprak-ad { font: 600 12px var(--yazi); color: #5e5a78; margin-top: 4px; }
+.y0 .yaprak-ust { background: linear-gradient(90deg, var(--s1), var(--s2)); }
+.y1 .yaprak-ust { background: linear-gradient(90deg, var(--s3), var(--s4)); }
+.y2 .yaprak-ust { background: linear-gradient(90deg, var(--s5), var(--s6)); }
+.y3 .yaprak-ust { background: linear-gradient(90deg, var(--s2), var(--s3)); }
+.y0 { animation-delay: 0s; } .y1 { animation-delay: -6s; } .y2 { animation-delay: -4s; } .y3 { animation-delay: -2s; }
+@keyframes yaprak-don {
+  0%      { transform: rotateX(0deg); z-index: 5; opacity: 1; }
+  10%     { transform: rotateX(-178deg); z-index: 5; opacity: 1; }
+  10.01%  { transform: rotateX(0deg); z-index: 1; opacity: 0; }
+  16%     { opacity: 1; }
+  25%     { z-index: 1; } 25.01% { z-index: 2; }
+  50%     { z-index: 2; } 50.01% { z-index: 3; }
+  75%     { z-index: 3; } 75.01% { z-index: 4; }
+  100%    { transform: rotateX(0deg); z-index: 4; opacity: 1; }
+}
+.kivilcim { position: absolute; width: 10px; height: 10px; border-radius: 50%; animation: kivilcim 2s ease-out infinite; }
+.kivilcim.k0 { background: var(--s3); left: -10px; top: 30px; }
+.kivilcim.k1 { background: var(--s4); right: -12px; top: 18px; animation-delay: 0.5s; }
+.kivilcim.k2 { background: var(--s5); right: -6px; bottom: 20px; animation-delay: 1s; width: 7px; height: 7px; }
+.kivilcim.k3 { background: var(--s6); left: -4px; bottom: 8px; animation-delay: 1.5s; width: 7px; height: 7px; }
+@keyframes kivilcim { 0% { transform: scale(0); opacity: 0; } 30% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(0.4) translateY(-14px); opacity: 0; } }
+
+/* --- Defter: sayfa döner, kalem yazar ---------------------------------------------------- */
+.cizgiler line { stroke: rgb(255 255 255 / 0.55); stroke-width: 3; stroke-linecap: round; }
+.defter-yaprak { fill: var(--sahne-kagit); transform-origin: left center !important; animation: defter-yaprak 4s ease-in-out infinite; }
+@keyframes defter-yaprak { 0%, 55% { transform: scaleX(1); } 75% { transform: scaleX(-0.05); } 76%, 100% { transform: scaleX(1); opacity: 1; } }
+.yazi-izi { fill: none; stroke: var(--s1); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 200; animation: yaz 4s linear infinite; }
+@keyframes yaz { 0% { stroke-dashoffset: 200; } 50%, 60% { stroke-dashoffset: 0; } 75%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+.kalem { animation: kalem 4s linear infinite; }
+@keyframes kalem {
+  0% { transform: translate(124px, 66px) rotate(25deg); } 16% { transform: translate(166px, 66px) rotate(25deg); }
+  18% { transform: translate(124px, 86px) rotate(25deg); } 33% { transform: translate(152px, 86px) rotate(25deg); }
+  35% { transform: translate(124px, 106px) rotate(25deg); } 50% { transform: translate(166px, 106px) rotate(25deg); }
+  60%, 100% { transform: translate(196px, 30px) rotate(10deg); }
+}
+
+/* --- Belge: kâğıtlar yelpaze açar, tik çizilir -------------------------------------------- */
+.kagit { animation: 4s ease-in-out infinite; }
+.k-sol { animation-name: yelpaze-sol; } .k-sag { animation-name: yelpaze-sag; } .k-orta { animation-name: suzul; }
+@keyframes yelpaze-sol { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-14deg) translateX(-8px); } }
+@keyframes yelpaze-sag { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(14deg) translateX(8px); } }
+@keyframes suzul { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.k-orta .tik, .sahne-onay .tik, .sahne-kalkan .tik { stroke-dasharray: 60; animation: tik-ciz 4s ease-out infinite; }
+@keyframes tik-ciz { 0%, 20% { stroke-dashoffset: 60; } 45%, 100% { stroke-dashoffset: 0; } }
+
+/* --- Zil: sallanır, dalga yayılır ---------------------------------------------------------- */
+.zil { transform-origin: 50% 0 !important; animation: zil 2.4s ease-in-out infinite; }
+@keyframes zil { 0%, 60%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 20% { transform: rotate(-14deg); }
+  30% { transform: rotate(10deg); } 40% { transform: rotate(-6deg); } 50% { transform: rotate(3deg); } }
+.zil-dil { animation: zil-dil 2.4s ease-in-out infinite; }
+@keyframes zil-dil { 0%, 60%, 100% { transform: translateX(0); } 15% { transform: translateX(-6px); } 30% { transform: translateX(6px); } }
+.dalga { fill: none; stroke: var(--s2); stroke-width: 3; animation: dalga 2.4s ease-out infinite; }
+.dalga.d1 { animation-delay: 1.2s; stroke: var(--s3); }
+@keyframes dalga { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(1.5); opacity: 0; } }
+.rozet-sayi { animation: rozet 2.4s ease-in-out infinite; }
+@keyframes rozet { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.3); } 24% { transform: scale(1); } }
+.nokta { animation: zipla 2s ease-in-out infinite; }
+.nokta.n1 { animation-delay: 0.6s; } .nokta.n2 { animation-delay: 1.2s; }
+@keyframes zipla { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+/* --- Sohbet: balonlar gelir, üç nokta yazar ------------------------------------------------ */
+.balon { animation: balon 5s ease-out infinite; }
+.balon.b1 { animation-name: balon2; }
+@keyframes balon { 0% { transform: scale(0.4) translateY(10px); opacity: 0; } 10%, 90% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
+@keyframes balon2 { 0%, 22% { transform: scale(0.4) translateY(10px); opacity: 0; } 32%, 90% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
+.balon-yazi { fill: rgb(255 255 255 / 0.7); }
+.yaziyor { fill: #fff; animation: yaziyor 1.2s ease-in-out infinite; }
+.yaziyor.y1 { animation-delay: 0.2s; } .yaziyor.y2 { animation-delay: 0.4s; }
+@keyframes yaziyor { 0%, 60%, 100% { transform: translateY(0); opacity: 0.6; } 30% { transform: translateY(-6px); opacity: 1; } }
+.soru-isareti { font: 800 40px var(--yazi) !important; animation: zipla 2s ease-in-out infinite; }
+
+/* --- Yol: patika dolar, duraklar yanar, bayrak dalgalanır ---------------------------------- */
+.patika, .patika-dolu { fill: none; stroke-linecap: round; stroke-width: 8; }
+.patika { stroke: var(--sahne-satir); stroke-dasharray: 2 14; }
+.patika-dolu { stroke: var(--s1); stroke-dasharray: 320; animation: patika 5s ease-in-out infinite; }
+@keyframes patika { 0% { stroke-dashoffset: 320; } 70%, 100% { stroke-dashoffset: 0; } }
+.durak { fill: var(--sahne-kagit); stroke: var(--s2); stroke-width: 4; animation: durak 5s ease-in-out infinite; }
+.durak.s1 { animation-delay: 0.7s; stroke: var(--s3); } .durak.s2 { animation-delay: 1.4s; stroke: var(--s4); }
+.durak.s3 { animation-delay: 2.1s; stroke: var(--s5); } .durak.s4 { animation-delay: 2.8s; stroke: var(--s6); }
+@keyframes durak { 0%, 8% { transform: scale(1); } 14% { transform: scale(1.5); } 22%, 100% { transform: scale(1); } }
+.bayrak line { stroke: var(--s1); stroke-width: 3; }
+.bayrak path { transform-origin: left center !important; animation: bayrak 1s ease-in-out infinite alternate; }
+@keyframes bayrak { from { transform: scaleX(1) skewY(0); } to { transform: scaleX(0.8) skewY(8deg); } }
+
+/* --- Zarf: mektup çıkar, kalp atar --------------------------------------------------------- */
+.mektup { animation: mektup 4s ease-in-out infinite; }
+@keyframes mektup { 0%, 15% { transform: translateY(40px); } 45%, 75% { transform: translateY(-6px); } 100% { transform: translateY(40px); } }
+.zarf-kapak { transform-origin: 50% 0 !important; animation: kapak 4s ease-in-out infinite; }
+@keyframes kapak { 0%, 10% { transform: scaleY(1); } 25%, 80% { transform: scaleY(-1); } 95%, 100% { transform: scaleY(1); } }
+
+/* --- Kimlik: kart sallanır, satırlar dolar, ışık geçer ------------------------------------- */
+.kart-sallan { animation: sallan 4s ease-in-out infinite; }
+@keyframes sallan { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-4px); } }
+.dolan { fill: var(--s2); transform-origin: left center !important; animation: dol 3s ease-out infinite; }
+.dolan.d1 { animation-delay: 0.3s; fill: var(--s3); } .dolan.d2 { animation-delay: 0.6s; fill: var(--s5); }
+@keyframes dol { 0% { transform: scaleX(0); } 40%, 100% { transform: scaleX(1); } }
+.parilti { fill: rgb(255 255 255 / 0.35); animation: parilti 3s ease-in-out infinite; }
+@keyframes parilti { 0% { transform: translateX(-40px) skewX(-20deg); opacity: 0; } 30% { opacity: 1; } 60%, 100% { transform: translateX(170px) skewX(-20deg); opacity: 0; } }
+
+/* --- Bina: pencereler yanıp söner, bulut geçer --------------------------------------------- */
+.pencere { fill: rgb(255 255 255 / 0.35); animation: pencere 3s ease-in-out infinite; }
+.pencere.p1 { animation-delay: 0.5s; } .pencere.p2 { animation-delay: 1s; } .pencere.p3 { animation-delay: 1.5s; }
+.pencere.p4 { animation-delay: 2s; } .pencere.p5 { animation-delay: 2.5s; }
+@keyframes pencere { 0%, 100% { fill: rgb(255 255 255 / 0.35); } 40% { fill: var(--s4); } }
+.bulut { fill: var(--sahne-satir); animation: bulut 7s linear infinite; }
+@keyframes bulut { from { transform: translateX(-20px); } to { transform: translateX(150px); opacity: 0.2; } }
+
+/* --- Kişi, yıldız, kep ---------------------------------------------------------------------- */
+.kisi-sallan { animation: suzul 3s ease-in-out infinite; }
+.yildiz-don { animation: don 4s linear infinite; }
+@keyframes don { to { transform: rotate(360deg); } }
+.kep-zipla { animation: kep 3s ease-in-out infinite; }
+@keyframes kep { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-22px) rotate(-8deg); } 50% { transform: translateY(-26px) rotate(6deg); } 70% { transform: translateY(0) rotate(0); } }
+.puskul line { stroke: var(--s4); stroke-width: 3; }
+.puskul { transform-origin: 50% 0 !important; animation: puskul 1.5s ease-in-out infinite alternate; }
+@keyframes puskul { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+
+/* --- İmza: imza atılır, kaşe basılır ------------------------------------------------------- */
+.imza-cizgi { stroke: var(--sahne-satir); stroke-width: 2; stroke-dasharray: 4 4; }
+.imza-izi { fill: none; stroke: var(--s1); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 260; animation: imza 4s ease-in-out infinite; }
+@keyframes imza { 0% { stroke-dashoffset: 260; } 45%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.kase-halka { fill: none; stroke: var(--s3); stroke-width: 4; }
+.kase text { fill: var(--s3); font-size: 11px; }
+.kase { animation: kase 4s ease-in infinite; }
+@keyframes kase { 0%, 50% { transform: scale(2.2); opacity: 0; } 60% { transform: scale(0.9) rotate(-12deg); opacity: 1; } 66%, 90% { transform: scale(1) rotate(-12deg); opacity: 1; } 100% { opacity: 0; } }
+
+/* --- Onay: tik çizilir, konfeti yağar ------------------------------------------------------- */
+.buyu { animation: buyu 4s ease-out infinite; }
+@keyframes buyu { 0% { transform: scale(0.6); } 15% { transform: scale(1.08); } 25%, 100% { transform: scale(1); } }
+.parca { animation: konfeti 2.1s linear infinite; }
+.parca.c0 { fill: var(--s1); } .parca.c1 { fill: var(--s3); } .parca.c2 { fill: var(--s4); }
+.parca.c3 { fill: var(--s5); } .parca.c4 { fill: var(--s6); } .parca.c5 { fill: var(--s2); }
+@keyframes konfeti { 0% { transform: translateY(-20px) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(150px) rotate(540deg); opacity: 0; } }
+
+/* --- Liste (komisyon): maddeler sırayla işaretlenir ---------------------------------------- */
+.kutu-cerceve { fill: var(--sahne-kagit); stroke: var(--s2); stroke-width: 2.5; }
+.madde .tik { stroke-dasharray: 20; animation: madde-tik 6s ease-out infinite; }
+.madde.m1 .tik { animation-delay: 0.8s; } .madde.m2 .tik { animation-delay: 1.6s; } .madde.m3 .tik { animation-delay: 2.4s; }
+@keyframes madde-tik { 0%, 5% { stroke-dashoffset: 20; } 15%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 20; } }
+.madde { animation: madde 6s ease-out infinite; }
+.madde.m1 { animation-delay: 0.8s; } .madde.m2 { animation-delay: 1.6s; } .madde.m3 { animation-delay: 2.4s; }
+@keyframes madde { 0%, 5% { transform: translateX(0); } 10% { transform: translateX(4px); } 15%, 100% { transform: translateX(0); } }
+
+/* --- Yığın (toplu işlem): kâğıtlar düşer, Excel zıplar -------------------------------------- */
+.dusen { animation: dus 5s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.dusen.u1 { animation-delay: 0.4s; } .dusen.u2 { animation-delay: 0.8s; } .dusen.u3 { animation-delay: 1.2s; }
+@keyframes dus { 0% { transform: translateY(-120px); opacity: 0; } 12% { opacity: 1; } 22%, 85% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+.excel { animation: zipla 1.6s ease-in-out infinite; }
+.excel text { font-size: 22px; }
+
+/* --- Çark (yönetim paneli): dişliler birbirine ters döner ------------------------------------ */
+.cark { animation: don 8s linear infinite; }
+.c-kucuk { animation-duration: 5s; animation-direction: reverse; }
+.c-kucuk2 { animation-duration: 3.6s; }
+
+/* --- Kalkan, megafon, çanta ------------------------------------------------------------------ */
+.kalkan-nabiz { animation: nabiz 2.4s ease-in-out infinite; }
+@keyframes nabiz { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.06); } 40% { transform: scale(1); } }
+.megafon { transform-origin: 30% 50% !important; animation: megafon 1.6s ease-in-out infinite; }
+@keyframes megafon { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) scale(1.04); } }
+.ses { fill: none; stroke-width: 6; stroke-linecap: round; animation: ses 1.6s ease-out infinite; }
+.ses.s0 { stroke: var(--s3); } .ses.s1 { stroke: var(--s4); animation-delay: 0.2s; } .ses.s2 { stroke: var(--s5); animation-delay: 0.4s; }
+@keyframes ses { 0% { opacity: 0; transform: translateX(-6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(6px); } }
+.canta-zipla { animation: canta 2.4s ease-in-out infinite; }
+@keyframes canta { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px) rotate(-2deg); } }
+.zipla-golge { animation: golge 2.4s ease-in-out infinite; }
+@keyframes golge { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.75); opacity: 0.6; } }
+.sap { fill: none; stroke: var(--s2); stroke-width: 8; stroke-linecap: round; }
+.uydu { animation: yorunge 6s ease-in-out infinite; }
+.uydu.u1 { animation-delay: -2s; } .uydu.u2 { animation-delay: -4s; }
+@keyframes yorunge { 0%, 100% { transform: translate(0, 0) rotate(-6deg); } 33% { transform: translate(6px, -10px) rotate(6deg); } 66% { transform: translate(-6px, -4px) rotate(-2deg); } }
+.takvim-yazi { fill: #fff; font-size: 13px; }
+
+/* Portal kahramanı: çanta kartın sağında, büyük */
+.siradaki-govde-sahne { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.sahne.buyuk-sahne { width: 280px; height: 230px; }
+@media (max-width: 900px) { .sahne.buyuk-sahne { width: 180px; height: 148px; } }
+@media (max-width: 640px) { .siradaki-govde-sahne { flex-direction: column-reverse; align-items: stretch; gap: 8px; } .sahne.buyuk-sahne { align-self: center; width: 160px; height: 130px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sahne *, .sahne *::before, .sahne *::after { animation: none !important; }
+  .sahne .yaprak { opacity: 1; }
+  .sahne .y0 { z-index: 5; }
+}
+
+/* Giriş ekranının sağ panelindeki üniversite logosu */
+.vitrin-logo { display: block; margin: 0 auto 34px; width: 88px; height: 88px; border-radius: 50%;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.85), 0 18px 40px -12px rgb(0 0 0 / 0.6); animation: logo-suzul 6s ease-in-out infinite; }
+@keyframes logo-suzul { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .vitrin-logo { animation: none; } }

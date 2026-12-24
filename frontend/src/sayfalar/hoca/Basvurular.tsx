@@ -5,7 +5,7 @@ import {
   denetimRaporuAdresi, dosyaIndir, hocaBasvurulari, KOMISYON_ROLLERI, type HocaListesi, type HocaSatiri, type Kullanici,
 } from "../../api";
 import { gunAy, gunAyHafta, tamTarih } from "../../bicim";
-import { Kutu, Rozet, Yukleniyor } from "../../ortak";
+import { Kutu, Rozet, Yukleniyor, SahneliBas } from "../../ortak";
 import { Bag, incelemeAdresi } from "../../yonlendirme";
 import { Bildirimler } from "../Bildirimler";
 
@@ -125,15 +125,17 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
 
   return (
     <>
-      <div className="sayfa-basi genis-bas">
-        <h1>{bekleyen === 0 ? "Bekleyen başvuru yok" : `${bekleyen} başvuru seni bekliyor`}</h1>
-        {donem && (
-          <p>
-            {donem.yil} {TURLER[donem.staj_turu] ?? donem.staj_turu} dönemi.
-            {donem.kapanis && ` Son başvuru günü ${gunAyHafta(donem.kapanis)}.`}
-          </p>
-        )}
-      </div>
+      <SahneliBas sahne="liste">
+        <div className="sayfa-basi genis-bas">
+          <h1>{bekleyen === 0 ? "Bekleyen başvuru yok" : `${bekleyen} başvuru seni bekliyor`}</h1>
+          {donem && (
+            <p>
+              {donem.yil} {TURLER[donem.staj_turu] ?? donem.staj_turu} dönemi.
+              {donem.kapanis && ` Son başvuru günü ${gunAyHafta(donem.kapanis)}.`}
+            </p>
+          )}
+        </div>
+      </SahneliBas>
 
       {hata && <Kutu renk="hata" baslik="Başvurular yüklenemedi">{hata}</Kutu>}
       {!liste?.karar_verebilir && liste && (

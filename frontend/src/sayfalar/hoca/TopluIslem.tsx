@@ -7,7 +7,7 @@ import {
   topluDurum, type Dagilim, type Kullanici, type TopluDurum, type TopluSatir,
 } from "../../api";
 import { gunAy, gunAyHafta, gunSaat } from "../../bicim";
-import { Kutu, Rozet, Yukleniyor } from "../../ortak";
+import { Kutu, Rozet, Yukleniyor, SahneliBas } from "../../ortak";
 import { SgkListeleri } from "./SgkListeleri";
 
 const TURLER: Record<string, string> = { yaz: "yaz", donem_ici: "dönem içi" };
@@ -215,18 +215,20 @@ export function TopluIslem({ kullanici }: { kullanici: Kullanici }) {
 
   return (
     <>
-      <div className="sayfa-basi genis-bas">
-        <h1>{baslik}</h1>
-        {d && (
-          <p>
-            {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemi.
-            {d.kapanis && ` Son başvuru günü ${gunAyHafta(d.kapanis)}.`}
-            {buro
-              ? " SGK girişini yaptığın her başvuruyu işaretle."
-              : " Aşağıdaki üç işi sırayla yap, kalanını sistem halleder."}
-          </p>
-        )}
-      </div>
+      <SahneliBas sahne="yigin">
+        <div className="sayfa-basi genis-bas">
+          <h1>{baslik}</h1>
+          {d && (
+            <p>
+              {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemi.
+              {d.kapanis && ` Son başvuru günü ${gunAyHafta(d.kapanis)}.`}
+              {buro
+                ? " SGK girişini yaptığın her başvuruyu işaretle."
+                : " Aşağıdaki üç işi sırayla yap, kalanını sistem halleder."}
+            </p>
+          )}
+        </div>
+      </SahneliBas>
 
       {veri && veri.donemler.length > 1 && (
         <div className="suzgec">

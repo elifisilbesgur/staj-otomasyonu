@@ -877,6 +877,20 @@ elif'in isteği: kişisel veriye dokunan kısımlar yerelde, sohbet ve soru-ceva
 2. `backend/tests/` — "Yerel model testleri"
 3. `docker-compose.yml`, `yayin/`, `.env.example`, `docs/` — "Yerel model kurulumu yazıldı"
 
+## Animasyonlar ve BAÜN logosu (24 Ara; elif istedi, commitlenmedi)
+- `frontend/src/sahne.tsx` + `sahne.css`: sayfa başlıklarının yanında konuya uygun 19 hareketli çizim. Staj tarihlerinde
+  yaprakları sırayla dönen renkli takvim; rehberde dolan patika, belgelerde yelpaze açan kâğıtlar, bildirimde sallanan zil,
+  staj sonunda yazan kalemli defter, imzalı formda imza ve kaşe, komisyonda işaretlenen liste, panelde dönen dişliler vb.
+- `SayfaBasi` adrese göre sahneyi kendisi seçer; kendi başlığını çizen sayfalar `SahneliBas` kullanır. Ana sayfada çanta.
+- Çizimler yalnızca görünüştür (aria-hidden), "hareketi azalt" seçiliyse durur, 420 pikselin altında gizlenir.
+- `frontend/src/resim/baun-logo.png`: üst çubukta ve giriş ekranının sağ panelinde üniversite logosu.
+- Uçtan uca 21/21, tsc temiz, üretim derlemesi çalışıyor.
+
+### Commit önerisi
+1. `frontend/src/sahne.tsx`, `frontend/src/sahne.css`, `frontend/src/main.tsx`, `frontend/src/ortak.tsx`, sayfalar — "Sayfalara hareketli çizimler"
+2. `frontend/src/resim/baun-logo.png`, `frontend/src/sayfalar/Vitrin.tsx`, `frontend/src/stil.css` — "BAÜN logosu"
+3. `docs/durum.md` — "Durum güncellendi"
+
 ## Canlı mor degrade tasarım (24 Ara; elif seçti, commitlenmedi)
 - `frontend/src/tema.css`: açık tema lavanta zemin, indigo #5b3df5 ana renk; koyu tema gece moru. Yeni değişkenler:
   `--ana-degrade` (düğmeler), `--baslik-degrade` (sayfa başlıkları), `--zemin-arka` (sayfa zemini).
