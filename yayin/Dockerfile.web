@@ -1,0 +1,12 @@
+# Sitenin yayın hali: ön yüz derlenir, Caddy hem dosyaları sunar hem /api isteklerini arka uca iletir.
+# HTTPS sertifikasını Caddy kendisi alır ve yeniler (Let's Encrypt).
+FROM node:24-alpine AS derleme
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY yayin/Caddyfile /etc/caddy/Caddyfile
+COPY --from=derleme /app/dist /srv

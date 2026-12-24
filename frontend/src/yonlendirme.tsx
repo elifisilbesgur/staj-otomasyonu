@@ -1,18 +1,35 @@
 // Küçük yönlendirme: sayfa adresi tarayıcı adres çubuğunda durur, yenileyince aynı sayfa açılır.
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
 export const ADRESLER = {
+  portal: "/",
+  rehber: "/staj-rehberi",
+  formlar: "/belgeler",
   giris: "/giris",
+  uyeOl: "/uye-ol",
   ilkGiris: "/ilk-giris",
   anaSayfa: "/basvurum",
+  /** Kalınan adıma götürür */
+  form: "/basvurum/form",
+  bilgiler: "/basvurum/bilgiler",
+  isyeri: "/basvurum/isyeri",
+  yetkili: "/basvurum/yetkili",
   gunler: "/basvurum/staj-gunleri",
+  okulBelgeleri: "/basvurum/okul-belgeleri",
   belgeler: "/basvurum/belgeler",
   ek3: "/basvurum/ek3",
   sonuc: "/basvurum/sonuc",
+  stajSonu: "/staj-sonu",
+  bildirimler: "/bildirimler",
   bizeUlasin: "/bize-ulasin",
+  soruCevap: "/soru-cevap",
   hocaBasvurular: "/hoca/basvurular",
   topluIslem: "/hoca/toplu-islem",
   yonetim: "/hoca/yonetim",
+  hesaplar: "/hoca/hesaplar",
+  duyurular: "/hoca/duyurular",
+  hocaSorular: "/hoca/soru-cevap",
 } as const;
 
 /** Hoca inceleme ekranının adresi: /hoca/basvurular/12 */
@@ -25,7 +42,7 @@ export function incelemeNo(adres: string): number | null {
 }
 
 /** Giriş yapmadan da açılabilen sayfalar. */
-export const HERKESE_ACIK: string[] = [ADRESLER.bizeUlasin];
+export const HERKESE_ACIK: string[] = [ADRESLER.portal, ADRESLER.rehber, ADRESLER.formlar, ADRESLER.soruCevap, ADRESLER.bizeUlasin];
 
 const DEGISTI = "adres-degisti";
 
@@ -47,8 +64,17 @@ export function git(adres: string, yerineKoy = false) {
   if (adres === window.location.pathname + window.location.search) return;
   if (yerineKoy) window.history.replaceState(null, "", adres);
   else window.history.pushState(null, "", adres);
-  window.scrollTo(0, 0);
-  window.dispatchEvent(new Event(DEGISTI));
+  const degistir = () => {
+    window.scrollTo(0, 0);
+    window.dispatchEvent(new Event(DEGISTI));
+  };
+  // Tarayıcı destekliyorsa sayfalar yumuşak geçer (View Transitions; süresi stil.css'te). Yoksa hemen değişir.
+  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    degistir();
+    return;
+  }
+  // Arka arkaya iki geçişte ilki yarıda kesilir; bu bir hata değildir.
+  document.startViewTransition(() => flushSync(degistir)).ready.catch(() => {});
 }
 
 /** Sayfa yenilenmeden adres değiştiren bağlantı. Yeni sekmede açma gibi davranışlar bozulmaz. */

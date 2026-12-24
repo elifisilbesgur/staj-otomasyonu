@@ -1,7 +1,8 @@
 """Belge okuma modülü. Sağlayıcıya bağlanan bütün kod bu klasördedir.
 
 Hangi sağlayıcı ve model kullanılacağı .env'den gelir:
-OKUMA_SAGLAYICI (gemini / claude / sahte) ve OKUMA_MODELI.
+OKUMA_SAGLAYICI (yerel / gemini / claude / sahte) ve OKUMA_MODELI. "yerel" kurumun sunucusundaki modeli
+kullanır (YEREL_MODEL_ADRESI, YEREL_MODEL); formdaki kişisel bilgi dışarı çıkmaz.
 """
 
 from app.okuma.temel import Okuyucu, OkumaHatasi
@@ -11,6 +12,11 @@ from app.yapilandirma import Yapilandirma, yapilandirma
 def okuyucu_olustur(ayar: Yapilandirma | None = None) -> Okuyucu:
     ayar = ayar or yapilandirma()
     saglayici = ayar.okuma_saglayici.strip().lower()
+    if saglayici == "yerel":
+        from app.okuma.yerel import YerelOkuyucu
+
+        return YerelOkuyucu(ayar.yerel_model_adresi, ayar.yerel_model, zaman_asimi_sn=ayar.yerel_zaman_asimi_sn,
+                            baglam=ayar.yerel_baglam, alan_grubu=ayar.yerel_alan_grubu)
     if saglayici == "gemini":
         from app.okuma.gemini import GeminiOkuyucu
 
@@ -28,4 +34,4 @@ def okuyucu_olustur(ayar: Yapilandirma | None = None) -> Okuyucu:
         from app.okuma.sahte import SahteOkuyucu, ornek_form_cevaplayici
 
         return SahteOkuyucu(ornek_form_cevaplayici(ayar.ornek_formlar_klasoru))
-    raise OkumaHatasi(f"Bilinmeyen okuma sağlayıcısı: {saglayici!r} (gemini, claude ya da sahte olmalı).")
+    raise OkumaHatasi(f"Bilinmeyen okuma sağlayıcısı: {saglayici!r} (yerel, gemini, claude ya da sahte olmalı).")

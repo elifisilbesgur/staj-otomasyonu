@@ -28,7 +28,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709001"
+          "deger": "202313709901"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -147,7 +147,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709002"
+          "deger": "202313709902"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -262,7 +262,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709002"
+          "deger": "202313709902"
         },
         "bolum": {
           "durum": "dolu",
@@ -365,7 +365,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709003"
+          "deger": "202313709903"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -486,7 +486,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709004"
+          "deger": "202313709904"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -607,7 +607,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709005"
+          "deger": "202313709905"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -728,7 +728,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709006"
+          "deger": "202313709906"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -849,7 +849,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709007"
+          "deger": "202313709907"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -970,7 +970,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709008"
+          "deger": "202313709908"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -1089,7 +1089,7 @@
         },
         "ogrenci_no": {
           "durum": "dolu",
-          "deger": "202313709003"
+          "deger": "202313709903"
         },
         "onceki_stajlar": {
           "durum": "dolu",
@@ -1183,6 +1183,129 @@
       "emin_degil_alanlar": [
         "dogum_tarihi"
       ]
+    },
+    {
+      "dosya": "EK-1A_10_donem_ici.pdf",
+      "belge": "EK-1A",
+      "aciklama": "Dönem içi staj; pazartesi, salı, çarşamba işaretli. Sistemin doldurduğu formdur.",
+      "basarisiz_olmasi_gereken_kontroller": [],
+      "dokuman_no": "KDYS.FR.0297",
+      "revizyon_no": "01",
+      "revizyon_tarihi": "2026-07-08",
+      "alanlar": {
+        "bolum": {
+          "durum": "dolu",
+          "deger": "Bilgisayar"
+        },
+        "tc_kimlik_no": {
+          "durum": "dolu",
+          "deger": "10000075250"
+        },
+        "ad_soyad": {
+          "durum": "dolu",
+          "deger": "Barış Hayalioğlu"
+        },
+        "dogum_tarihi": {
+          "durum": "dolu",
+          "deger": "2005-02-09"
+        },
+        "ogrenci_no": {
+          "durum": "dolu",
+          "deger": "202313709904"
+        },
+        "onceki_stajlar": {
+          "durum": "dolu",
+          "deger": "Yok"
+        },
+        "eposta": {
+          "durum": "dolu",
+          "deger": "ogrenci4@ornek.test"
+        },
+        "telefon": {
+          "durum": "dolu",
+          "deger": "0555 000 00 04"
+        },
+        "isyeri_adi": {
+          "durum": "dolu",
+          "deger": "Zeytin Dalı Yazılım A.Ş."
+        },
+        "faaliyet_alani": {
+          "durum": "dolu",
+          "deger": "Web yazılımı"
+        },
+        "isyeri_telefon": {
+          "durum": "dolu",
+          "deger": "0266 000 00 14"
+        },
+        "faks": {
+          "durum": "dolu",
+          "deger": "-"
+        },
+        "isyeri_eposta": {
+          "durum": "dolu",
+          "deger": "bilgi@firma4.test"
+        },
+        "calisan_sayisi": {
+          "durum": "dolu",
+          "deger": "18"
+        },
+        "muhendis_sayisi_alani": {
+          "durum": "dolu",
+          "deger": "4 (Bilgisayar, Yazılım)"
+        },
+        "yurt_disi": {
+          "durum": "dolu",
+          "deger": "H"
+        },
+        "staj_baslama": {
+          "durum": "dolu",
+          "deger": "2027-06-14"
+        },
+        "staj_bitis": {
+          "durum": "dolu",
+          "deger": "2027-07-27"
+        },
+        "staj_turu_gun_sayisi": {
+          "durum": "dolu",
+          "deger": "Dönem içi staj 1, 20 iş günü"
+        },
+        "cumartesi": {
+          "durum": "dolu",
+          "deger": "H"
+        },
+        "ucret_aliyor_mu": {
+          "durum": "dolu",
+          "deger": "H"
+        },
+        "yetkili_ad": {
+          "durum": "dolu",
+          "deger": "Selda Denemez"
+        },
+        "yetkili_unvan": {
+          "durum": "dolu",
+          "deger": "Yazılım Müdürü"
+        },
+        "yetkili_eposta": {
+          "durum": "dolu",
+          "deger": "yetkili@firma4.test"
+        },
+        "yetkili_telefon": {
+          "durum": "dolu",
+          "deger": "0266 000 00 14"
+        },
+        "ogrenci_onay_tarihi": {
+          "durum": "dolu",
+          "deger": "2027-05-28"
+        },
+        "isaretli_gunler": {
+          "durum": "dolu",
+          "deger": "Pazartesi, Salı, Çarşamba"
+        }
+      },
+      "isyeri_imzasi": "var",
+      "isyeri_kasesi": "var",
+      "ogrenci_imzasi": "var",
+      "komisyon_onayi": "bos"
     }
   ]
 }

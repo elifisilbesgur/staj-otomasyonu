@@ -1,4 +1,4 @@
-"""Yönetim paneli (taslak 8, güncel_ayarlar 12. bölüm). Yalnızca komisyon başkanı kullanır.
+"""Yönetim paneli (taslak 8, güncel_ayarlar 12. bölüm). Yalnızca komisyon üyesi kullanır.
 
 Değişiklik türleri:
 - ayar:       tek tuşla açılıp kapanan şartlar, sayılar, form sürümleri (dönemin ayarları)
@@ -6,14 +6,18 @@ Değişiklik türleri:
 - madde_ekle: başkanın eklediği madde; sistem kontrol etmez, hoca elle bakar
 - donem:      başvuru döneminin açılışı ya da kapanışı
 - takvim:     dönemin akademik yılındaki bir takvim olayı (bütünleme, finaller ...)
+- tatil:      tek bir resmî tatil ya da yarım gün (anahtar: tarih; değer boşsa silinir)
+- tatil_yili: bir yılın bütün tatilleri (anahtar: yıl; değer: Ramazan ve Kurban Bayramı'nın ilk günleri)
 
 Kurallar:
 - Değişiklik o dönemin başvurularına hemen uygulanır; önceki dönemler değişmez.
+- Tatiller bütün dönemlerde ortaktır. Tatil ya da yarım gün ayarı değişince, onaylanmamış başvuruların
+  bitiş tarihi yeniden hesaplanır.
 - Öğrencideki başvurular yeniden kontrol edilir: kaldırılan şart yüzünden bekleyen ilerler,
   eklenen şart eksikse "Eksik var"a döner.
 - "Komisyonda" olan başvuru yalnızca yeni şart o başvuruda tutmuyorsa "Eksik var"a döner
   (18 Aralık kararı). Onaylanan ve sonraki durumlar değişmez.
-- Hiçbir şey silinmez: madde kapatılır. Her değişiklik geçmişe yazılır ve geri alınabilir.
+- Madde silinmez, kapatılır; tatil silinebilir. Her değişiklik geçmişe yazılır ve geri alınabilir.
 - Kaydetmeden önce kaç başvurunun etkileneceği gösterilir (önizleme aynı işlemi geri alınan bir
   ara kayıtta yapar).
 """
@@ -23,20 +27,22 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app import ayarlar
+from app import ayarlar, bildirimler
 from app.basvuru_islemleri import (
-    DURUM_METINLERI, IsKuraliHatasi, akademik_yil, durum_degistir, durum_hesapla, islem_yaz, yeniden_kontrol,
+    DURUM_METINLERI, IsKuraliHatasi, akademik_yil, bitisi_yenile, durum_degistir, durum_hesapla, islem_yaz,
+    son_kabul_gunu, yeniden_kontrol,
 )
 from app.kontrol_listesi import HOCAYA, SART_MADDELERI, donem_maddeleri, sart_ile_duranlar
 from app.kontroller import ENGELLEYEN
 from app.modeller import (
-    OGRENCIDE_DURUMLAR, AkademikTakvim, Basvuru, BasvuruDurumu, Donem, KontrolMaddesi, Kullanici, PanelGecmisi,
+    KARAR_BEKLEYEN_DURUMLAR, OGRENCIDE_DURUMLAR, AkademikTakvim, Basvuru, BasvuruDurumu, Donem, KontrolMaddesi, Kullanici, PanelGecmisi,
+    StajTuru, Tatil, TatilTuru,
 )
-from app.takvim import bahar_butunlemesi_son_gun, takvimi_yukle
-from app.tarih import basvuru_donemi_oner, en_erken_baslangic, okunur_tarih
+from app.takvim import bahar_butunlemesi_son_gun, yil_tatillerini_hazirla, yilin_tatilleri
+from app.tarih import en_erken_baslangic, okunur_tarih
 
 # --- panelde görünen ayarlar ----------------------------------------------------------------
 
@@ -45,7 +51,7 @@ SARTLAR = [
     ("staj_defteri", "Staj defteri", "Her gün için bir sayfa"),
     ("vlog", "Vlog", "En az {vlog_en_az_dakika} dakika"),
     ("sicil_fisi", "Sicil fişi", "Komisyon yükler"),
-    ("ek2", "EK-2", "Ücret alan öğrenciden"),
+    ("ek2", "EK-2", "Devlet katkısı istenince"),
     ("banka_dekontu", "Banka dekontu", "Staj bitince"),
     ("ek3_onay_kutusu", "EK-3 onay kutusu", "Gönderimden önce"),
     ("whatsapp_bildirimi", "WhatsApp bildirimi", "Kapanırsa e-posta gider"),
@@ -54,25 +60,35 @@ SARTLAR = [
 # (ad, etiket, birim, en küçük) — taslak 8 "Sayılar"; ilk beşi taslaktakiler
 SAYILAR = [
     ("staj_suresi_is_gunu", "Staj süresi", "iş günü", 1),
-    ("teslim_suresi_ay", "Teslim süresi", "ay", 1),
+    ("teslim_suresi_gun", "Defter ve sicil fişi teslim süresi", "gün", 1),
+    ("teslim_hatirlatma_gun", "Teslim hatırlatması, son güne", "gün kala başlar", 1),
+    ("sicil_gecme_ortalamasi", "Sicil fişinde geçme sınırı, ortalama", "(4 üzerinden)", 1),
     ("hatirlatma_araligi_gun", "Hatırlatma aralığı", "gün", 1),
     ("en_cok_hatirlatma", "En çok hatırlatma", "kez", 0),
     ("net_asgari_ucret", "Net asgari ücret", "TL", 0),
     ("zorunlu_staj_sayisi", "Zorunlu staj sayısı", "staj", 1),
     ("donem_ici_haftalik_en_az_gun", "Dönem içi stajda haftada en az", "gün", 1),
-    ("basvuru_acilis_is_gunu", "Başvuru, en erken başlangıçtan önce açılır", "iş günü", 1),
-    ("basvuru_kapanis_is_gunu", "Başvuru, en erken başlangıçtan önce kapanır", "iş günü", 1),
-    ("donem_ici_basvuru_son_gun", "Dönem içi başvuru, her ayın en geç", "günü", 1),
-    ("teslim_en_az_gun_once", "EK-1, staj başlangıcından en az", "gün önce yüklenir", 0),
+    ("kapanis_ek_gun", "Yazılan son günden sonra sistem açık kalır", "gün daha", 0),
+    ("teslim_en_az_gun_once", "Başvuru, staj başlangıcından en az", "gün önce yapılır", 0),
+    ("talep_en_az_gun_once", "İptal ya da tarih talebi, staj başlangıcından en az", "gün önce yapılır", 0),
     ("ucret_alt_sinir_yuzde", "Ücret, net asgari ücretin en az", "yüzdesi", 0),
     ("vlog_en_az_dakika", "Vlog en az", "dakika", 1),
     ("en_buyuk_dosya_mb", "En büyük dosya", "MB", 1),
+    ("en_buyuk_defter_mb", "En büyük defter dosyası", "MB", 1),
     ("belge_okunamadi_esik_yuzde", "Belge okunamadı sayılır, belirsiz alan oranı", "yüzdeden fazlaysa", 1),
 ]
+TAKVIM_ANAHTARLARI = [("yarim_gun_sayilir", "Yarım günleri staj gününden say", "Arife günleri ve 28 Ekim")]
+ANAHTAR_ADLARI = {a[0]: a for a in (*SARTLAR, *TAKVIM_ANAHTARLARI)}
 SAYI_ADLARI = {s[0]: s for s in SAYILAR}
 SART_ADLARI = {s[0]: s for s in SARTLAR}
-BOS_KALABILEN_SAYILAR = {"net_asgari_ucret"}
+TATIL_TURLERI = {TatilTuru.tam.value: "tam gün", TatilTuru.yarim.value: "yarım gün"}
+# Bu değişikliklerde kayıtlı bitiş tarihleri yeniden hesaplanır
+BITISI_ETKILEYENLER = {("ayar", "yarim_gun_sayilir")}
+ORTAK_TURLER = ("tatil", "tatil_yili")          # bütün dönemlerin başvurularına uygulanır
+BOS_KALABILEN_SAYILAR = {"net_asgari_ucret", "sicil_gecme_ortalamasi"}
 
+# Yaz stajının teslim süresi ve 20. kontrol buna bakar; bir sonraki akademik yılın güz yarıyılı olarak saklanır
+SONRAKI_GUZ = "sonraki_guz_yariyili"
 TAKVIM_OLAYLARI = {
     "guz_finalleri": "Güz finalleri",
     "guz_butunlemesi": "Güz bütünlemesi",
@@ -81,9 +97,12 @@ TAKVIM_OLAYLARI = {
     "bahar_butunlemesi": "Bahar bütünlemesi",
     "yaz_ogretimi": "Yaz öğretimi",
     "guz_yariyili": "Güz yarıyılı",
+    SONRAKI_GUZ: "Yazdan sonraki güz yarıyılı",
 }
 FORMLAR = ("EK-1", "EK-1A", "EK-2")
-ETKILENEN_DURUMLAR = set(OGRENCIDE_DURUMLAR) | {BasvuruDurumu.komisyonda}
+ETKILENEN_DURUMLAR = OGRENCIDE_DURUMLAR | KARAR_BEKLEYEN_DURUMLAR
+# Bu durumlarda yeni bir engel çıkarsa öğrencinin her kısmı düzeltebilmesi gerekir
+ENGELI_IZLENENLER = {d.value for d in KARAR_BEKLEYEN_DURUMLAR | {BasvuruDurumu.duzeltme_istendi}}
 
 
 # --- okunur metinler -----------------------------------------------------------------------
@@ -107,8 +126,8 @@ def _form_metni(f: dict) -> str:
 
 def etiket(tur: str, anahtar: str, db: Session | None = None, donem_id: int | None = None) -> str:
     if tur == "ayar":
-        if anahtar in SART_ADLARI:
-            return SART_ADLARI[anahtar][1]
+        if anahtar in ANAHTAR_ADLARI:
+            return ANAHTAR_ADLARI[anahtar][1]
         if anahtar in SAYI_ADLARI:
             return SAYI_ADLARI[anahtar][1]
         if anahtar.startswith("form_surumleri:"):
@@ -117,16 +136,20 @@ def etiket(tur: str, anahtar: str, db: Session | None = None, donem_id: int | No
     if tur in ("madde", "madde_ekle"):
         return f"Kontrol {anahtar}"
     if tur == "donem":
-        return {"acilis": "Başvuru açılışı", "kapanis": "Başvuru kapanışı"}[anahtar]
+        return {"acilis": "Başvuru açılışı", "kapanis": "Son başvuru günü"}[anahtar]
     if tur == "takvim":
         return TAKVIM_OLAYLARI.get(anahtar, anahtar)
+    if tur == "tatil":
+        return f"Tatil, {_tarih(anahtar)}"
+    if tur == "tatil_yili":
+        return f"{anahtar} yılının tatilleri"
     return anahtar
 
 
 def deger_metni(tur: str, anahtar: str, deger: Any) -> str:
     if deger is None:
         return "girilmedi" if tur == "ayar" else "yok"
-    if tur == "ayar" and anahtar in SART_ADLARI or tur in ("madde",):
+    if tur == "ayar" and anahtar in ANAHTAR_ADLARI or tur in ("madde",):
         return "Açık" if deger.get("acik") else "Kapalı"
     if tur == "madde_ekle":
         return f"{deger.get('aciklama')} ({'açık' if deger.get('acik') else 'kapalı'})"
@@ -141,6 +164,10 @@ def deger_metni(tur: str, anahtar: str, deger: Any) -> str:
         return _tarih(deger)
     if tur == "takvim":
         return f"{_tarih(deger.get('baslangic'))} - {_tarih(deger.get('bitis'))}"
+    if tur == "tatil":
+        return f"{deger.get('ad')} ({TATIL_TURLERI.get(deger.get('tur'), deger.get('tur'))})"
+    if tur == "tatil_yili":
+        return f"{deger.get('gun_sayisi')} gün" if deger.get("gun_sayisi") else "eklenecek"
     return str(deger)
 
 
@@ -153,9 +180,14 @@ def _ayar_satiri(db: Session, donem_id: int, ad: str):
     return _ayar(db, donem_id, ad)
 
 
+def _takvim_yeri(donem: Donem, olay: str) -> tuple[str, str]:
+    """(akademik yıl, olay): olayın saklandığı yer."""
+    return (akademik_yil(donem.yil + 1), "guz_yariyili") if olay == SONRAKI_GUZ else (akademik_yil(donem.yil), olay)
+
+
 def _takvim_olayi(db: Session, donem: Donem, olay: str) -> AkademikTakvim | None:
-    return db.scalar(select(AkademikTakvim).where(
-        AkademikTakvim.akademik_yil == akademik_yil(donem.yil), AkademikTakvim.olay == olay))
+    yil, ad = _takvim_yeri(donem, olay)
+    return db.scalar(select(AkademikTakvim).where(AkademikTakvim.akademik_yil == yil, AkademikTakvim.olay == ad))
 
 
 def simdiki_deger(db: Session, donem: Donem, tur: str, anahtar: str) -> Any:
@@ -163,7 +195,7 @@ def simdiki_deger(db: Session, donem: Donem, tur: str, anahtar: str) -> Any:
         if anahtar.startswith("form_surumleri:"):
             return (ayarlar.deger(db, donem.id, "form_surumleri") or {}).get(anahtar.split(":", 1)[1])
         a = _ayar_satiri(db, donem.id, anahtar)
-        return {"acik": a.acik} if anahtar in SART_ADLARI else {"deger": a.deger}
+        return {"acik": a.acik} if anahtar in ANAHTAR_ADLARI else {"deger": a.deger}
     if tur in ("madde", "madde_ekle"):
         m = donem_maddeleri(db, donem.id).get(int(anahtar))
         if m is None:
@@ -175,7 +207,73 @@ def simdiki_deger(db: Session, donem: Donem, tur: str, anahtar: str) -> Any:
     if tur == "takvim":
         o = _takvim_olayi(db, donem, anahtar)
         return None if o is None else {"baslangic": o.baslangic.isoformat(), "bitis": o.bitis.isoformat()}
+    if tur == "tatil":
+        t = db.scalar(select(Tatil).where(Tatil.tarih == _gun_coz(anahtar, "Tatil günü")))
+        return None if t is None else {"ad": t.ad, "tur": t.tur.value}
+    if tur == "tatil_yili":
+        return _yil_degeri(db, _yil_coz(anahtar))
     raise IsKuraliHatasi(422, "Bilinmeyen değişiklik türü.")
+
+
+def _yil_coz(anahtar: str) -> int:
+    if not anahtar.isdigit() or not 2020 <= int(anahtar) <= 2100:
+        raise IsKuraliHatasi(422, "Yılı dört haneyle yaz (ör. 2028).")
+    return int(anahtar)
+
+
+def _yil_degeri(db: Session, yil: int) -> dict | None:
+    """Yılın tatilleri tek değer olarak: geri alırken aynı liste geri gelir."""
+    gunler = [[t.tarih.isoformat(), t.tur.value, t.ad] for t in yilin_tatilleri(db, yil)]
+    return {"gunler": gunler, "gun_sayisi": len(gunler)} if gunler else None
+
+
+def _tatil_yaz(db: Session, anahtar: str, deger: Any) -> dict | None:
+    gun = _gun_coz(anahtar, "Tatil günü")
+    yilinkiler = yilin_tatilleri(db, gun.year)
+    if not yilinkiler:
+        raise IsKuraliHatasi(409, f"{gun.year} yılının tatilleri girilmemiş. Önce yılı bayram tarihleriyle birlikte ekle.")
+    kayit = next((t for t in yilinkiler if t.tarih == gun), None)
+    if deger is None:
+        if kayit is not None:
+            if len(yilinkiler) == 1:
+                raise IsKuraliHatasi(409, "Yılın son tatili silinemez; tarih hesabı bu yıl için dururdu.")
+            db.delete(kayit)
+        return None
+    ad, tur = str(deger.get("ad") or "").strip()[:100], str(deger.get("tur") or "")
+    if not ad:
+        raise IsKuraliHatasi(422, "Tatilin adını yaz.")
+    if tur not in TATIL_TURLERI:
+        raise IsKuraliHatasi(422, "Tatil tam gün ya da yarım gün olmalı.")
+    if kayit is None:
+        kayit = Tatil(tarih=gun)
+        db.add(kayit)
+    kayit.ad, kayit.tur = ad, TatilTuru(tur)
+    return {"ad": ad, "tur": tur}
+
+
+def _tatil_yili_yaz(db: Session, yil: int, deger: Any) -> dict | None:
+    mevcut = yilin_tatilleri(db, yil)
+    if deger is None:                                    # yalnızca geri almada gelir
+        for t in mevcut:
+            db.delete(t)
+        db.flush()
+        return None
+    if mevcut:
+        raise IsKuraliHatasi(409, f"{yil} yılının tatilleri zaten var. Günleri tek tek düzelt.")
+    if deger.get("gunler"):                              # geri alınanı yeniden getirme
+        gunler = [(_gun_coz(g, "Tatil günü"), TatilTuru(t), ad) for g, t, ad in deger["gunler"]]
+    else:
+        ramazan = _gun_coz(deger.get("ramazan"), "Ramazan Bayramı'nın ilk günü")
+        kurban = _gun_coz(deger.get("kurban"), "Kurban Bayramı'nın ilk günü")
+        if ramazan.year != yil or kurban.year != yil:
+            raise IsKuraliHatasi(422, f"Bayramların ilk günü {yil} yılında olmalı.")
+        # İki bayramın arası her yıl 68-71 gündür; yer değiştirmiş ya da yanlış yazılmış tarihi yakalar.
+        if not 60 <= (kurban - ramazan).days <= 80:
+            raise IsKuraliHatasi(422, "Kurban Bayramı, Ramazan Bayramı'ndan yaklaşık 70 gün sonra olmalı. Tarihleri kontrol et.")
+        gunler = yil_tatillerini_hazirla(yil, ramazan, kurban)
+    db.add_all(Tatil(tarih=g, tur=t, ad=ad) for g, t, ad in gunler)
+    db.flush()
+    return _yil_degeri(db, yil)
 
 
 def _gun_coz(deger, ad: str) -> date:
@@ -234,7 +332,7 @@ def _form_coz(tur: str, deger: Any) -> dict:
 def _yaz(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kullanici_id: int | None) -> Any:
     """Değeri doğrular, yazar ve geçmişe yazılacak (temizlenmiş) değeri döndürür."""
     if tur == "ayar":
-        if anahtar in SART_ADLARI:
+        if anahtar in ANAHTAR_ADLARI:
             acik = bool((deger or {}).get("acik"))
             ayarlar.degistir(db, donem.id, anahtar, degistiren_id=kullanici_id, yeni_acik=acik)
             return {"acik": acik}
@@ -273,7 +371,7 @@ def _yaz(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kullanic
         acilis = gun if anahtar == "acilis" else donem.acilis
         kapanis = gun if anahtar == "kapanis" else donem.kapanis
         if acilis and kapanis and acilis > kapanis:
-            raise IsKuraliHatasi(422, "Başvuru kapanışı açılıştan önce olamaz.")
+            raise IsKuraliHatasi(422, "Son başvuru günü açılıştan önce olamaz.")
         setattr(donem, anahtar, gun)
         return gun.isoformat()
     if tur == "takvim":
@@ -285,10 +383,15 @@ def _yaz(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kullanic
             raise IsKuraliHatasi(422, "Bitiş başlangıçtan önce olamaz.")
         olay = _takvim_olayi(db, donem, anahtar)
         if olay is None:
-            olay = AkademikTakvim(akademik_yil=akademik_yil(donem.yil), olay=anahtar, baslangic=bas, bitis=son)
+            yil, ad = _takvim_yeri(donem, anahtar)
+            olay = AkademikTakvim(akademik_yil=yil, olay=ad, baslangic=bas, bitis=son)
             db.add(olay)
         olay.baslangic, olay.bitis = bas, son
         return {"baslangic": bas.isoformat(), "bitis": son.isoformat()}
+    if tur == "tatil":
+        return _tatil_yaz(db, anahtar, deger)
+    if tur == "tatil_yili":
+        return _tatil_yili_yaz(db, _yil_coz(anahtar), deger)
     raise IsKuraliHatasi(422, "Bilinmeyen değişiklik türü.")
 
 
@@ -299,26 +402,33 @@ def _engeller(db: Session, b: Basvuru) -> set[int]:
     return {s.no for s in durum_hesapla(db, b, gonderim=True).sonuclar if s.sonuc in ENGELLEYEN}
 
 
-def _etkilenecekler(db: Session, donem: Donem) -> list[Basvuru]:
-    return db.scalars(select(Basvuru).where(
-        Basvuru.donem_id == donem.id, Basvuru.durum.in_([d.value for d in ETKILENEN_DURUMLAR]),
-    ).order_by(Basvuru.id)).all()
+def _etkilenecekler(db: Session, donem: Donem, tur: str) -> list[Basvuru]:
+    sorgu = select(Basvuru).where(Basvuru.durum.in_([d.value for d in ETKILENEN_DURUMLAR]))
+    if tur not in ORTAK_TURLER:
+        sorgu = sorgu.where(Basvuru.donem_id == donem.id)
+    return db.scalars(sorgu.order_by(Basvuru.id)).all()
 
 
 def _uygula(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kullanici_id: int | None,
             neden: str) -> tuple[Any, dict]:
     """Değişikliği yazar, başvuruları yeniden kontrol eder. (temiz değer, etki) döndürür."""
-    basvurular = _etkilenecekler(db, donem)
-    onceki_engel = {b.id: _engeller(db, b) for b in basvurular if b.durum == BasvuruDurumu.komisyonda.value}
+    basvurular = _etkilenecekler(db, donem, tur)
+    onceki_engel = {b.id: _engeller(db, b) for b in basvurular if b.durum in ENGELI_IZLENENLER}
     onceki_durum = {b.id: b.durum for b in basvurular}
     temiz = _yaz(db, donem, tur, anahtar, deger, kullanici_id)
     db.flush()
-    eksige_donen, ilerleyen, geri_giden = 0, 0, 0
+    eksige_donen, ilerleyen, geri_giden, bitisi_degisen = 0, 0, 0, 0
+    bitis_etkilenir = tur in ORTAK_TURLER or (tur, anahtar) in BITISI_ETKILEYENLER
     for b in basvurular:
-        if b.durum == BasvuruDurumu.komisyonda.value:
+        if bitis_etkilenir:
+            bitisi_degisen += bitisi_yenile(db, b, kullanici_id, neden)
+        if b.durum in ENGELI_IZLENENLER:
             sonuc = yeniden_kontrol(db, b, kullanici_id, neden, gonderim=True)
             yeni_engel = {s.no for s in sonuc.sonuclar if s.sonuc in ENGELLEYEN} - onceki_engel[b.id]
             if yeni_engel:
+                b.duzeltme_kisimlari = None
+            if yeni_engel and b.durum != BasvuruDurumu.duzeltme_istendi.value:
+                bildirimler.ekle(db, b, BasvuruDurumu.eksik_var)
                 durum_degistir(db, b, BasvuruDurumu.eksik_var, kullanici_id,
                                f"{neden} Yeni şart bu başvuruda tutmuyor; öğrenci tamamlamalı.")
         else:
@@ -333,14 +443,17 @@ def _uygula(db: Session, donem: Donem, tur: str, anahtar: str, deger: Any, kulla
             geri_giden += 1
     return temiz, {
         "donemdeki": db.scalar(select(func.count()).select_from(Basvuru).where(Basvuru.donem_id == donem.id)),
+        "bitisi_degisen": bitisi_degisen,
         "eksige_donen": eksige_donen, "ilerleyen": ilerleyen, "diger": geri_giden,
         "etkilenen": eksige_donen + ilerleyen + geri_giden,
     }
 
 
 def etki_metni(etki: dict) -> str:
+    bitis = (f"{etki['bitisi_degisen']} başvurunun bitiş tarihi değişir; öğrencinin formu yeni tarihle hazırlaması "
+             "gerekir. " if etki["bitisi_degisen"] else "")
     if etki["etkilenen"] == 0:
-        return f"Hiçbir başvurunun durumu değişmez. Bu dönemde {etki['donemdeki']} başvuru var."
+        return bitis + f"Hiçbir başvurunun durumu değişmez. Bu dönemde {etki['donemdeki']} başvuru var."
     parcalar = []
     if etki["eksige_donen"]:
         parcalar.append(f"{etki['eksige_donen']} başvuru \"Eksik var\" durumuna döner")
@@ -348,7 +461,7 @@ def etki_metni(etki: dict) -> str:
         parcalar.append(f"{etki['ilerleyen']} başvuru ilerler (gönderilebilir olur)")
     if etki["diger"]:
         parcalar.append(f"{etki['diger']} başvurunun durumu başka türlü değişir")
-    return f"{etki['etkilenen']} başvuru etkilenir: " + ", ".join(parcalar) + ". Önceki dönemler değişmez."
+    return bitis + f"{etki['etkilenen']} başvurunun durumu değişir: " + ", ".join(parcalar) + ". Onaylanmış başvurular değişmez."
 
 
 def _neden(tur: str, anahtar: str, deger: Any) -> str:
@@ -408,8 +521,11 @@ def madde_ekle(db: Session, donem: Donem, belge: str, aciklama: str, kullanici: 
     return kayit
 
 
-def geri_alma_degeri(kayit: PanelGecmisi) -> Any:
+def geri_alma_degeri(db: Session, kayit: PanelGecmisi) -> Any:
     """Geri almada yazılacak değer. Eklenen madde silinmez, kapatılır."""
+    if kayit.tur == "tatil_yili" and kayit.yeni != _yil_degeri(db, int(kayit.anahtar)):
+        raise IsKuraliHatasi(409, f"{kayit.anahtar} yılının tatilleri sonradan değişti; yıl topluca geri alınamaz. "
+                                  "Günleri tek tek düzelt.")
     if kayit.tur == "madde_ekle" and kayit.eski is None:
         return {**kayit.yeni, "acik": False}
     return kayit.eski
@@ -418,30 +534,30 @@ def geri_alma_degeri(kayit: PanelGecmisi) -> Any:
 # --- panel ekranı ----------------------------------------------------------------------------
 
 
-def oneri(db: Session, donem: Donem) -> dict:
+def donem_bilgisi(db: Session, donem: Donem) -> dict:
+    """Öğrenciye yazılan son gün, sistemin gerçekte kapandığı gün ve en erken staj başlangıcı."""
     butunleme = bahar_butunlemesi_son_gun(db, akademik_yil(donem.yil))
-    if butunleme is None:
-        return {"butunleme_son_gun": None, "metin": "Bütünleme tarihi girilmedi; dönem önerilemez."}
-    en_erken = en_erken_baslangic(butunleme)
-    takvim = takvimi_yukle(db)
-    if en_erken.year not in takvim.girilen_yillar:
-        return {"butunleme_son_gun": butunleme, "en_erken": en_erken,
-                "metin": f"{en_erken.year} yılının tatilleri girilmedi; dönem önerilemez."}
-    acilis, kapanis = basvuru_donemi_oner(
-        en_erken, takvim, ayarlar.deger(db, donem.id, "basvuru_acilis_is_gunu"),
-        ayarlar.deger(db, donem.id, "basvuru_kapanis_is_gunu"),
-    )
-    return {
-        "butunleme_son_gun": butunleme, "en_erken": en_erken, "acilis": acilis, "kapanis": kapanis,
-        "metin": (f"Bütünlemeye göre önerilen dönem: {okunur_tarih(acilis)} - {okunur_tarih(kapanis)}. "
-                  f"En erken staj başlangıcı {okunur_tarih(en_erken)} Pazartesi."),
-    }
+    en_erken = en_erken_baslangic(butunleme) if butunleme else None
+    son_kabul = son_kabul_gunu(db, donem)
+    if donem.staj_turu == StajTuru.donem_ici:
+        metin = ("Dönem içi stajda başvuru, staj başlamadan yapılır." if son_kabul is None else
+                 f"Sistem {okunur_tarih(son_kabul)} gününün sonunda kapanır.")
+        return {"butunleme_son_gun": butunleme, "en_erken": None, "son_kabul": son_kabul,
+                "metin": metin + " Bütünleme kuralı dönem içi stajda uygulanmaz."}
+    cumleler = []
+    if donem.kapanis and son_kabul:
+        cumleler.append(f"Öğrenciye son gün olarak {okunur_tarih(donem.kapanis)} yazılır; "
+                        f"sistem {okunur_tarih(son_kabul)} gününün sonunda kapanır.")
+    cumleler.append(f"En erken staj başlangıcı {okunur_tarih(en_erken)}." if en_erken
+                    else "Bütünleme tarihi girilmedi; en erken staj başlangıcı hesaplanamıyor.")
+    return {"butunleme_son_gun": butunleme, "en_erken": en_erken, "son_kabul": son_kabul,
+            "metin": " ".join(cumleler)}
 
 
 def gecmis(db: Session, donem: Donem, adet: int = 50) -> list[dict]:
     kayitlar = db.execute(
         select(PanelGecmisi, Kullanici).outerjoin(Kullanici, Kullanici.id == PanelGecmisi.degistiren_id)
-        .where(PanelGecmisi.donem_id == donem.id).order_by(PanelGecmisi.id.desc()).limit(adet)
+        .where(or_(PanelGecmisi.donem_id == donem.id, PanelGecmisi.tur.in_(ORTAK_TURLER))).order_by(PanelGecmisi.id.desc()).limit(adet)
     ).all()
     return [{
         "id": k.id, "tur": k.tur, "anahtar": k.anahtar, "etiket": etiket(k.tur, k.anahtar),
@@ -466,20 +582,24 @@ def panel_verisi(db: Session, donem: Donem) -> dict:
         "eklenen": m.karar_veren == "Hoca (elle)",
         "sartla_durdu": None if m.sabit or m.no not in duran else SART_ADLARI[duran[m.no]][1],
     } for m in sorted(donem_maddeleri(db, donem.id).values(), key=lambda m: m.no)]
-    takvim = db.scalars(select(AkademikTakvim).where(AkademikTakvim.akademik_yil == akademik_yil(donem.yil))
-                        .order_by(AkademikTakvim.baslangic)).all()
+    takvim = sorted(((ad, o) for ad in TAKVIM_OLAYLARI if (o := _takvim_olayi(db, donem, ad)) is not None),
+                    key=lambda x: x[1].baslangic)
     formlar = ayarlar.deger(db, donem.id, "form_surumleri") or {}
     return {
         "donem": {"id": donem.id, "yil": donem.yil, "staj_turu": donem.staj_turu.value,
                   "acilis": donem.acilis, "kapanis": donem.kapanis, "akademik_yil": akademik_yil(donem.yil)},
-        "oneri": oneri(db, donem),
+        "donem_bilgisi": donem_bilgisi(db, donem),
         "sartlar": sartlar,
         "sayilar": sayilar,
         "maddeler": maddeler,
         "kapatilabilir": sum(not m["sabit"] for m in maddeler),
-        "takvim": [{"olay": o.olay, "etiket": TAKVIM_OLAYLARI.get(o.olay, o.olay),
-                    "baslangic": o.baslangic, "bitis": o.bitis} for o in takvim],
+        "takvim": [{"olay": ad, "etiket": TAKVIM_OLAYLARI[ad],
+                    "baslangic": o.baslangic, "bitis": o.bitis} for ad, o in takvim],
         "takvim_olaylari": [{"olay": k, "etiket": v} for k, v in TAKVIM_OLAYLARI.items()],
+        "takvim_anahtarlari": [{"ad": ad, "etiket": e, "aciklama": a, "acik": ayarlar.acik_mi(db, donem.id, ad)}
+                               for ad, e, a in TAKVIM_ANAHTARLARI],
+        "tatiller": [{"tarih": t.tarih, "ad": t.ad, "tur": t.tur.value}
+                     for t in db.scalars(select(Tatil).order_by(Tatil.tarih))],
         "formlar": [{"form": f, **(formlar.get(f) or {})} for f in FORMLAR],
         "gecmis": gecmis(db, donem),
         "durum_metinleri": DURUM_METINLERI,

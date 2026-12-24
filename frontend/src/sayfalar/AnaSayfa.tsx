@@ -1,14 +1,20 @@
-// Öğrencinin ana sayfası: sıradaki iş, başvurunun beş adımı, staj özeti, telefon.
-import { useState, type FormEvent, type ReactNode } from "react";
-import { gecBasvuruIzniIste, telefonDegistir, type Basvuru, type Donem, type Kullanici } from "../api";
+// Öğrencinin ana sayfası: sıradaki iş ve ilerleme halkası, özet kutuları, başvurunun adımları ve hoca onayı, staj özeti, telefon.
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { formBaslat, telefonDegistir, type Basvuru, type BasvuruFormu, type Donem, type Kullanici } from "../api";
 import { gunAyHafta, gunSaat, tamTarih, tamTarihGun } from "../bicim";
 import {
-  BELGE_ADI, bekleyenGecIzin, bekleyenIzin, belgeHali, belgeSorunlari, genelSorunlar, OGRENCIDE, reddedilenGecIzin,
-  reddedilenIzin, type BelgeTuru, type Renk,
+  adimKilitli, basvuruAdimlari, belgeHali, belgeSorunlari, genelSorunlar, gerekliBelgeler, istenenKisimlar, kalinanAdim, OGRENCIDE,
+  STAJ_ADI, STAJ_GUNLERI, type BasvuruAdimi,
 } from "../durum";
 import { useBasvuru } from "../kancalar";
-import { Kutu, Rozet, Yukleniyor } from "../ortak";
-import { ADRESLER, Bag } from "../yonlendirme";
+import { Kutu, Rozet, SureUyarisi, Yukleniyor } from "../ortak";
+import { ADRESLER, Bag, git } from "../yonlendirme";
+import { Bildirimler } from "./Bildirimler";
+import { Talepler } from "./Talepler";
+
+/** Onaydan sonraki, tarih değişikliği ya da iptal istenebilen durumlar */
+const ONAYLI = new Set(["onaylandi", "buroda", "stajda"]);
+const STAJ_SONU = new Set(["belgeler_bekleniyor", "degerlendirmede", "tamamlandi", "basarisiz"]);
 
 type Is = { baslik: string; metin: ReactNode; dugme?: { yazi: string; adres: string } };
 
@@ -16,53 +22,91 @@ function kapanisCumlesi(donem: Donem | null): string {
   if (!donem) return "";
   if (donem.acik && donem.kalan_gun !== null) {
     const kalan = donem.kalan_gun === 0 ? "bugün son gün" : `${donem.kalan_gun} günün var`;
-    return ` Başvurular ${gunAyHafta(donem.kapanis)} kapanıyor, ${kalan}.`;
+    return ` Son başvuru günü ${gunAyHafta(donem.kapanis)}, ${kalan}.`;
   }
   return "";
 }
 
 /** Öğrencinin şimdi yapması gereken tek iş. */
-function siradakiIs(b: Basvuru | null, donem: Donem | null): Is {
-  const kapanis = kapanisCumlesi(donem);
+function siradakiIs(form: BasvuruFormu | null, b: Basvuru | null, donem: Donem | null): Is {
+  // Son başvuru günü yalnızca yaz stajında var.
+  const kapanis = b?.staj_turu === "donem_ici" ? "" : kapanisCumlesi(donem);
+  const kalinan = kalinanAdim(form, b);
+  if (!b && form) {
+    return {
+      baslik: "Taslağın duruyor",
+      metin: `Kaldığın yer: ${kalinan.ad}. Yazdıkların kayıtlı, istediğin adımdan devam edebilirsin.${kapanis}`,
+      dugme: { yazi: "Devam et", adres: kalinan.adres },
+    };
+  }
   if (!b) {
     return {
       baslik: "Staj başvurunu başlat",
-      metin: `Önce staj günlerini seç; bitiş gününü sistem hesaplar.${kapanis}`,
-      dugme: { yazi: "Yeni başvuru", adres: ADRESLER.gunler },
+      metin: `Adım adım tamamlanır. Yazdıkların taslak olarak kaydedilir, sonra kaldığın yerden devam edersin.${kapanis}`,
+      dugme: { yazi: "Başvuruya başla", adres: ADRESLER.bilgiler },
+    };
+  }
+  if (STAJ_SONU.has(b.durum)) {
+    const metin: Record<string, string> = {
+      belgeler_bekleniyor: `Defterini${b.son_teslim ? ` ${tamTarihGun(b.son_teslim)} gününe kadar` : ""} teslim et.`,
+      degerlendirmede: "Belgelerini gönderdin, komisyon değerlendiriyor.",
+      tamamlandi: "Stajın kabul edildi. OBS'ye danışmanın işleyecek.",
+      basarisiz: "Ayrıntısı Staj sonu sayfasında.",
+    };
+    return {
+      baslik: b.durum === "belgeler_bekleniyor" ? "Stajın bitti, belgelerini teslim et" : `Stajın: ${b.durum_metni}`,
+      metin: metin[b.durum],
+      dugme: { yazi: "Staj sonu sayfası", adres: ADRESLER.stajSonu },
     };
   }
   if (!OGRENCIDE.has(b.durum)) {
     return {
       baslik: b.siradaki_adim ?? `Başvurun: ${b.durum_metni}`,
       metin: b.gonderim_zamani
-        ? `Başvurunu ${gunSaat(b.gonderim_zamani)} tarihinde gönderdin. Artık değişiklik yapamazsın.`
+        ? `Başvurunu ${gunSaat(b.gonderim_zamani)} tarihinde gönderdin. ${b.geri_cekilebilir
+          ? "Hocan incelemeye alana kadar geri çekip değiştirebilirsin."
+          : ONAYLI.has(b.durum) ? "Tarih değişikliği ya da iptal için bu sayfadan talep gönderebilirsin." : "Artık değişiklik yapamazsın."}`
         : "Başvurun hocanda. Artık değişiklik yapamazsın.",
       dugme: { yazi: "Başvurunun durumu", adres: ADRESLER.sonuc },
     };
   }
-  const belgelere = { yazi: "Belgelere git", adres: ADRESLER.belgeler };
+  const belgelere = { yazi: "İmzalı forma git", adres: ADRESLER.belgeler };
   if (b.durum === "duzeltme_istendi") {
+    const istenen = istenenKisimlar(b);
     return {
       baslik: "Hocan düzeltme istedi",
-      metin: `${b.hoca_notu ?? "Hocanın notuna bak."} Düzelttikten sonra başvurunu yeniden gönder.`,
-      dugme: belgelere,
+      metin: `${b.hoca_notu ?? "Hocanın notuna bak."} ${istenen.length
+        ? `Düzeltilecek: ${istenen.map((k) => k.ad).join(", ")}. ` : ""}Düzelttikten sonra başvurunu yeniden gönder.`,
+      dugme: istenen.length ? { yazi: `${istenen[0].ad} adımına git`, adres: istenen[0].adres } : belgelere,
     };
   }
-  if (bekleyenGecIzin(b)) {
+  // Yazılı adımlardan biri eksikse önce o tamamlanır; resmî form onlarla dolar.
+  const yazili = form ? basvuruAdimlari(form, b).slice(0, 3).find((a) => a.hal !== "bitti") : undefined;
+  if (yazili) {
     return {
-      baslik: "Hocanın özel iznini bekliyorsun",
-      metin: "Başvuru dönemi kapandığı için hocandan özel izin istedin. Cevap gelince burada görürsün.",
+      baslik: `${yazili.ad} adımını tamamla`,
+      metin: `Bu adımda ${yazili.hal === "sorun" ? "düzeltilecek" : "eksik"} bilgi var. Tamamlayınca resmî form dolu olarak iner.${kapanis}`,
+      dugme: { yazi: "Devam et", adres: yazili.adres },
     };
   }
-  for (const tur of ["EK-1", "EK-2"] as BelgeTuru[]) {
+  const okul = basvuruAdimlari(form, b).find((a) => a.adres === ADRESLER.okulBelgeleri && a.hal !== "bitti");
+  if (okul) {
+    return {
+      baslik: "Okul belgelerini yükle",
+      metin: `Dönem içi staj için gerekiyor: ${okul.aciklama}. Eksik belgeyle başvuru gönderilemez.`,
+      dugme: { yazi: "Belgeleri yükle", adres: okul.adres },
+    };
+  }
+  const belgeler = gerekliBelgeler(b);
+  for (const tur of belgeler) {
     const hal = belgeHali(b, tur);
     if (hal.tur === "yok") {
       return {
-        baslik: `${tur} formunu yükle`,
-        metin: tur === "EK-1"
-          ? `Boş formu indir, staj günlerini yaz, işyerine imzalatıp yükle.${kapanis}`
-          : `EK-1'de ücret aldığın yazıyor; EK-2 ücret formunu da yüklemen gerekiyor.${kapanis}`,
-        dugme: { ...belgelere, yazi: `${tur} yükle` },
+        baslik: tur === "EK-2" ? "EK-2 formunu yükle" : "Formu indir, imzalat, yükle",
+        metin: tur === "EK-2"
+          ? `İşyeri ücretin bir kısmını devletten isteyeceği için EK-2 de gerekiyor.${kapanis}`
+          : `${belgeler.join(" ve ")} bilgilerinle dolduruldu. İşyerine imzalatıp tek PDF olarak yükle.${kapanis}`,
+        dugme: belgelere,
       };
     }
     if (hal.tur === "okunamadi") {
@@ -79,124 +123,114 @@ function siradakiIs(b: Basvuru | null, donem: Donem | null): Is {
       };
     }
   }
-  for (const tur of ["EK-1", "EK-2"] as BelgeTuru[]) {
+  for (const tur of belgeler) {
     const hal = belgeHali(b, tur);
     if (hal.tur === "okunuyor") return { baslik: `${tur} okunuyor`, metin: "Birkaç saniye içinde sonuç burada görünecek." };
     if (hal.tur === "bekliyor") return { baslik: `${tur} okunmayı bekliyor`, metin: hal.aciklama };
   }
-  const red = reddedilenIzin(b);
-  if (red) {
-    return {
-      baslik: "Seçtiğin gün için izin verilmedi",
-      metin: `${red.cevap_notu ? `Hocanın notu: ${red.cevap_notu} ` : ""}Pazartesi başlayan bir gün seç ya da hocanla görüş.`,
-      dugme: { yazi: "Staj günlerini değiştir", adres: ADRESLER.gunler },
-    };
-  }
-  if (bekleyenIzin(b)) {
-    return {
-      baslik: "Hocanın iznini bekliyorsun",
-      metin: `Stajın ${gunAyHafta(b.baslangic)} başlıyor. Pazartesi dışı gün için hocana izin isteği gitti; cevap gelince burada görürsün.`,
-    };
-  }
   const genel = genelSorunlar(b);
-  if (genel.length) return { baslik: "Başvurun şu an gönderilemez", metin: genel[0].mesaj ?? genel[0].aciklama };
+  if (genel.length) {
+    return {
+      baslik: "Başvurun şu an gönderilemez",
+      metin: genel[0].mesaj ?? genel[0].aciklama,
+      dugme: genel[0].no === 15 || genel[0].no === 19 ? { yazi: "Staj tarihlerine git", adres: ADRESLER.gunler } : undefined,
+    };
+  }
   if (b.onay || !b.onay_gerekli) {
     return {
       baslik: "Başvurunu gönder",
-      metin: `EK-3'ü onayladın. Son adım başvurunu göndermek.${kapanis}`,
-      dugme: { yazi: "EK-3'e git", adres: ADRESLER.ek3 },
+      metin: `Bilgileri onayladın. Son adım başvurunu göndermek.${kapanis}`,
+      dugme: { yazi: "Göndermeye git", adres: ADRESLER.ek3 },
     };
   }
   return {
     baslik: "Belgelerin tamam",
-    metin: `Sıradaki adım EK-3 bilgilerini kontrol edip onaylamak.${kapanis}`,
-    dugme: { yazi: "EK-3'ü kontrol et", adres: ADRESLER.ek3 },
+    metin: `Sıradaki adım bilgileri gözden geçirip onaylamak.${kapanis}`,
+    dugme: { yazi: "Gözden geçir", adres: ADRESLER.ek3 },
   };
 }
 
-type Adim = { ad: string; aciklama: string; rozet: string; renk: Renk };
-
-function adimlar(b: Basvuru): Adim[] {
-  const izin = bekleyenIzin(b) ?? bekleyenGecIzin(b);
-  const red = reddedilenIzin(b);
-  const gunler: Adim = {
-    ad: "Staj günleri",
-    aciklama: `${gunAyHafta(b.baslangic)} – ${gunAyHafta(b.bitis)}`,
-    ...(red ? { rozet: "İzin verilmedi", renk: "hata" as Renk }
-      : izin ? { rozet: "İzin bekleniyor", renk: "uyari" as Renk }
-      : { rozet: "Tamam", renk: "tamam" as Renk }),
-  };
-  const belge = (tur: BelgeTuru): Adim => {
-    const h = belgeHali(b, tur);
-    return { ad: BELGE_ADI[tur], aciklama: h.aciklama, rozet: h.rozet, renk: h.renk };
-  };
-  const gitti = !OGRENCIDE.has(b.durum);
-  const belgelerTamam = belgeHali(b, "EK-1").tur === "tamam"
-    && ["tamam", "gerekmiyor"].includes(belgeHali(b, "EK-2").tur);
-  const ek3: Adim = b.onay || gitti
-    ? { ad: "EK-3 bilgi onayı", aciklama: "Onayladın", rozet: "Tamam", renk: "tamam" }
-    : belgelerTamam
-      ? { ad: "EK-3 bilgi onayı", aciklama: "Bilgileri kontrol edip onayla, sonra başvurunu gönder.", rozet: "Onay bekliyor", renk: "uyari" }
-      : { ad: "EK-3 bilgi onayı", aciklama: "Belgeler tamamlanınca açılır; onaylayınca başvurunu gönderirsin.", rozet: "Sırada", renk: "sade" };
-  const hocaRozet: Record<string, [string, Renk]> = {
-    komisyonda: ["İnceleniyor", "bilgi"],
-    duzeltme_istendi: ["Düzeltme istendi", "hata"],
-    reddedildi: ["Reddedildi", "hata"],
-  };
-  const [rozet, renk] = hocaRozet[b.durum] ?? (gitti ? [b.durum_metni, "tamam"] : ["Sırada", "sade"]);
-  return [gunler, belge("EK-1"), belge("EK-2"), ek3,
-    { ad: "Hoca onayı", aciklama: "Gönderdikten sonra hocan inceler.", rozet, renk: renk as Renk }];
-}
-
-/** Başvuru dönemi kapandıysa hocadan özel izin isteme kutusu. */
-function GecIzin({ basvuru, degisti }: { basvuru: Basvuru; degisti: (b: Basvuru) => void }) {
-  const [acik, setAcik] = useState(false);
-  const [aciklama, setAciklama] = useState("");
-  const [hata, setHata] = useState("");
-  const [bekle, setBekle] = useState(false);
-  const red = reddedilenGecIzin(basvuru);
-
-  async function gonder(e: FormEvent) {
-    e.preventDefault();
-    if (!aciklama.trim()) {
-      setHata("Neden geç başvurduğunu kısaca yaz; hocan bunu görecek.");
-      return;
-    }
-    setBekle(true);
-    setHata("");
-    try {
-      degisti(await gecBasvuruIzniIste(basvuru.id, aciklama.trim()));
-    } catch (err) {
-      setHata((err as Error).message);
-      setBekle(false);
-    }
+/** Öğrencinin adımlarından sonra hocanın kararı gelir. */
+function hocaAdimi(b: Basvuru | null): Omit<BasvuruAdimi, "adres"> {
+  const aciklama = "Gönderdikten sonra hocan inceler";
+  switch (b?.durum) {
+    case "komisyonda": return { ad: "Hoca onayı", aciklama, hal: "simdi", rozet: "Sırada", renk: "bilgi" };
+    case "incelemede": return { ad: "Hoca onayı", aciklama, hal: "simdi", rozet: "İnceleniyor", renk: "bilgi" };
+    case "duzeltme_istendi": return { ad: "Hoca onayı", aciklama, hal: "sorun", rozet: "Düzeltme istendi", renk: "hata" };
+    case "reddedildi": return { ad: "Hoca onayı", aciklama, hal: "sorun", rozet: "Reddedildi", renk: "hata" };
   }
+  if (b && !OGRENCIDE.has(b.durum)) return { ad: "Hoca onayı", aciklama, hal: "bitti", rozet: b.durum_metni, renk: "tamam" };
+  return { ad: "Hoca onayı", aciklama, hal: "sirada", rozet: "Sırada", renk: "sade" };
+}
 
+function Surec({ form, basvuru }: { form: BasvuruFormu | null; basvuru: Basvuru | null }) {
+  const liste: (Omit<BasvuruAdimi, "adres"> & { adres?: string })[] = [...basvuruAdimlari(form, basvuru), hocaAdimi(basvuru)];
   return (
-    <Kutu renk="uyari" baslik={red ? "Özel izin isteğin reddedildi" : "Başvuru dönemi kapandı"}>
-      <p>
-        {red
-          ? `${red.cevap_notu ? `Hocanın notu: ${red.cevap_notu} ` : ""}İstersen yeni bir açıklamayla yeniden isteyebilirsin.`
-          : "Başvurunu gönderebilmen için hocanın özel izin vermesi gerekiyor."}
-      </p>
-      {acik ? (
-        <form className="duzeltme" onSubmit={gonder} noValidate>
-          <label>
-            Neden geç başvuruyorsun?
-            <textarea rows={3} maxLength={500} value={aciklama} onChange={(e) => setAciklama(e.target.value)} autoFocus />
-          </label>
-          {hata && <Kutu renk="hata">{hata}</Kutu>}
-          <div className="dugmeler">
-            <button type="submit" className="dugme kucuk" disabled={bekle}>Hocana gönder</button>
-            <button type="button" className="ikincil kucuk" onClick={() => { setAcik(false); setHata(""); }}>Vazgeç</button>
-          </div>
-        </form>
-      ) : (
-        <div className="dugmeler">
-          <button type="button" className="dugme kucuk" onClick={() => setAcik(true)}>Özel izin iste</button>
+    <section className="kart" aria-labelledby="adimlar-baslik">
+      <h2 id="adimlar-baslik">Başvurunun adımları</h2>
+      <ol className="surec" style={{ "--adim-sayisi": liste.length } as CSSProperties}>
+        {liste.map((a, i) => (
+          <li key={a.ad} className={a.hal}>
+            <span className="nokta" aria-hidden="true">{a.hal === "bitti" ? "✓" : i + 1}</span>
+            <div>
+              <div className="ad">{a.adres ? <Bag href={a.adres}>{a.ad}</Bag> : a.ad}</div>
+              <div className="ac">{a.aciklama}</div>
+            </div>
+            <Rozet renk={a.renk}>{a.rozet}</Rozet>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** İlerleme halkası: adımların kaçı bitti. */
+function Halka({ biten, toplam }: { biten: number; toplam: number }) {
+  return (
+    <div className="halka" role="img" aria-label={`${toplam} adımın ${biten} tanesi bitti`}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        {Array.from({ length: toplam }, (_, i) => (
+          <circle
+            key={i} cx="60" cy="60" r="52" pathLength={toplam * 10} className={i < biten ? "dolu" : undefined}
+            strokeDasharray={`8.6 ${toplam * 10 - 8.6}`} strokeDashoffset={-i * 10 - 0.7}
+          />
+        ))}
+      </svg>
+      <div aria-hidden="true"><b>{biten}</b><span>/ {toplam} adım</span></div>
+    </div>
+  );
+}
+
+function OzetKartlari({ basvuru, donem }: { basvuru: Basvuru | null; donem: Donem | null }) {
+  const gerekli = basvuru ? gerekliBelgeler(basvuru) : [];
+  const tamamBelge = basvuru ? gerekli.filter((t) => belgeHali(basvuru, t).tur === "tamam").length : 0;
+  const donemIci = basvuru?.staj_turu === "donem_ici";
+  const kalan = donem?.acik ? donem.kalan_gun : null;
+  // Dönem kapansa da bu başvuru gönderilebiliyorsa öğrenciye "Kapalı" yazılmaz
+  const acik = !!donem && (donem.acik || (!!basvuru && OGRENCIDE.has(basvuru.durum) && !basvuru.donem_engeli));
+  return (
+    <div className="ozet-kartlar">
+      <div className="kart ozet-kart">
+        <span className="etiket">{donemIci ? "Son başvuru" : "Başvuru dönemi"}</span>
+        <span className="deger">{donemIci ? "Staj başlamadan" : !donem ? "Bilinmiyor" : !acik ? "Kapalı" : kalan === 0 ? "Bugün son gün" : kalan === null ? "Açık" : `${kalan} gün kaldı`}</span>
+        {donemIci ? <span className="alt">Staj {gunAyHafta(basvuru.baslangic)} başlıyor</span>
+          : donem?.acik && <span className="alt">Son gün {gunAyHafta(donem.kapanis)}</span>}
+      </div>
+      {basvuru && (
+        <div className="kart ozet-kart">
+          <span className="etiket">Belgeler</span>
+          <span className="deger">{tamamBelge} / {gerekli.length} tamam</span>
+          <span className="alt">{gerekli.join(", ")}</span>
         </div>
       )}
-    </Kutu>
+      {basvuru && (
+        <div className="kart ozet-kart">
+          <span className="etiket">Defter ve vlog teslimi</span>
+          <span className="deger">{basvuru.son_teslim ? tamTarih(basvuru.son_teslim) : "Staj bitince"}</span>
+          <span className="alt">{basvuru.son_teslim ? "Son gün" : basvuru.teslim_kurali}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -248,77 +282,91 @@ function Telefon({ kullanici, degisti }: { kullanici: Kullanici; degisti: (k: Ku
 }
 
 export function AnaSayfa({ kullanici, kullaniciDegisti }: { kullanici: Kullanici; kullaniciDegisti: (k: Kullanici) => void }) {
-  const { donem, donemHatasi, basvuru, yukleniyor, hata, koy } = useBasvuru();
+  const { donem, donemHatasi, form, basvuru, yeniBaslatabilir, yukleniyor, hata } = useBasvuru();
+  const [baslatmaHatasi, setBaslatmaHatasi] = useState("");
   if (yukleniyor) return <Yukleniyor />;
 
-  const is = siradakiIs(basvuru, donem);
-  const isyeri = basvuru?.belgeler["EK-1"]?.alanlar?.isyeri_adi?.deger;
+  const is = siradakiIs(form, basvuru, donem);
+  const ad = kullanici.ad_soyad?.split(" ")[0];
+  const adimlar = basvuruAdimlari(form, basvuru);
+  const biten = adimlar.filter((a) => a.hal === "bitti").length;
+  const isyeri = form?.bilgiler.isyeri_adi ?? basvuru?.belgeler[basvuru.kabul_formu]?.alanlar?.isyeri_adi?.deger;
   const degisebilir = basvuru && OGRENCIDE.has(basvuru.durum);
-  const gecIzinVerildi = !!basvuru && degisebilir && basvuru.izinler.some((i) => i.tur === "gec_basvuru" && i.durum === "onaylandi");
-  const gecIzinVar = !!basvuru && (basvuru.gec_basvuru_izni_istenebilir || gecIzinVerildi || !!bekleyenGecIzin(basvuru));
+  // Başvurusu olan öğrencide sunucunun o başvuru için söylediğine bakılır
+  const donemKapali = !!donem && !donem.acik && (basvuru ? basvuru.staj_turu === "yaz" && basvuru.donem_engeli : true);
+
+  async function yeniBasvuru() {
+    setBaslatmaHatasi("");
+    try {
+      await formBaslat();
+      git(ADRESLER.bilgiler);
+    } catch (e) {
+      setBaslatmaHatasi((e as Error).message);
+    }
+  }
 
   return (
     <>
       {hata && <Kutu renk="hata" baslik="Başvurun yüklenemedi">{hata}</Kutu>}
       {donemHatasi && <Kutu renk="uyari" baslik="Başvuru dönemi bilgisi alınamadı">{donemHatasi}</Kutu>}
-      {gecIzinVerildi && (
-        <Kutu renk="tamam" baslik="Hocan özel izin verdi">
-          <p>Başvuru dönemi kapanmış olsa da başvurunu gönderebilirsin.</p>
-        </Kutu>
-      )}
-      {donem && !donem.acik && !gecIzinVar && (
+      {donem && donemKapali && (
         <Kutu renk="uyari" baslik="Başvuru dönemi kapalı">
           <p>
             {donem.acilis
               ? `${donem.yil} yaz stajı başvuruları ${tamTarih(donem.acilis)} – ${tamTarih(donem.kapanis)} arasında alınır.`
               : `${donem.yil} yaz stajı başvurularının açılış tarihi henüz belli değil.`}{" "}
-            Başvurunu hazırlayabilirsin ama dönem açık değilken gönderemezsin.
+            Başvurunu hazırlayabilirsin ama dönem açık değilken gönderemezsin. Dönem içi stajda bu tarihler geçerli değildir.
           </p>
         </Kutu>
       )}
-      {basvuru?.gec_basvuru_izni_istenebilir && <GecIzin basvuru={basvuru} degisti={koy} />}
+      <SureUyarisi metin={basvuru?.sure_uyarisi} gonderildi={!!basvuru && !OGRENCIDE.has(basvuru.durum)} />
       {!hata && (
-        <section className="siradaki" aria-labelledby="siradaki-baslik">
-          <div>
-            <h1 id="siradaki-baslik">{is.baslik}</h1>
-            <p>{is.metin}</p>
-          </div>
-          {is.dugme && <Bag className="dugme" href={is.dugme.adres}>{is.dugme.yazi}</Bag>}
-        </section>
+        <div className="pano">
+          <section className="kart siradaki" aria-labelledby="siradaki-baslik">
+            <div className="siradaki-ust">
+              <span className="selam">{ad ? `Merhaba ${ad}` : "Merhaba"}</span>
+              <span className="durum-hap">
+                {basvuru ? `${basvuru.kacinci_staj}. staj · ${basvuru.durum_metni}` : form ? "Taslak" : "Henüz başvuru yok"}
+              </span>
+            </div>
+            <div className="siradaki-govde">
+              <div className="siradaki-yazi">
+                <h1 id="siradaki-baslik">{is.baslik}</h1>
+                <p>{is.metin}</p>
+                {is.dugme && <Bag className="dugme buyuk" href={is.dugme.adres}>{is.dugme.yazi}<span aria-hidden="true">→</span></Bag>}
+              </div>
+              <Halka biten={biten} toplam={adimlar.length} />
+            </div>
+          </section>
+          <OzetKartlari basvuru={basvuru} donem={donem} />
+        </div>
       )}
+      <Bildirimler />
+      <Talepler />
+      {(form || basvuru) && <Surec form={form} basvuru={basvuru} />}
       {basvuru && (
         <div className="iki-sutun">
-          <section className="kart genis" aria-labelledby="adimlar-baslik">
-            <h2 id="adimlar-baslik">Başvurun</h2>
-            <ol className="adimlar">
-              {adimlar(basvuru).map((a) => (
-                <li key={a.ad}>
-                  <div>
-                    <div className="ad">{a.ad}</div>
-                    <div className="ac">{a.aciklama}</div>
-                  </div>
-                  <Rozet renk={a.renk}>{a.rozet}</Rozet>
-                </li>
-              ))}
-            </ol>
+          <section className="kart esit" aria-labelledby="staj-baslik">
+            <h2 id="staj-baslik">Stajın</h2>
+            <dl className="ozet">
+              <div><dt>Tür</dt><dd>{STAJ_ADI[basvuru.staj_turu]}, {basvuru.kacinci_staj}. staj</dd></div>
+              {isyeri && <div><dt>İşyeri</dt><dd>{isyeri}</dd></div>}
+              <div><dt>Başlama ve bitiş</dt><dd>{tamTarih(basvuru.baslangic)} – {tamTarih(basvuru.bitis)}</dd></div>
+              {basvuru.isaretli_gunler
+                ? <div><dt>Staj günleri</dt><dd>{basvuru.isaretli_gunler.map((g) => STAJ_GUNLERI[g]).join(", ")}</dd></div>
+                : <div><dt>Cumartesi</dt><dd>{basvuru.cumartesi ? "Çalışılıyor" : "Çalışılmıyor"}</dd></div>}
+              <div><dt>Durum</dt><dd>{basvuru.durum_metni}</dd></div>
+              {!OGRENCIDE.has(basvuru.durum) && basvuru.durum !== "reddedildi" && (
+                <div><dt>Defter ve vlog teslimi</dt><dd>{basvuru.son_teslim ? `Son gün ${tamTarihGun(basvuru.son_teslim)}` : basvuru.teslim_kurali}</dd></div>
+              )}
+            </dl>
+            {degisebilir && !adimKilitli(basvuru, ADRESLER.gunler) && <Bag href={ADRESLER.gunler}>Staj günlerini değiştir</Bag>}
+            {yeniBaslatabilir && (
+              <button type="button" className="ikincil" onClick={yeniBasvuru}>Yeni staj başvurusu başlat</button>
+            )}
+            {baslatmaHatasi && <Kutu renk="hata">{baslatmaHatasi}</Kutu>}
           </section>
-          <aside className="dar">
-            <section className="kart" aria-labelledby="staj-baslik">
-              <h2 id="staj-baslik">Stajın</h2>
-              <dl className="ozet">
-                <div><dt>Tür</dt><dd>Yaz stajı, {basvuru.kacinci_staj}. staj</dd></div>
-                {isyeri && <div><dt>İşyeri</dt><dd>{isyeri}</dd></div>}
-                <div><dt>Başlama ve bitiş</dt><dd>{tamTarih(basvuru.baslangic)} – {tamTarih(basvuru.bitis)}</dd></div>
-                <div><dt>Cumartesi</dt><dd>{basvuru.cumartesi ? "Çalışılıyor" : "Çalışılmıyor"}</dd></div>
-                <div><dt>Durum</dt><dd>{basvuru.durum_metni}</dd></div>
-                {basvuru.son_teslim && (
-                  <div><dt>Defter ve vlog için son gün</dt><dd>{tamTarihGun(basvuru.son_teslim)}</dd></div>
-                )}
-              </dl>
-              {degisebilir && <Bag href={ADRESLER.gunler}>Staj günlerini değiştir</Bag>}
-            </section>
-            <Telefon kullanici={kullanici} degisti={kullaniciDegisti} />
-          </aside>
+          <div className="esit"><Telefon kullanici={kullanici} degisti={kullaniciDegisti} /></div>
         </div>
       )}
       {!basvuru && !hata && <Telefon kullanici={kullanici} degisti={kullaniciDegisti} />}

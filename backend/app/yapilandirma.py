@@ -17,7 +17,7 @@ class Yapilandirma(BaseSettings):
     staj_gemini_key: SecretStr = SecretStr("")
     # TC kimlik no ve IBAN'ı veritabanında şifreleyen anahtar (app.sifreleme)
     staj_sifreleme_anahtari: SecretStr = SecretStr("")
-    # Okuma sağlayıcısı: gemini, claude ya da sahte
+    # Okuma sağlayıcısı: yerel (kurumun sunucusundaki model), gemini, claude ya da sahte
     okuma_saglayici: str = "gemini"
     okuma_modeli: str = "gemini-3.5-flash-lite"
     # Boşsa modelin varsayılanı kullanılır (minimal, low, medium, high)
@@ -31,13 +31,56 @@ class Yapilandirma(BaseSettings):
     okuma_zamanlayici: bool = True
     okuma_kuyruk_aralik_sn: int = 60
     okuma_yeniden_deneme_dk: int = 10
+    # Soru-cevap ve imza/kaşe kontrolünün yapay zekâsı: claude, gemini ya da boş (kapalı, iş elle yapılır).
+    # Model boşsa claude için claude-opus-5-6, gemini için OKUMA_MODELI.
+    yapay_zeka_saglayici: str = ""
+    yapay_zeka_modeli: str = ""
+    # İmza ve kaşe kontrolü: yerel (önerilen; belge dışarı çıkmaz), claude, gemini ya da boş (kapalı)
+    imza_kontrolu_saglayici: str = ""
+    # Yerel görsel dil modeli (Ollama): form okumada OKUMA_SAGLAYICI=yerel, imza kontrolünde IMZA_KONTROLU_SAGLAYICI=yerel
+    yerel_model_adresi: str = "http://ollama:11434"
+    # Düşünmeyen (instruct) sürüm: düşünen sürüm cevaptan önce dakikalarca düşünüp süreyi aşıyor.
+    yerel_model: str = "qwen3-vl:8b-instruct"
+    # Bağlam boyutu (num_ctx): 4096'da form resmi ve alan listesi sığmıyor.
+    yerel_baglam: int = 8192
+    # Tek isteğin en uzun süresi; ekran kartı olmayan makinede bir form dakikalar sürebilir.
+    yerel_zaman_asimi_sn: float = 900.0
+    # Form okumada bir istekte sorulan en çok alan; çok alan bir seferde sorulunca küçük model "okunamadı" diyor.
+    yerel_alan_grubu: int = 8
+    # Soru-cevapta yapay zekâya kaynak olarak verilen belgelerin klasörü (güncel_ayarlar.md)
+    kaynak_belgeler_klasoru: str = "../docs"
     ornek_formlar_klasoru: str = "../ornek_formlar"
     bos_formlar_klasoru: str = "../bos_formlar"
     jwt_gizli_anahtar: str
     izinli_alan_adlari: str = "ornek.test"
     # Bu alan adlarından gelen kayıtsız kişinin hesabı, kod doğrulanınca öğrenci olarak açılır.
     ogrenci_alan_adlari: str = "ogr.balikesir.edu.tr,ornek.test"
+    # Bu alan adlarında adresin @ öncesi öğrenci numarasıdır; üyelikte yazılan numarayla karşılaştırılır.
+    numarali_alan_adlari: str = "ogr.balikesir.edu.tr"
+    # Sitenin tarayıcıdaki adresi (Microsoft girişten sonra buraya döner)
+    site_adresi: str = "http://localhost:5173"
+    # E-posta sunucusu; boşsa e-posta gitmez, geliştirmede kod terminale yazılır (app.eposta)
+    smtp_sunucu: str = ""
+    smtp_kapi: int = 587
+    smtp_kullanici: str = ""
+    smtp_parola: SecretStr = SecretStr("")
+    smtp_gonderen: str = ""
+    # Telegram bildirimi: BotFather'ın verdiği anahtar ve botun kullanıcı adı (@ olmadan). Boşsa kanal kapalı.
+    telegram_bot_anahtari: SecretStr = SecretStr("")
+    telegram_bot_adi: str = ""
+    # Telefon (PWA) bildirimi: VAPID anahtar çifti (python -m app.vapid_uret) ve iletişim adresi (mailto:...)
+    vapid_gizli_anahtar: SecretStr = SecretStr("")
+    vapid_acik_anahtar: str = ""
+    vapid_iletisim: str = ""
+    # Komisyonun Teams kanalı: Workflows'taki "webhook isteği alındığında kanala gönder" akışının adresi
+    teams_webhook_adresi: SecretStr = SecretStr("")
+    # Microsoft (Teams) ile giriş; üçü de doluysa açılır (app.microsoft_giris)
+    microsoft_kiraci_id: str = ""
+    microsoft_istemci_id: str = ""
+    microsoft_istemci_sirri: SecretStr = SecretStr("")
+    # Komisyon başkanı ve komisyon üyesi
     baskan_eposta: str = "baskan@ornek.test"
+    komisyon_uyesi_eposta: str = "uye@ornek.test"
     sahte_bugun: date | None = None
     veri_klasoru: str = "../veri"
     # Yalnızca uçtan uca testlerde (e2e/): giriş kodu hep bu olur. Üretimde yok sayılır.
@@ -59,6 +102,15 @@ class Yapilandirma(BaseSettings):
     @property
     def ogrenci_alan_adlari_kumesi(self) -> set[str]:
         return _kume(self.ogrenci_alan_adlari) & self.alan_adlari
+
+    @property
+    def numarali_alan_adlari_kumesi(self) -> set[str]:
+        return _kume(self.numarali_alan_adlari)
+
+    @property
+    def microsoft_acik(self) -> bool:
+        return bool(self.microsoft_kiraci_id and self.microsoft_istemci_id
+                    and self.microsoft_istemci_sirri.get_secret_value())
 
 
 def _kume(metin: str) -> set[str]:

@@ -19,10 +19,11 @@ from openpyxl.styles import Alignment, Font
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.basvuru_islemleri import DURUM_METINLERI, durum_hesapla, gecerli_belgeler
+from app.basvuru_islemleri import DURUM_METINLERI, durum_hesapla, gecerli_belgeler, kabul_formu
 from app.kontrol_listesi import donem_maddeleri
-from app.kontroller import etiket
+from app.kontroller import TESLIM_GUNU, etiket
 from app.modeller import Basvuru, Donem, KontrolSonucuKaydi
+from app.okuma.alanlar import KABUL_FORMLARI
 from app.sifreleme import gizle
 
 DOGRU, YANLIS, HOCAYA, DEGERLENDIRILEMEDI = "doğru", "yanlış", "hocaya kaldı", "değerlendirilemedi"
@@ -80,7 +81,7 @@ ESLEME: tuple[HocaMaddesi, ...] = (
     HocaMaddesi(25, "Form başlık kutusu", MODEL,
                 (_k(1, "revizyon_no", "revizyon_tarihi", "ilk_yayin_tarihi", "sayfa_no"),),
                 ("dokuman_no", "ilk_yayin_tarihi", "revizyon_tarihi", "revizyon_no", "sayfa_no")),
-    HocaMaddesi(26, "Staj tarihlerinin uygunluğu", KURAL, (_k(55), _k(16), _k(17), _k(19), _k(20)),
+    HocaMaddesi(26, "Staj tarihlerinin uygunluğu", KURAL, (_k(55), _k(16), _k(17), _k(19), _k(20), _k(21), _k(22)),
                 ("staj_turu_gun_sayisi",)),
 )
 
@@ -90,7 +91,12 @@ _YANLIS_SONUCLAR = {"ogrenci_duzeltmeli", "durur"}
 def _bulgu_bu_maddenin_mi(sonuc: KontrolSonucuKaydi, alanlar: frozenset[str] | None) -> bool:
     if alanlar is None:
         return True
-    return any(a.get("belge") == "EK-1" and a.get("alan") in alanlar for a in sonuc.alanlar or [])
+    return any(a.get("belge") in KABUL_FORMLARI and a.get("alan") in alanlar for a in sonuc.alanlar or [])
+
+
+def _yanlis_mi(sonuc: KontrolSonucuKaydi) -> bool:
+    """Geç başvuru başvuruyu durdurmaz ama hocanın 21. maddesine göre yanlıştır."""
+    return sonuc.sonuc in _YANLIS_SONUCLAR or any(a.get("alan") == TESLIM_GUNU for a in sonuc.alanlar or [])
 
 
 def _okunan_metni(ek1, alanlar: tuple[str, ...]) -> str:
@@ -113,7 +119,8 @@ def basvuru_raporu(db: Session, basvuru: Basvuru) -> list[dict]:
     sonuclar = {s.madde_no: s for s in db.scalars(
         select(KontrolSonucuKaydi).where(KontrolSonucuKaydi.basvuru_id == basvuru.id))}
     ek1 = None
-    if "EK-1" in gecerli_belgeler(basvuru):
+    kabul = kabul_formu(basvuru.staj_turu)
+    if kabul in gecerli_belgeler(basvuru):
         ek1 = durum_hesapla(db, basvuru).ek1
     okundu = ek1 is not None and ek1.kullanilabilir
     rapor = []
@@ -123,10 +130,10 @@ def basvuru_raporu(db: Session, basvuru: Basvuru) -> list[dict]:
                     if sonuclar[no].sonuc != "gecti" and _bulgu_bu_maddenin_mi(sonuclar[no], alanlar)]
         okunan = _okunan_metni(ek1, m.alanlar) if okundu else ""
         if not okundu:
-            karar, gerekce = DEGERLENDIRILEMEDI, "EK-1 okunmadı ya da okunamadı."
-        elif any(b.sonuc in _YANLIS_SONUCLAR for b in bulgular):
+            karar, gerekce = DEGERLENDIRILEMEDI, f"{kabul} okunmadı ya da okunamadı."
+        elif any(_yanlis_mi(b) for b in bulgular):
             karar = YANLIS
-            gerekce = " ".join(b.mesaj for b in bulgular if b.sonuc in _YANLIS_SONUCLAR and b.mesaj)
+            gerekce = " ".join(b.mesaj for b in bulgular if _yanlis_mi(b) and b.mesaj)
         elif bulgular:
             karar, gerekce = HOCAYA, " ".join(b.mesaj for b in bulgular if b.mesaj)
         elif calisan:

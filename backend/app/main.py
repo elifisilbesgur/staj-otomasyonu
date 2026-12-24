@@ -6,15 +6,26 @@ from datetime import date
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import okuma_isi, saat
+from app import hesaplar, okuma_isi, saat
 from app.basvuru_api import router as basvuru_router
+from app.bildirim_api import router as bildirim_router
+from app.form_api import router as form_router
 from app.giris import gecerli_kullanici, rol_gerekli, router as giris_router
+from app.hesap_api import router as hesap_router
 from app.hoca_api import ROL_METINLERI, router as hoca_router
+from app.portal_api import router as portal_router
+from app.soru_cevap_api import router as soru_cevap_router
+from app.sohbet_api import router as sohbet_router
+from app.imza_kontrolu_api import router as imza_kontrolu_router
+from app.staj_sonu_api import router as staj_sonu_router
+from app.talep_api import router as talep_router
 from app.toplu_api import router as toplu_router
 from app.panel_api import router as panel_router
-from app.modeller import Donem, Kullanici, Rol
+from app.microsoft_giris import router as microsoft_router
+from app.modeller import KOMISYON, Donem, Kullanici, Rol
 from app.veritabani import db_oturumu
 from app.yapilandirma import yapilandirma
 
@@ -31,9 +42,19 @@ async def omur(_: FastAPI):
 app = FastAPI(title="Staj otomasyonu", lifespan=omur)
 app.include_router(giris_router)
 app.include_router(basvuru_router)
+app.include_router(form_router)
+app.include_router(bildirim_router)
 app.include_router(hoca_router)
 app.include_router(toplu_router)
+app.include_router(talep_router)
+app.include_router(staj_sonu_router)
 app.include_router(panel_router)
+app.include_router(hesap_router)
+app.include_router(microsoft_router)
+app.include_router(portal_router)
+app.include_router(soru_cevap_router)
+app.include_router(sohbet_router)
+app.include_router(imza_kontrolu_router)
 
 
 @app.get("/api/saglik")
@@ -84,11 +105,21 @@ def profil_doldur(
     degerler = {k: v.strip() for k, v in istek.model_dump().items()}
     if not all(degerler.values()):
         raise HTTPException(422, "Bütün alanları doldurun.")
+    try:
+        degerler["ogrenci_no"] = hesaplar.numara_denetle(degerler["ogrenci_no"])
+        hesaplar.eposta_numarayla_uyumlu(kullanici.eposta, degerler["ogrenci_no"])
+        hesaplar.numara_bos_mu(db, degerler["ogrenci_no"], haric_id=kullanici.id)
+    except hesaplar.HesapHatasi as e:
+        raise HTTPException(e.durum, str(e)) from None
     kullanici = db.merge(kullanici)
     kullanici.ad_soyad = degerler["ad_soyad"]
     kullanici.ogrenci_no = degerler["ogrenci_no"]
     kullanici.telefon = degerler["telefon"]
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, hesaplar.NUMARA_ALINMIS) from None
     return _kullanici_bilgisi(kullanici)
 
 
@@ -113,10 +144,10 @@ def telefon_degistir(
 
 @app.get("/api/yonetim/donemler")
 def donemler(
-    _: Kullanici = Depends(rol_gerekli(Rol.baskan)),
+    _: Kullanici = Depends(rol_gerekli(*KOMISYON)),
     db: Session = Depends(db_oturumu),
 ) -> list[dict]:
-    """Yönetim paneli 4. aşamada gelecek; şimdilik yalnızca başkanın girebildiğini gösterir."""
+    """Yönetim paneli 4. aşamada gelecek; şimdilik yalnızca komisyonun girebildiğini gösterir."""
     return [
         {"yil": d.yil, "staj_turu": d.staj_turu.value, "acilis": d.acilis, "kapanis": d.kapanis}
         for d in db.scalars(select(Donem).order_by(Donem.yil))

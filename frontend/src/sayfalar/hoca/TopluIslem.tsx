@@ -1,13 +1,14 @@
-// Toplu işlem (taslak 7). Komisyon başkanı: EK-3 Excel'i indirir (Onaylandı -> Büroda), imzalanacak
+// Toplu işlem (taslak 7). Komisyon üyesi: haftalık SGK giriş listesini indirir (Onaylandı -> Büroda), imzalanacak
 // EK-1'leri tek PDF indirir, imzalı taramayı yükler, dağılımı görüp öğrencilere dağıtır.
-// Staj bürosu: yalnızca onaylanmış başvuruları görür, EK-3 Excel'ini indirir, "SGK girişi yapıldı" işaretler.
+// Staj bürosu: yalnızca onaylanmış başvuruları görür, "SGK girişi yapıldı" işaretler.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ApiHatasi, dosyaIndir, ek1PdfAdresi, ek3ExcelAdresi, sgkIsaretle, taramaAdresi, taramaDagit, taramaYukle,
+  ApiHatasi, dosyaIndir, ek1PdfAdresi, ek3ExcelAdresi, sgkExcelAdresi, sgkIsaretle, taramaAdresi, taramaDagit, taramaYukle,
   topluDurum, type Dagilim, type Kullanici, type TopluDurum, type TopluSatir,
 } from "../../api";
 import { gunAy, gunAyHafta, gunSaat } from "../../bicim";
-import { Kutu, Rozet, Yukleniyor } from "../../ortak";
+import { Kutu, Rozet, Yukleniyor, SahneliBas } from "../../ortak";
+import { SgkListeleri } from "./SgkListeleri";
 
 const TURLER: Record<string, string> = { yaz: "yaz", donem_ici: "dönem içi" };
 
@@ -31,7 +32,7 @@ function Liste({ veri, buro, sgk, isleniyor }: {
             <th scope="col">Öğrenci</th>
             <th scope="col">Staj günleri</th>
             <th scope="col">Durum</th>
-            <th scope="col">{buro ? "SGK girişi" : "İmzalı EK-1"}</th>
+            <th scope="col">{buro ? "SGK girişi" : "İmzalı form"}</th>
           </tr>
         </thead>
         <tbody>
@@ -50,7 +51,7 @@ function Liste({ veri, buro, sgk, isleniyor }: {
                 </td>
                 <td><div className="hucre-etiket">Durum</div><DurumRozeti s={s} /></td>
                 <td>
-                  <div className="hucre-etiket">{buro ? "SGK girişi" : "İmzalı EK-1"}</div>
+                  <div className="hucre-etiket">{buro ? "SGK girişi" : "İmzalı form"}</div>
                   {buro ? (
                     s.sgk ? (
                       <span>Yapıldı <span className="soluk">({s.sgk.kim}, {gunSaat(s.sgk.zaman)})</span></span>
@@ -91,7 +92,7 @@ function DagilimTablosu({ dagilim, dagit, vazgec, dagitiliyor }: {
       </p>
       <table className="hoca-tablo">
         <thead>
-          <tr><th scope="col">Öğrenci</th><th scope="col">Taramadaki sayfa</th><th scope="col">İmzalı EK-1</th></tr>
+          <tr><th scope="col">Öğrenci</th><th scope="col">Taramadaki sayfa</th><th scope="col">İmzalı form</th></tr>
         </thead>
         <tbody>
           {dagilim.dagilim.map((d) => (
@@ -104,7 +105,7 @@ function DagilimTablosu({ dagilim, dagit, vazgec, dagitiliyor }: {
                 <div className="hucre-etiket">Taramadaki sayfa</div>
                 {d.ilk_sayfa === d.son_sayfa ? `${d.ilk_sayfa}. sayfa` : `${d.ilk_sayfa}-${d.son_sayfa}. sayfalar`}
               </td>
-              <td><div className="hucre-etiket">İmzalı EK-1</div><Rozet renk="tamam">Eşleşti</Rozet></td>
+              <td><div className="hucre-etiket">İmzalı form</div><Rozet renk="tamam">Eşleşti</Rozet></td>
             </tr>
           ))}
         </tbody>
@@ -159,16 +160,22 @@ export function TopluIslem({ kullanici }: { kullanici: Kullanici }) {
     }
   }
 
+  // Dönem içi stajda kabul formu EK-1A'dır.
+  const kabul = veri?.donem.staj_turu === "donem_ici" ? "EK-1A" : "EK-1";
+
   const excel = () => calistir("excel", async () => {
     await dosyaIndir(ek3ExcelAdresi(veri?.donem.id), "EK-3.xlsx");
-    return buro
-      ? "EK-3 Excel listesi indirildi."
-      : "EK-3 Excel listesi indirildi. Listedeki başvurular \"Büroda\" durumuna geçti; dosyayı staj bürosuna ilet.";
+    return "EK-3 Excel listesi indirildi. Listedeki başvurular \"Büroda\" durumuna geçti; dosyayı staj bürosuna ilet.";
+  });
+
+  const sgkIndir = (hafta: string) => calistir(`sgk-${hafta}`, async () => {
+    await dosyaIndir(sgkExcelAdresi(hafta), "SGK_giris_listesi.xlsx");
+    return `${gunAyHafta(hafta)} haftasının SGK giriş listesi indirildi. Listedeki başvurular "Büroda" durumuna geçti; dosyayı staj bürosuna ilet.`;
   });
 
   const pdf = () => calistir("pdf", async () => {
-    await dosyaIndir(ek1PdfAdresi(veri?.donem.id), "EK-1.pdf");
-    return "EK-1 formları tek PDF olarak indirildi. Sırayı bozmadan imzala ve aynı sırayla tara.";
+    await dosyaIndir(ek1PdfAdresi(veri?.donem.id), `${kabul}.pdf`);
+    return `${kabul} formları tek PDF olarak indirildi. Sırayı bozmadan imzala ve aynı sırayla tara.`;
   });
 
   const yukle = (dosya: File) => calistir("tarama", async () => {
@@ -179,7 +186,7 @@ export function TopluIslem({ kullanici }: { kullanici: Kullanici }) {
   const dagit = () => calistir("dagit", async () => {
     const sonuc = await taramaDagit(dagilim!.tarama_id);
     setDagilim(null);
-    return `${sonuc.dagitilan} öğrencinin imzalı EK-1'i başvurusuna eklendi.`;
+    return `${sonuc.dagitilan} öğrencinin imzalı formu başvurusuna eklendi.`;
   });
 
   async function sgk(s: TopluSatir) {
@@ -208,18 +215,20 @@ export function TopluIslem({ kullanici }: { kullanici: Kullanici }) {
 
   return (
     <>
-      <div className="sayfa-basi genis-bas">
-        <h1>{baslik}</h1>
-        {d && (
-          <p>
-            {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemi.
-            {d.kapanis && ` Başvurular ${gunAyHafta(d.kapanis)} kapanıyor.`}
-            {buro
-              ? " EK-3 listesini indir; SGK girişini yaptığın her başvuruyu işaretle."
-              : " Aşağıdaki üç işi sırayla yap, kalanını sistem halleder."}
-          </p>
-        )}
-      </div>
+      <SahneliBas sahne="yigin">
+        <div className="sayfa-basi genis-bas">
+          <h1>{baslik}</h1>
+          {d && (
+            <p>
+              {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemi.
+              {d.kapanis && ` Son başvuru günü ${gunAyHafta(d.kapanis)}.`}
+              {buro
+                ? " SGK girişini yaptığın her başvuruyu işaretle."
+                : " Aşağıdaki üç işi sırayla yap, kalanını sistem halleder."}
+            </p>
+          )}
+        </div>
+      </SahneliBas>
 
       {veri && veri.donemler.length > 1 && (
         <div className="suzgec">
@@ -244,30 +253,34 @@ export function TopluIslem({ kullanici }: { kullanici: Kullanici }) {
           <li className="kart adim-karti">
             <span className="adim-no" aria-hidden="true">1</span>
             <div>
-              <h2>EK-3 Excel listesini al</h2>
+              <h2>{buro ? "SGK giriş listesini komisyondan al" : "SGK giriş listesini büroya gönder"}</h2>
               <p>
                 {buro
-                  ? `Onaylanan ${excelSayisi} öğrenci okulun EK-3 dosyasında. SGK girişi için bu dosyayı kullan.`
-                  : `Onaylanan ${excelSayisi} öğrenci okulun EK-3 dosyasına yazılır. Bu dosyayı staj bürosuna iletirsin.`}
+                  ? "Listede T.C. kimlik numaraları yazdığı için onu yalnızca komisyon indirir ve sana iletir."
+                  : "Her haftanın listesi okulun EK-3 Excel'ine yazılır. Pazartesi başlayacak stajların listesi en geç bir önceki çarşamba hazır olmalı."}
               </p>
             </div>
-            <button type="button" className="dugme" onClick={excel} disabled={excelSayisi === 0 || isleniyor !== null}>
-              {isleniyor === "excel" ? "Hazırlanıyor…" : "EK-3 Excel indir"}
-            </button>
+            {!buro && (
+              <button type="button" className="dugme ikincil" onClick={excel} disabled={excelSayisi === 0 || isleniyor !== null}
+                aria-label="Bütün dönemi indir: EK-3 Excel">
+                {isleniyor === "excel" ? "Hazırlanıyor…" : "Bütün dönemi indir"}
+              </button>
+            )}
+            {!buro && <SgkListeleri surum={veri} indir={sgkIndir} isleniyor={isleniyor} />}
           </li>
           {!buro && (
             <>
               <li className="kart adim-karti">
                 <span className="adim-no" aria-hidden="true">2</span>
                 <div>
-                  <h2>EK-1 formlarını yazdırıp imzala</h2>
+                  <h2>{kabul} formlarını yazdırıp imzala</h2>
                   <p>
                     Formlar tek PDF olarak iner. Sırayı bozmadan komisyon bölümünü imzala.
                     {veri.son_yazdirma && ` Son indirme: ${gunSaat(veri.son_yazdirma.zaman)}, ${veri.son_yazdirma.form} form, ${veri.son_yazdirma.sayfa} sayfa.`}
                   </p>
                 </div>
                 <button type="button" className="dugme" onClick={pdf} disabled={imzalanacak === 0 || isleniyor !== null}>
-                  {isleniyor === "pdf" ? "Hazırlanıyor…" : imzalanacak === 0 ? "İmzalanacak form yok" : `${imzalanacak} EK-1 formunu indir`}
+                  {isleniyor === "pdf" ? "Hazırlanıyor…" : imzalanacak === 0 ? "İmzalanacak form yok" : `${imzalanacak} ${kabul} formunu indir`}
                 </button>
               </li>
               <li className="kart adim-karti">

@@ -3,7 +3,6 @@
 Hiçbiri internete çıkmaz. 08 numaralı bulanık formun gerçek Gemini cevabı tests/veri/ altında.
 """
 
-import copy
 import json
 from pathlib import Path
 
@@ -11,11 +10,11 @@ import httpx
 import pytest
 
 from app.dogrulama import iban_gecerli, sgk_no_gecerli, tc_gecerli, vergi_no_gecerli
-from app.okuma.alanlar import EK1, EK2
+from app.okuma.alanlar import EK1
 from app.okuma.gemini import GeminiOkuyucu, istek_govdesi
 from app.okuma.kontrol import BICIM_TUTMUYOR, MODEL_EMIN_DEGIL, OKUNAMADI, alani_degerlendir, belge_kontrolu
 from app.okuma.sahte import SahteOkuyucu
-from app.okuma.temel import Belge, OkumaHatasi, ServisHatasi
+from app.okuma.temel import OkumaHatasi, ServisHatasi
 from app.okuma_denemesi.__main__ import SERVIS_HATASI, denemeyi_calistir, servis_hatali_formlar
 from app.okuma_denemesi.karsilastirma import degerler_ayni, karsilastir
 from tests.test_okuma import ANAHTAR, JPG, PDF, beklenenden_cevap, bos_cevap, gemini, gemini_cevabi

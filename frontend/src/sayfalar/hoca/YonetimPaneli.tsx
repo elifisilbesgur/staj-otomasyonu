@@ -1,13 +1,14 @@
-// Yönetim paneli (taslak 8). Yalnızca komisyon başkanı açar.
+// Yönetim paneli (taslak 8). Yalnızca komisyon üyesi açar.
 // Her değişiklik önce önizlenir: kaç başvurunun etkileneceği üst çubukta yazar; "Kaydet" ile uygulanır.
-// Hiçbir şey silinmez, kapatılır. Son değişiklikler geçmişte durur ve geri alınabilir.
+// Kontroller silinmez, kapatılır; tatiller silinebilir. Son değişiklikler geçmişte durur ve geri alınabilir.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ApiHatasi, geriAl, geriAlOnizle, maddeEkle, panelGetir, panelKaydet, panelOnizle,
   type FormSurumu, type Onizleme, type Panel, type PanelDegisikligi,
 } from "../../api";
 import { gunSaat } from "../../bicim";
-import { Kutu, Rozet, Yukleniyor } from "../../ortak";
+import { Kutu, Rozet, Yukleniyor, SahneliBas } from "../../ortak";
+import { Tatiller } from "./Tatiller";
 
 const TURLER: Record<string, string> = { yaz: "yaz", donem_ici: "dönem içi" };
 
@@ -244,10 +245,12 @@ export function YonetimPaneli() {
 
   return (
     <>
-      <div className="sayfa-basi genis-bas">
-        <h1>Yönetim paneli</h1>
-        <p>Değişiklikler {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemindeki bütün öğrencilere uygulanır. Önceki dönemler etkilenmez.</p>
-      </div>
+      <SahneliBas sahne="cark">
+        <div className="sayfa-basi genis-bas">
+          <h1>Yönetim paneli</h1>
+          <p>Değişiklikler {d.yil} {TURLER[d.staj_turu] ?? d.staj_turu} dönemindeki bütün öğrencilere uygulanır. Önceki dönemler etkilenmez.</p>
+        </div>
+      </SahneliBas>
 
       {panel.donemler.length > 1 && (
         <div className="suzgec">
@@ -299,13 +302,13 @@ export function YonetimPaneli() {
             <div className="panel-izgara">
               <Girdi etiket="Açılış" tur="date" deger={d.acilis ?? ""}
                 degisti={(v) => onizle({ tur: "donem", anahtar: "acilis", deger: v })} />
-              <Girdi etiket="Kapanış" tur="date" deger={d.kapanis ?? ""}
+              <Girdi etiket="Son başvuru günü" tur="date" deger={d.kapanis ?? ""}
                 degisti={(v) => onizle({ tur: "donem", anahtar: "kapanis", deger: v })} />
               <Girdi etiket="Bütünlemenin son günü" tur="date" deger={butunleme?.bitis ?? ""}
                 degisti={(v) => onizle({ tur: "takvim", anahtar: "bahar_butunlemesi",
                   deger: { baslangic: butunleme?.baslangic ?? v, bitis: v } })} />
             </div>
-            <p className="ipucu">{panel.oneri.metin}</p>
+            <p className="ipucu">{panel.donem_bilgisi.metin}</p>
           </section>
 
           <section className="kart" aria-labelledby="p-sayilar">
@@ -336,7 +339,7 @@ export function YonetimPaneli() {
             <h2 id="p-kontroller">Kontroller</h2>
             <p>
               {panel.maddeler.length} kontrolün {panel.kapatilabilir}'i açılıp kapatılabilir.
-              {sabitSayisi > 0 && " Pazartesi ve bütünleme kuralları sabittir."}
+              {sabitSayisi > 0 && " Başlangıç günü ve bütünleme kuralları sabittir."}
             </p>
             <button type="button" className="dugme ikincil" aria-expanded={kontrollerAcik} aria-controls="kontrol-listesi"
               onClick={() => setKontrollerAcik(!kontrollerAcik)}>
@@ -369,6 +372,17 @@ export function YonetimPaneli() {
           <YeniMadde ekle={yeniMaddeEkle} />
         </section>
       )}
+
+      <section className="kart" aria-labelledby="p-tatiller">
+        <h2 id="p-tatiller">Resmî tatiller</h2>
+        <div className="anahtarlar">
+          {panel.takvim_anahtarlari.map((s) => (
+            <Anahtar key={s.ad} etiket={s.etiket} aciklama={s.aciklama} acik={acikMi("ayar", s.ad, s.acik)}
+              degisti={(acik) => onizle({ tur: "ayar", anahtar: s.ad, deger: { acik } })} />
+          ))}
+        </div>
+        <Tatiller tatiller={panel.tatiller} donemYili={d.yil} onizle={onizle} />
+      </section>
 
       <section className="kart" aria-labelledby="p-takvim">
         <h2 id="p-takvim">Takvim ve formlar</h2>

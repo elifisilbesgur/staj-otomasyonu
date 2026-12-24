@@ -1,6 +1,6 @@
-/* Tema: bütün renkler, yazı tipi ve köşe yuvarlaklığı burada.
+/* Tema: bütün renkler, yazı tipleri, köşe yuvarlaklığı ve arka plan akışı burada.
    Bileşenler ve stil.css yalnızca bu değişkenleri kullanır; tema değişince yalnızca bu dosya değişir.
-   Yazı tipi (Figtree, SIL Open Font License) projeyle gelir, internetten yüklenmez. */
+   Yazı tipleri (Figtree ve Cormorant Garamond, SIL Open Font License) projeyle gelir, internetten yüklenmez. */
 
 @font-face {
   font-family: "Figtree";
@@ -22,74 +22,138 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Yalnızca giriş ekranındaki büyük "BAÜN" yazısında kullanılır. */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./yazitipi/cormorant-garamond-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./yazitipi/cormorant-garamond-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  /* Açık tema (varsayılan). Ana renk: BAÜN logosunun turkuazı, açık temada koyu tonu.
-     Kontrast değerleri docs/durum.md'de. */
+  /* Açık tema (varsayılan): açık lavanta zemin, indigo-mor ana renk. Kontrast değerleri docs/durum.md'de. */
   color-scheme: light;
-  --ana: #0f766e;               /* düğme, seçili menü, bağlantı, odak */
-  --ana-koyu: #115e59;          /* üzerine gelince; açık zemin üstündeki ana renkli yazı */
-  --ana-acik: #e7f6f4;          /* seçili menü ve ana renkli kutu zemini */
+  --ana: #5b3df5;               /* düğme, seçili menü, bağlantı, odak */
+  --ana-koyu: #4527d6;          /* üzerine gelince; açık zemin üstündeki ana renkli yazı */
+  --ana-acik: #eeeaff;          /* seçili menü ve ana renkli kutu zemini */
   --ana-ustu: #ffffff;          /* ana renk zemin üstündeki yazı */
-  --metin: #18181b;
-  --soluk: #52525b;
-  --zemin: #f4f4f5;
+  --metin: #17142b;
+  --soluk: #5e5a78;
+  --zemin: #f4f3f9;
   --yuzey: #ffffff;
-  --cizgi: #e4e4e7;
-  --kenar-girdi: #71717a;
-  --pasif: #e4e4e7;
-  --pasif-metin: #52525b;
+  --kart-zemin: rgb(255 255 255 / 0.92);   /* kartlar: arkadaki akış hafifçe görünür */
+  --ust-zemin: rgb(255 255 255 / 0.85);    /* yüzen üst çubuk */
+  --cizgi: #e6e3f5;
+  --kenar-girdi: #8a85a8;
+  --pasif: #ebe8f7;
+  --pasif-metin: #5e5a78;
   --tamam: #166534;
-  --tamam-acik: #dcfce7;
-  --uyari: #854d0e;
-  --uyari-acik: #fef3c7;
+  --tamam-acik: #e3f6e8;
+  --uyari: #92400e;
+  --uyari-acik: #fdf1d6;
   --hata: #b91c1c;
   --hata-acik: #feecec;
-  --bilgi: #115e59;
-  --bilgi-acik: #e7f6f4;
-  --odak: #0f766e;
-  --perde: rgb(24 24 27 / 0.4); /* telefonda menü açıkken arkadaki örtü */
-  --golge: 0 1px 2px rgb(24 24 27 / 0.06);
+  --bilgi: #1e40af;
+  --bilgi-acik: #e7ecfb;
+  --odak: #5b3df5;
+  --perde: rgb(23 20 43 / 0.4); /* telefonda menü açıkken arkadaki örtü */
+  --golge: 0 1px 2px rgb(40 20 120 / 0.06), 0 12px 30px -14px rgb(70 40 200 / 0.28);
+
+  /* Arka plan akışı: yukarıdan aşağı çok yavaş süzülen ışık şeritleri */
+  --akis-isik: rgb(91 61 245 / 0.08);
+  --akis-sis: rgb(164 59 224 / 0.08);
+  --akis-cizgi: rgb(91 61 245 / 0.14);
+  --akis-sure: 20s;
+  --akis-guc: 1;                /* akış katmanının opaklığı */
+  --bulaniklik: blur(16px);     /* yarı saydam kart ve üst çubuğun arkası */
+
+  /* Giriş ekranının sağ paneli açık temada da koyudur */
+  --vitrin-zemin: radial-gradient(ellipse at 30% 20%, #3a2490 0, transparent 60%), linear-gradient(160deg, #1d1352 0%, #251766 55%, #34195f 100%);
+  --vitrin-metin: #f4f4f5;
+  --vitrin-soluk: #d4ccff;
+  --vitrin-cizgi: rgb(255 255 255 / 0.22);
+  --vitrin-kutu: rgb(24 16 70 / 0.82);
 
   /* Yazı */
   --yazi: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --yazi-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --yazi-boyu: 16px;
 
   /* Köşe yuvarlaklığı */
-  --kose-kart: 14px;
-  --kose-dugme: 10px;
-  --kose-kucuk: 6px;
+  --kose-kart: 22px;
+  --kose-dugme: 12px;           /* girdi ve mesaj kutusu */
+  --kose-kucuk: 10px;
+  --kose-hap: 999px;            /* düğme, sekme, rozet */
 
   /* Ölçüler ve hareket */
   --ust-yukseklik: 64px;
-  --yan-genislik: 264px;
-  --gecis: 200ms ease;
+  --ust-bosluk: 14px;           /* yüzen çubuğun üstündeki boşluk */
+  --gecis: 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ana-degrade: linear-gradient(135deg, #5b3df5, #9b34d8);
+  --baslik-degrade: linear-gradient(90deg, #4527d6, #9b2fc4);
+  --zemin-arka: linear-gradient(160deg, #eceaf6 0%, #f5f4fa 40%, #f7f1f6 100%);
 }
 
-/* Koyu tema. index.html açılışta <html data-tema="..."> değerini sistem temasından ya da
-   kullanıcının seçiminden koyar. */
+/* Koyu tema: gece moru. index.html açılışta <html data-tema="..."> değerini sistem temasından
+   ya da kullanıcının seçiminden koyar. */
 :root[data-tema="koyu"] {
   color-scheme: dark;
-  --ana: #2dd4bf;
-  --ana-koyu: #5eead4;
-  --ana-acik: #0d2f2c;
-  --ana-ustu: #042f2e;
-  --metin: #fafafa;
-  --soluk: #a1a1aa;
-  --zemin: #09090b;
-  --yuzey: #18181b;
-  --cizgi: #303036;
-  --kenar-girdi: #71717a;
-  --pasif: #27272a;
-  --pasif-metin: #a1a1aa;
-  --tamam: #4ade80;
-  --tamam-acik: #0e2a1a;
-  --uyari: #facc15;
-  --uyari-acik: #2b230a;
-  --hata: #f87171;
-  --hata-acik: #2d1414;
-  --bilgi: #5eead4;
-  --bilgi-acik: #0d2f2c;
-  --odak: #2dd4bf;
+  --ana: #a996ff;
+  --ana-koyu: #c4b7ff;
+  --ana-acik: #2a2350;
+  --ana-ustu: #120f24;
+  --metin: #f1efff;
+  --soluk: #aaa5c8;
+  --zemin: #0e0c1a;
+  --yuzey: #17142b;
+  --kart-zemin: rgb(23 20 43 / 0.88);
+  --ust-zemin: rgb(14 12 26 / 0.8);
+  --cizgi: #2e2a4a;
+  --kenar-girdi: #77729a;
+  --pasif: #262241;
+  --pasif-metin: #aaa5c8;
+  --tamam: #6ee7a0;
+  --tamam-acik: #0f2419;
+  --uyari: #fbbf24;
+  --uyari-acik: #2a1f08;
+  --hata: #fca5a5;
+  --hata-acik: #2c1515;
+  --bilgi: #a5b4fc;
+  --bilgi-acik: #1a1d33;
+  --odak: #c4b7ff;
   --perde: rgb(0 0 0 / 0.6);
-  --golge: none;
+  --golge: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.8);
+
+  --akis-isik: rgb(169 150 255 / 0.12);
+  --akis-sis: rgb(224 142 245 / 0.10);
+  --akis-cizgi: rgb(169 150 255 / 0.22);
+
+  --vitrin-zemin: #1a1240;
+  --vitrin-kutu: rgb(30 22 70 / 0.9);
+  --ana-degrade: linear-gradient(135deg, #a996ff, #e08ef5);
+  --baslik-degrade: linear-gradient(90deg, #c4b7ff, #f0a6f0);
+  --zemin-arka: radial-gradient(ellipse at 20% 0%, #241c4f 0, transparent 50%), radial-gradient(ellipse at 90% 30%, #34163d 0, transparent 45%), #0e0c1a;
+}
+
+/* Bilgi yoğun ekranlar (hoca sayfaları): kartlar ve üst çubuk opak, akış silik ve üç kat yavaş.
+   <html data-ekran="yogun"> değerini ortak.tsx koyar. İki temada da geçerli olsun diye en sonda. */
+:root[data-ekran="yogun"] {
+  --kart-zemin: var(--yuzey);
+  --ust-zemin: var(--yuzey);
+  --bulaniklik: none;
+  --akis-guc: 0.35;
+  --akis-sure: 60s;
 }

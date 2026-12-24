@@ -8,7 +8,7 @@ Kurallar docs/güncel_ayarlar.md dosyasındaki 1. ve 2. bölümlerden gelir.
 
 from __future__ import annotations
 
-import calendar
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -37,28 +37,51 @@ class Takvim:
     tam_tatiller: frozenset[date]
     yarim_gunler: frozenset[date]
     girilen_yillar: frozenset[int]
+    # Yönetim panelindeki "Yarım günleri say" ayarı: açıksa arife gibi günler tam gün sayılır
+    yarim_gun_sayilir: bool = False
+    adlar: dict[date, str] = field(default_factory=dict)
 
     def yili_kontrol_et(self, gun: date) -> None:
         if gun.year not in self.girilen_yillar:
             raise TakvimEksikHatasi(gun.year)
 
     def tatil_mi(self, gun: date) -> bool:
-        """Resmi tatil ya da tatil öncesi yarım gün mü? İkisi de sayılmaz."""
+        """Resmî tatil mi ya da sayılmayan yarım gün mü?"""
         self.yili_kontrol_et(gun)
-        return gun in self.tam_tatiller or gun in self.yarim_gunler
+        return gun in self.tam_tatiller or (gun in self.yarim_gunler and not self.yarim_gun_sayilir)
+
+
+# Bir günün sayılmama nedenleri ve öğrenciye yazılan başlığı, ekrandaki sırayla
+SAYILMAMA_NEDENLERI = {
+    "tatil": "Resmî tatil",
+    "yarim_gun": "Yarım gün",
+    "cumartesi": "Cumartesi, çalışacağını işaretlemedin",
+    "calisilmayan": "Seçmediğin günler",
+    "pazar": "Pazar, hiçbir stajda sayılmaz",
+}
+
+
+def sayilmama_nedeni(gun: date, takvim: Takvim, sayilan_gunler: frozenset[int]) -> str | None:
+    """Gün staj gününden sayılmıyorsa nedeni (SAYILMAMA_NEDENLERI), sayılıyorsa None.
+
+    Zaten çalışılmayan güne denk gelen tatil bitişi değiştirmez; o günün nedeni tatil değil,
+    haftanın o gününde çalışılmamasıdır.
+    """
+    takvim.yili_kontrol_et(gun)
+    if gun.weekday() == PAZAR:
+        return "pazar"
+    if gun.weekday() not in sayilan_gunler:
+        return "cumartesi" if gun.weekday() == CUMARTESI else "calisilmayan"
+    if gun in takvim.tam_tatiller:
+        return "tatil"
+    if takvim.tatil_mi(gun):
+        return "yarim_gun"
+    return None
 
 
 def sayilir_mi(gun: date, takvim: Takvim, sayilan_gunler: frozenset[int]) -> bool:
-    """Bu gün staj gününden sayılır mı?
-
-    Pazar hiçbir zaman sayılmaz. Resmi tatil ve yarım gün sayılmaz.
-    Geri kalanı, sayılan haftanın günleri içindeyse sayılır.
-    """
-    if gun.weekday() == PAZAR:
-        return False
-    if takvim.tatil_mi(gun):
-        return False
-    return gun.weekday() in sayilan_gunler
+    """Bu gün staj gününden sayılır mı?"""
+    return sayilmama_nedeni(gun, takvim, sayilan_gunler) is None
 
 
 def bitis_hesapla(
@@ -96,43 +119,25 @@ def en_erken_baslangic(butunleme_son_gun: date) -> date:
     return gun
 
 
-def _geri_say(gun: date, adet: int, takvim: Takvim) -> date:
-    """gun'den önceki adet'inci hafta içi iş gününü bulur (gun'ün kendisi sayılmaz)."""
-    sayilan = 0
-    while sayilan < adet:
-        gun -= timedelta(days=1)
-        if sayilir_mi(gun, takvim, HAFTA_ICI):
-            sayilan += 1
-    return gun
+# Yaz stajı başvurusunun her yılki tarihleri (güncel_ayarlar 3. bölüm). Dönem açılırken yazılır;
+# komisyon panelden değiştirebilir.
+YAZ_BASVURU_ACILIS = (6, 1)
+YAZ_BASVURU_SON_GUN = (7, 15)
 
 
-def basvuru_donemi_oner(
-    en_erken: date,
-    takvim: Takvim,
-    acilis_is_gunu: int = 30,
-    kapanis_is_gunu: int = 15,
-) -> tuple[date, date]:
-    """En erken başlangıçtan geriye iş günü sayarak başvuru dönemini önerir.
-
-    Sayılan günler: hafta içi; resmi tatiller ve yarım günler hariç (güncel_ayarlar 3. bölüm).
-    """
-    return (
-        _geri_say(en_erken, acilis_is_gunu, takvim),
-        _geri_say(en_erken, kapanis_is_gunu, takvim),
-    )
+def yaz_basvuru_donemi(yil: int) -> tuple[date, date]:
+    """Yaz stajı başvurusunun açılışı ve öğrenciye yazılan son günü."""
+    return date(yil, *YAZ_BASVURU_ACILIS), date(yil, *YAZ_BASVURU_SON_GUN)
 
 
-def ay_ekle(gun: date, ay: int) -> date:
-    """Tarihe ay ekler. Ayın o günü yoksa (ör. 31 Kasım) ayın son günü alınır."""
-    toplam = gun.month - 1 + ay
-    yil, ay_no = gun.year + toplam // 12, toplam % 12 + 1
-    son_gun = calendar.monthrange(yil, ay_no)[1]
-    return date(yil, ay_no, min(gun.day, son_gun))
+def basvuru_son_gunu(baslangic: date, en_az_gun: int) -> date:
+    """Stajdan en az en_az_gun takvim günü önce başvurmuş sayılmak için son gün."""
+    return baslangic - timedelta(days=en_az_gun)
 
 
-def son_teslim(bitis: date, teslim_suresi_ay: int = 2) -> date:
-    """Defter ve sicil fişinin son teslim günü: bitişten sonra teslim süresi kadar ay."""
-    return ay_ekle(bitis, teslim_suresi_ay)
+def gec_basvuru_mu(baslangic: date, basvuru_gunu: date, en_az_gun: int) -> bool:
+    """Başvuru stajdan en az en_az_gun takvim günü önce yapılmadıysa geçtir (tam o gün geç sayılmaz)."""
+    return basvuru_gunu > basvuru_son_gunu(baslangic, en_az_gun)
 
 
 # --- Başlangıç kontrolleri ---------------------------------------------------
@@ -172,19 +177,25 @@ def okunur_tarih(gun: date) -> str:
     return f"{gun.day} {AY_ADLARI[gun.month - 1]} {gun.year} {GUN_ADLARI[gun.weekday()]}"
 
 
-def _baslanabilir_mi(gun: date, takvim: Takvim, sayilan_gunler: frozenset[int], hoca_izni: bool) -> bool:
+def ilk_staj_gunu(sayilan_gunler: frozenset[int]) -> int:
+    """Stajın gerekçe yazmadan başlayabileceği haftanın günü: pazartesi. Dönem içi stajda pazartesi işaretli
+    değilse haftanın işaretli ilk günü."""
+    return min(sayilan_gunler - {PAZAR}, default=PAZARTESI)
+
+
+def _baslanabilir_mi(gun: date, takvim: Takvim, sayilan_gunler: frozenset[int], gerekceli: bool) -> bool:
     if gun.weekday() in (CUMARTESI, PAZAR):
         return False
     if not sayilir_mi(gun, takvim, sayilan_gunler):
         return False
-    return gun.weekday() == PAZARTESI or hoca_izni
+    return gun.weekday() == ilk_staj_gunu(sayilan_gunler) or gerekceli
 
 
 def uygun_ilk_gun(
     baslangic: date,
     takvim: Takvim,
     sayilan_gunler: frozenset[int],
-    hoca_izni: bool,
+    gerekceli: bool,
     en_erken: date | None = None,
 ) -> date | None:
     """Seçilen günden sonraki, başlanabilecek ilk gün.
@@ -196,7 +207,7 @@ def uygun_ilk_gun(
         gun = en_erken
     for _ in range(366):
         try:
-            if _baslanabilir_mi(gun, takvim, sayilan_gunler, hoca_izni):
+            if _baslanabilir_mi(gun, takvim, sayilan_gunler, gerekceli):
                 return gun
         except TakvimEksikHatasi:
             return None
@@ -204,42 +215,61 @@ def uygun_ilk_gun(
     return None
 
 
+EN_KISA_GEREKCE = 10
+
+
+def gerekce_gecerli_mi(metin: str | None) -> bool:
+    """Boş, "-----" ya da "aaaa bbbb" gibi geçiştirilmiş yazıyı eler: en az iki kelime ve beş farklı harf
+    ister. Gerekçenin yeterli olup olmadığına komisyon karar verir."""
+    metin = (metin or "").strip()
+    kelimeler = re.findall(r"[^\W\d_]{2,}", metin)
+    return (len(metin) >= EN_KISA_GEREKCE and len(kelimeler) >= 2
+            and len(set("".join(kelimeler).lower())) >= 5)
+
+
 def _oneri(gun: date | None) -> str:
     return f" Uygun ilk gün: {okunur_tarih(gun)}." if gun else ""
+
+
+def _neden_metni(gun: date, takvim: Takvim, sayilan_gunler: frozenset[int]) -> str:
+    neden = sayilmama_nedeni(gun, takvim, sayilan_gunler)
+    if neden in ("tatil", "yarim_gun"):
+        return takvim.adlar.get(gun) or SAYILMAMA_NEDENLERI[neden].lower()
+    return "seçmediğin gün"
 
 
 def _gun_kurallari(
     baslangic: date,
     takvim: Takvim,
     sayilan_gunler: frozenset[int],
-    hoca_izni: bool,
+    gerekceli: bool,
     en_erken: date | None = None,
 ) -> list[Sorun]:
     """Başlangıç gününün kuralları.
 
-    - Staj pazartesi başlar; başka bir hafta içi gün yalnızca hoca izniyle (sabit kural 2 ve 3).
-    - Başlangıç, o stajda iş günü sayılan bir gün olmalıdır. Hafta sonu, resmi tatil, yarım gün
-      ve o stajda sayılmayan günler hoca izniyle de kabul edilmez.
+    - Stajın pazartesi başlaması önerilir; başka bir hafta içi gün için gerekçe yazılır (kural 2 ve 3).
+      Dönem içi stajda pazartesi işaretli değilse o haftanın işaretli ilk günü önerilir.
+    - Başlangıç, o stajda iş günü sayılan bir gün olmalıdır. Hafta sonu, resmî tatil, sayılmayan yarım
+      gün ve o stajda çalışılmayan günler gerekçeyle de kabul edilmez.
     """
     def sorun(kod: str, mesaj: str, izinle: bool) -> Sorun:
         oneri = uygun_ilk_gun(baslangic, takvim, sayilan_gunler, izinle, en_erken)
         return Sorun(kod, mesaj + _oneri(oneri), uygun_ilk_gun=oneri)
 
     if baslangic.weekday() in (CUMARTESI, PAZAR):
-        return [sorun("hafta_sonu", "Staj hafta sonu başlayamaz; hoca izni de bunu değiştirmez.", hoca_izni)]
+        return [sorun("hafta_sonu", "Staj hafta sonu başlayamaz; gerekçe yazmak bunu değiştirmez.", gerekceli)]
     if not sayilir_mi(baslangic, takvim, sayilan_gunler):
         return [sorun(
             "is_gunu_degil",
-            "Başlangıç günü bu stajda iş günü sayılmıyor (resmi tatil, yarım gün ya da "
-            "çalışılmayan gün); hoca izni de bunu değiştirmez.",
-            hoca_izni,
+            f"{okunur_tarih(baslangic)} bu stajda iş günü sayılmıyor ({_neden_metni(baslangic, takvim, sayilan_gunler)}); "
+            "gerekçe yazmak bunu değiştirmez.",
+            gerekceli,
         )]
-    if baslangic.weekday() != PAZARTESI and not hoca_izni:
-        return [sorun(
-            "izin_gerekli",
-            "Staj pazartesi başlar. Başka bir gün için önce hocadan izin isteyin.",
-            False,
-        )]
+    ilk = ilk_staj_gunu(sayilan_gunler)
+    if baslangic.weekday() != ilk and not gerekceli:
+        kural = ("Stajın pazartesi başlaması önerilir." if ilk == PAZARTESI else
+                 f"Stajın, haftanın işaretli ilk günü ({GUN_ADLARI[ilk].lower()}) başlaması önerilir.")
+        return [sorun("gerekce_gerekli", f"{kural} Başka bir gün için gerekçeni yaz.", False)]
     return []
 
 
@@ -247,7 +277,7 @@ def yaz_baslangic_kontrol(
     baslangic: date,
     butunleme_son_gun: date,
     takvim: Takvim,
-    hoca_izni: bool = False,
+    gerekceli: bool = False,
     sayilan_gunler: frozenset[int] = HAFTA_ICI,
 ) -> KontrolSonucu:
     """Yaz stajının başlangıç gününü kontrol eder (kontrol 15 ve 19).
@@ -257,14 +287,14 @@ def yaz_baslangic_kontrol(
     en_erken = butunleme_son_gun + timedelta(days=1)
     sonuc = KontrolSonucu()
     if baslangic <= butunleme_son_gun:
-        oneri = uygun_ilk_gun(baslangic, takvim, sayilan_gunler, hoca_izni, en_erken)
+        oneri = uygun_ilk_gun(baslangic, takvim, sayilan_gunler, gerekceli, en_erken)
         sonuc.sorunlar.append(Sorun(
             "butunleme_bitmedi",
-            "Yaz stajı bahar bütünlemesi bitmeden başlayamaz; hoca izni de bunu değiştirmez."
+            "Yaz stajı bahar bütünlemesi bitmeden başlayamaz; gerekçe yazmak bunu değiştirmez."
             + _oneri(oneri),
             uygun_ilk_gun=oneri,
         ))
-    sonuc.sorunlar.extend(_gun_kurallari(baslangic, takvim, sayilan_gunler, hoca_izni, en_erken))
+    sonuc.sorunlar.extend(_gun_kurallari(baslangic, takvim, sayilan_gunler, gerekceli, en_erken))
     return sonuc
 
 
@@ -272,25 +302,29 @@ def donem_ici_baslangic_kontrol(
     baslangic: date,
     takvim: Takvim,
     sayilan_gunler: frozenset[int],
-    hoca_izni: bool = False,
+    gerekceli: bool = False,
 ) -> KontrolSonucu:
     """Dönem içi staj bütünleme kuralının dışındadır; diğer başlangıç kuralları geçerlidir.
 
     sayilan_gunler: EK-1A'da işaretli günler.
     """
-    return KontrolSonucu(_gun_kurallari(baslangic, takvim, sayilan_gunler, hoca_izni))
+    return KontrolSonucu(_gun_kurallari(baslangic, takvim, sayilan_gunler, gerekceli))
 
 
 def basvuru_zamani_kontrol(
     gonderim: date,
     acilis: date,
     kapanis: date,
+    ek_gun: int = 0,
     ozel_izin: bool = False,
 ) -> KontrolSonucu:
-    """Başvuru dönemin içinde mi yapıldı? Açılış ve kapanış günleri dahildir (kontrol 18)."""
-    if acilis <= gonderim <= kapanis or ozel_izin:
+    """Başvuru dönemin içinde mi yapıldı? Açılış ve kapanış günleri dahildir (kontrol 18).
+
+    kapanis öğrenciye yazılan son gündür; sistem ek_gun gün daha başvuru alır.
+    """
+    if acilis <= gonderim <= kapanis + timedelta(days=ek_gun) or ozel_izin:
         return KontrolSonucu()
     return KontrolSonucu([Sorun(
         "donem_kapali",
-        "Başvuru dönemi dışında gönderildi. Hoca özel izin açarsa başvurabilirsiniz.",
+        "Başvuru dönemi dışında gönderildi.",
     )])

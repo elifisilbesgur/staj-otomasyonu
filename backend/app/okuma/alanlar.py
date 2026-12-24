@@ -184,6 +184,8 @@ def _ek1_tanimi(anahtar: str) -> BelgeTanimi:
 def belge_tanimi(tur: str, form_surumleri: dict | None = None) -> BelgeTanimi:
     """Belge türünün tanımı. EK-1'in başlık kutusu sorusu dönemin form sürümlerinden kurulur;
     aynı sürümler için hep aynı nesne döner (önbellek anahtarı da değişmez)."""
+    if tur == "EK-1A":
+        return EK1A
     if tur == "EK-1":
         from app.ayarlar import VARSAYILAN_FORM_SURUMLERI
 
@@ -195,7 +197,21 @@ def belge_tanimi(tur: str, form_surumleri: dict | None = None) -> BelgeTanimi:
 _EK1_TABAN = EK1
 EK1 = belge_tanimi("EK-1")
 
-BELGELER: dict[str, BelgeTanimi] = {b.belge: b for b in (EK1, EK2)}
+# EK-1A, EK-1 ile aynı alanları taşır; farkı çalışılan günlerin işaretlendiği tablodur.
+EK1A = replace(
+    _EK1_TABAN,
+    belge="EK-1A",
+    baslik="Zorunlu Staj Kabul Formu (Dönem içi staj)",
+    alanlar=_EK1_TABAN.alanlar + (
+        Alan("isaretli_gunler", "Pazartesi'den Cumartesi'ye günlerin yazdığı tabloda işaretlenmiş günlerin adları, "
+             "virgülle ayrılmış; hiçbiri işaretli değilse boş"),
+    ),
+)
+
+BELGELER: dict[str, BelgeTanimi] = {b.belge: b for b in (EK1, EK1A, EK2)}
+
+# İşyerinin doldurup imzaladığı kabul formu: yaz stajında EK-1, dönem içi stajda EK-1A
+KABUL_FORMLARI = ("EK-1", "EK-1A")
 
 
 def incelenen_isaretler(tanim: BelgeTanimi) -> list[str]:

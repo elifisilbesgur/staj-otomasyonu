@@ -22,13 +22,13 @@ def _donem(db, yil):
 def test_2027_ayari_degisince_2026_degismez(db):
     d2026, d2027 = _donem(db, 2026), _donem(db, 2027)
 
-    ayarlar.degistir(db, d2027.id, "teslim_suresi_ay", degistiren_id=None, yeni_deger=3)
+    ayarlar.degistir(db, d2027.id, "teslim_suresi_gun", degistiren_id=None, yeni_deger=45)
     ayarlar.degistir(db, d2027.id, "vlog", degistiren_id=None, yeni_acik=False)
     db.commit()
 
-    assert ayarlar.deger(db, d2027.id, "teslim_suresi_ay") == 3
+    assert ayarlar.deger(db, d2027.id, "teslim_suresi_gun") == 45
     assert ayarlar.acik_mi(db, d2027.id, "vlog") is False
-    assert ayarlar.deger(db, d2026.id, "teslim_suresi_ay") == 2
+    assert ayarlar.deger(db, d2026.id, "teslim_suresi_gun") == 30
     assert ayarlar.acik_mi(db, d2026.id, "vlog") is True
 
 
@@ -49,21 +49,21 @@ def test_baslangic_verisi_iki_kez_calisinca_cogalmaz(db):
     yukle(db)
     db.commit()
 
-    assert db.scalar(select(func.count()).select_from(Donem)) == 1
-    assert db.scalar(select(func.count()).select_from(Kullanici)) == 11     # başkan, danışman, büro + 8 öğrenci
+    assert db.scalar(select(func.count()).select_from(Donem)) == 2       # yaz ve dönem içi
+    assert db.scalar(select(func.count()).select_from(Kullanici)) == 12     # 2 komisyon üyesi, danışman, büro + 8 öğrenci
     from app.modeller import KontrolMaddesi
 
-    assert db.scalar(select(func.count()).select_from(KontrolMaddesi)) == 55
+    assert db.scalar(select(func.count()).select_from(KontrolMaddesi)) == 2 * 58
 
 
-def test_baslangic_verisi_donemi_ve_baskani_dogru(db):
+def test_baslangic_verisi_donemi_ve_komisyonu_dogru(db):
     yukle(db)
     db.commit()
 
-    donem = db.scalar(select(Donem))
-    assert (donem.acilis, donem.kapanis) == (date(2027, 5, 24), date(2027, 6, 14))
-    baskan = db.scalar(select(Kullanici).where(Kullanici.rol == Rol.baskan))
-    assert baskan.eposta == "baskan@ornek.test"
+    donem = db.scalar(select(Donem).where(Donem.staj_turu == "yaz"))
+    assert (donem.acilis, donem.kapanis) == (date(2027, 6, 1), date(2027, 7, 15))
+    komisyon = db.scalars(select(Kullanici.eposta).where(Kullanici.rol.in_([Rol.baskan, Rol.uye]))).all()
+    assert set(komisyon) == {"baskan@ornek.test", "uye@ornek.test"}
     # Bütün uydurma kullanıcılar @ornek.test adresinde
     assert all(k.eposta.endswith("@ornek.test") for k in db.scalars(select(Kullanici)))
 
@@ -71,7 +71,8 @@ def test_baslangic_verisi_donemi_ve_baskani_dogru(db):
 def test_veritabanindaki_takvimle_hesap(db):
     yukle(db)
     db.commit()
-    assert bitis_hesapla(date(2027, 7, 5), takvimi_yukle(db)) == date(2027, 8, 2)
+    donem = db.scalar(select(Donem).where(Donem.staj_turu == "yaz"))
+    assert bitis_hesapla(date(2027, 7, 5), takvimi_yukle(db, donem.id)) == date(2027, 8, 2)
 
 
 def test_var_olan_uydurma_hesaplar_ornek_formlara_gore_guncellenir(db):
@@ -80,4 +81,4 @@ def test_var_olan_uydurma_hesaplar_ornek_formlara_gore_guncellenir(db):
     yukle(db)
     db.commit()
     k = db.scalar(select(Kullanici).where(Kullanici.eposta == "ogrenci1@ornek.test"))
-    assert (k.ad_soyad, k.ogrenci_no, k.telefon) == ("Deniz Uydurma", "202313709001", "0555 000 00 01")
+    assert (k.ad_soyad, k.ogrenci_no, k.telefon) == ("Deniz Uydurma", "202313709901", "0555 000 00 01")

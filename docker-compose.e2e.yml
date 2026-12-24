@@ -17,18 +17,21 @@ services:
       OKUMA_SAGLAYICI: sahte
       OKUMA_BEKLEME_SN: "0"
       E2E_GIRIS_KODU: "246810"
-      SAHTE_BUGUN: "2027-06-01"          # 2027 yaz başvuru dönemi açık (24 Mayıs - 14 Haziran)
+      SAHTE_BUGUN: "2027-06-01"          # 2027 yaz başvuru dönemi açık (1 Haziran - 15 Temmuz)
       IZINLI_ALAN_ADLARI: ornek.test
       OGRENCI_ALAN_ADLARI: ornek.test
       BASKAN_EPOSTA: baskan@ornek.test
+      KOMISYON_UYESI_EPOSTA: uye@ornek.test
       VERI_KLASORU: /veri
       ORNEK_FORMLAR_KLASORU: /ornek_formlar
       BOS_FORMLAR_KLASORU: /bos_formlar
+      KAYNAK_BELGELER_KLASORU: /docs
     volumes:
       - ./backend:/app
       - ./veri/e2e:/veri
       - ./ornek_formlar:/ornek_formlar:ro
       - ./bos_formlar:/bos_formlar:ro
+      - ./docs:/docs:ro
     depends_on:
       db:
         condition: service_healthy

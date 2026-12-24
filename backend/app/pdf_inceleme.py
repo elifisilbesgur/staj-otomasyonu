@@ -14,7 +14,9 @@ import hashlib
 import io
 import logging
 
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
+
+from app.belge_dosyasi import DosyaHatasi
 
 gunluk = logging.getLogger(__name__)
 
@@ -64,3 +66,31 @@ def resimleri_bul(icerik: bytes) -> list[dict] | None:
     except Exception:  # bozuk ya da şifreli PDF: incelenemedi
         gunluk.warning("PDF iç yapısı incelenemedi.")
         return None
+
+
+def sayfa_sayisi(icerik: bytes) -> int:
+    try:
+        return len(PdfReader(io.BytesIO(icerik)).pages)
+    except Exception:
+        raise DosyaHatasi(422, "PDF açılamadı; dosyayı yeniden tarayıp yükle.") from None
+
+
+def ilk_sayfayi_ayir(icerik: bytes) -> tuple[bytes, bytes]:
+    """Tek taramadaki iki formu ayırır: ilk sayfa kabul formu, kalan sayfalar EK-2."""
+    try:
+        sayfalar = list(PdfReader(io.BytesIO(icerik)).pages)
+    except Exception:
+        raise DosyaHatasi(422, "PDF açılamadı; dosyayı yeniden tarayıp yükle.") from None
+    if len(sayfalar) < 2:
+        raise DosyaHatasi(422, "Bu dosyada tek sayfa var. EK-2 de gerekiyor: önce kabul formu, sonra EK-2 gelecek "
+                               "şekilde hepsini tek PDF olarak tarayıp yükle.")
+
+    def pdf(parca: list) -> bytes:
+        yazici = PdfWriter()
+        for s in parca:
+            yazici.add_page(s)
+        cikti = io.BytesIO()
+        yazici.write(cikti)
+        return cikti.getvalue()
+
+    return pdf(sayfalar[:1]), pdf(sayfalar[1:])

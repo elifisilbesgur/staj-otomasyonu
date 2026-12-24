@@ -4,11 +4,14 @@ Testler bununla ücretsiz ve internetsiz çalışır. Sunumda internet kesilirse
 """
 
 import hashlib
+import io
 import json
 import re
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+
+from pypdf import PdfReader
 
 from app.metin import tr_buyuk
 from app.okuma.alanlar import BelgeTanimi, incelenen_isaretler, kaseler
@@ -64,13 +67,15 @@ def _degerlendirmeler(alanlar: dict, tanim: BelgeTanimi) -> dict:
     """Doğru okuyan bir modelin değerlendirme cevapları."""
     calisan = (alanlar.get("calisan_sayisi") or {}).get("deger") or ""
     muhendis = (alanlar.get("muhendis_sayisi_alani") or {}).get("deger") or ""
-    return {
-        "baslik_kutusu_gecerli": _baslik_kutusu_gecerli(alanlar, tanim),
+    cevap = {
         "calisan_sayisi_gecerli": "evet" if re.search(r"[1-9]", calisan) else "hayir",
         "muhendis_sayisi_ve_alani_gecerli": (
             "evet" if re.search(r"[1-9]", muhendis) and re.search(r"[^\W\d_]{3}", muhendis) else "hayir"
         ),
     }
+    if tanim.gecerli_surumler:          # başlık kutusu yalnızca EK-1'de modele sorulur
+        cevap["baslik_kutusu_gecerli"] = _baslik_kutusu_gecerli(alanlar, tanim)
+    return cevap
 
 
 def beklenenden_cevap(form: dict, tanim: BelgeTanimi) -> dict:
@@ -129,8 +134,29 @@ def beklenenden_cevap(form: dict, tanim: BelgeTanimi) -> dict:
     return cevap
 
 
+def _sayfa_ozeti(icerik: bytes) -> str | None:
+    """PDF'in sayfalarındaki çizim ve resimlerin özeti. Tek taramadan ayrılan form yeni bir dosya
+    olduğu için dosya özeti değişir, sayfaların içeriği değişmez. PDF değilse None."""
+    if not icerik.startswith(b"%PDF-"):
+        return None
+    ozet = hashlib.sha256()
+    try:
+        for sayfa in PdfReader(io.BytesIO(icerik)).pages:
+            cizim = sayfa.get_contents()
+            ozet.update(cizim.get_data() if cizim is not None else b"")
+            for resim in sayfa.images:
+                ozet.update(resim.data)
+    except Exception:
+        return None
+    return ozet.hexdigest()
+
+
+def _ozetler(icerik: bytes) -> list[str]:
+    return [o for o in (hashlib.sha256(icerik).hexdigest(), _sayfa_ozeti(icerik)) if o]
+
+
 def ornek_form_cevaplayici(klasor: str | Path) -> Cevaplayici:
-    """Örnek formları dosya içeriğinden (SHA-256 özeti) tanır, doğru cevabı döndürür.
+    """Örnek formları dosya içeriğinden (dosyanın ya da sayfalarının özeti) tanır, doğru cevabı döndürür.
 
     Dosya adına bakılmaz. Tanınmayan dosyada her alan boş döner; doküman no boş olduğu için
     belge kontrolü onu "okunamadı" sayar.
@@ -142,10 +168,10 @@ def ornek_form_cevaplayici(klasor: str | Path) -> Cevaplayici:
         for form in json.loads(beklenen.read_text(encoding="utf-8"))["formlar"]:
             yol = klasor / form["dosya"]
             if yol.exists():
-                formlar[hashlib.sha256(yol.read_bytes()).hexdigest()] = form
+                formlar.update(dict.fromkeys(_ozetler(yol.read_bytes()), form))
 
     def cevapla(belge: Belge, tanim: BelgeTanimi) -> dict:
-        form = formlar.get(hashlib.sha256(belge.icerik).hexdigest())
+        form = next((formlar[o] for o in _ozetler(belge.icerik) if o in formlar), None)
         return beklenenden_cevap(form, tanim) if form else hepsi_bos(belge, tanim)
 
     return cevapla

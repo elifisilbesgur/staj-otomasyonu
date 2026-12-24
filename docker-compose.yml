@@ -27,6 +27,7 @@ services:
       VERI_KLASORU: /veri
       ORNEK_FORMLAR_KLASORU: /ornek_formlar
       BOS_FORMLAR_KLASORU: /bos_formlar
+      KAYNAK_BELGELER_KLASORU: /docs
     ports:
       - "8000:8000"
     volumes:
@@ -34,6 +35,7 @@ services:
       - ./veri:/veri
       - ./ornek_formlar:/ornek_formlar:ro
       - ./bos_formlar:/bos_formlar:ro
+      - ./docs:/docs:ro
     depends_on:
       db:
         condition: service_healthy
@@ -57,6 +59,19 @@ services:
       - backend
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
 
+  # Yerel yapay zekâ (isteğe bağlı): form okuma ve imza/kaşe kontrolü belgeyi dışarı göndermeden yapılır.
+  #   docker compose --profile yerel up -d ollama
+  #   docker compose exec ollama ollama pull qwen3-vl:8b-instruct
+  # .env: OKUMA_SAGLAYICI=yerel, IMZA_KONTROLU_SAGLAYICI=yerel
+  ollama:
+    image: ollama/ollama
+    profiles: ["yerel"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_modeller:/root/.ollama
+
 volumes:
   pgdata:
   frontend_node_modules:
+  ollama_modeller:

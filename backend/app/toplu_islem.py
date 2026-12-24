@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app import belge_dosyasi, saat
 from app.basvuru_islemleri import (
     EK3_ISLETME, EK3_OGRENCI, IsKuraliHatasi, durum_degistir, durum_hesapla, ek3_olustur, gecerli_belgeler, gecerli_onay,
-    islem_yaz,
+    islem_yaz, kabul_formu,
 )
 from app.ek1_bicim import eh_coz, tarih_bicimi_coz
 from app.gecerli import gun_sayisi_coz
@@ -43,7 +43,7 @@ EK3_ILK_SATIR = 3                   # şablonda 1. satır bölüm başlıkları,
 EXCEL_TURU = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def _ogrenci_sirasi(b: Basvuru) -> tuple:
+def ogrenci_sirasi(b: Basvuru) -> tuple:
     return (b.ogrenci.ogrenci_no or "", b.ogrenci.ad_soyad or "", b.id)
 
 
@@ -52,7 +52,7 @@ def liste(db: Session, donem_id: int, durumlar=LISTEDEKI_DURUMLAR) -> list[Basvu
     basvurular = db.scalars(select(Basvuru).where(
         Basvuru.donem_id == donem_id, Basvuru.durum.in_(durumlar),
     )).all()
-    return sorted(basvurular, key=_ogrenci_sirasi)
+    return sorted(basvurular, key=ogrenci_sirasi)
 
 
 def imzali_ek1(basvuru: Basvuru) -> Belge | None:
@@ -87,9 +87,15 @@ def _ek3_degerleri(db: Session, basvuru: Basvuru) -> list[list]:
     """Öğrencinin onayladığı EK-3; onay yoksa (eski kayıt) belgelerden hesaplanır."""
     onay = gecerli_onay(db, basvuru)
     if onay is not None:
-        return onay.bilgiler
-    ek3 = ek3_olustur(durum_hesapla(db, basvuru))
-    return [[h["sutun"], h["deger"]] for h in ek3["ogrenci_bilgileri"] + ek3["isletme_bilgileri"]]
+        degerler = onay.bilgiler
+    else:
+        ek3 = ek3_olustur(durum_hesapla(db, basvuru))
+        degerler = [[h["sutun"], h["deger"]] for h in ek3["ogrenci_bilgileri"] + ek3["isletme_bilgileri"]]
+    if any(t.tur == "tarih" and t.durum == "onaylandi" for t in basvuru.talepler):
+        # Formda eski tarih yazar; komisyonun kabul ettiği yeni tarih geçerlidir
+        yeni = {"staj_baslama": f"{basvuru.baslangic:%d.%m.%Y}", "staj_bitis": f"{basvuru.bitis:%d.%m.%Y}"}
+        degerler = [[s, yeni.get(ALAN_ADLARI.get(s, ""), d)] for s, d in degerler]
+    return degerler
 
 
 def ek3_excel(db: Session, basvurular: list[Basvuru]) -> bytes:
@@ -116,16 +122,17 @@ def ek3_excel(db: Session, basvurular: list[Basvuru]) -> bytes:
     return cikti.getvalue()
 
 
-def ek3_indirildi(db: Session, basvurular: list[Basvuru], kullanici: Kullanici) -> int:
-    """Başkan indirince "Onaylandı" olanlar "Büroda" olur. Kaç başvurunun değiştiğini döndürür."""
+def ek3_indirildi(db: Session, basvurular: list[Basvuru], kullanici: Kullanici, *,
+                  islem: str = "ek3_excel_indirildi", ad: str = "EK-3 Excel listesi", ayrinti: dict | None = None) -> int:
+    """Komisyon indirince "Onaylandı" olanlar "Büroda" olur. Kaç başvurunun değiştiğini döndürür."""
     degisen = 0
     for b in basvurular:
         if b.durum == BasvuruDurumu.onaylandi.value:
             durum_degistir(db, b, BasvuruDurumu.buroda, kullanici.id,
-                           "EK-3 Excel listesi indirildi; staj bürosuna iletildi.")
+                           f"{ad} indirildi; staj bürosuna iletildi.")
             degisen += 1
-    islem_yaz(db, "ek3_excel_indirildi", kullanici_id=kullanici.id, yeni=str(len(basvurular)),
-              ayrinti={"basvurular": [b.id for b in basvurular]})
+    islem_yaz(db, islem, kullanici_id=kullanici.id, yeni=str(len(basvurular)),
+              ayrinti={**(ayrinti or {}), "basvurular": [b.id for b in basvurular]})
     return degisen
 
 
@@ -146,7 +153,7 @@ def _pdf_sayfalari(belge: Belge) -> PdfReader:
 
 def imzalanacaklar(db: Session, donem_id: int) -> list[Basvuru]:
     """Listede olup imzalı EK-1'i henüz dağıtılmamış başvurular."""
-    return [b for b in liste(db, donem_id) if imzali_ek1(b) is None and "EK-1" in gecerli_belgeler(b)]
+    return [b for b in liste(db, donem_id) if imzali_ek1(b) is None and kabul_formu(b.staj_turu) in gecerli_belgeler(b)]
 
 
 def yazdirma_pdf(db: Session, donem_id: int, kullanici: Kullanici) -> tuple[bytes, int]:
@@ -157,7 +164,7 @@ def yazdirma_pdf(db: Session, donem_id: int, kullanici: Kullanici) -> tuple[byte
     yazici = PdfWriter()
     sira = []
     for b in basvurular:
-        belge = gecerli_belgeler(b)["EK-1"]
+        belge = gecerli_belgeler(b)[kabul_formu(b.staj_turu)]
         okuyucu = _pdf_sayfalari(belge)
         for s in okuyucu.pages:
             yazici.add_page(s)
@@ -257,7 +264,7 @@ def dagit(db: Session, kayit_id: int, kullanici: Kullanici) -> list[Belge]:
         icerik = tampon.getvalue()
         belge = Belge(
             basvuru_id=b.id, tur=IMZALI_EK1, dosya_adi=belge_dosyasi.kaydet(icerik, ".pdf"),
-            ozgun_ad="EK-1 (komisyon imzalı).pdf", ozet=belge_dosyasi.ozet(icerik), mime_turu="application/pdf",
+            ozgun_ad=f"{kabul_formu(b.staj_turu)} (komisyon imzalı).pdf", ozet=belge_dosyasi.ozet(icerik), mime_turu="application/pdf",
             boyut=len(icerik), yukleyen_id=kullanici.id, yukleme=saat.simdi(), yukleme_gunu=saat.bugun(),
             # Okunmaz: imzalı EK-1 yalnızca öğrenciye verilir; okuma kuyruğuna girmesin diye "okundu"
             okuma_durumu=OkumaDurumu.okundu.value,
@@ -279,7 +286,7 @@ def dagit(db: Session, kayit_id: int, kullanici: Kullanici) -> list[Belge]:
 def sgk_isaretle(db: Session, basvuru: Basvuru, kullanici: Kullanici) -> None:
     if basvuru.durum != BasvuruDurumu.buroda.value:
         if basvuru.durum == BasvuruDurumu.onaylandi.value:
-            raise IsKuraliHatasi(409, "Bu başvuru henüz büroya iletilmedi; önce komisyon başkanı EK-3 listesini indirmeli.")
+            raise IsKuraliHatasi(409, "Bu başvuru henüz büroya iletilmedi; önce komisyon üyesi EK-3 listesini indirmeli.")
         raise IsKuraliHatasi(409, "Yalnızca \"Büroda\" durumundaki başvuruya SGK girişi işaretlenir.")
     durum_degistir(db, basvuru, BasvuruDurumu.stajda, kullanici.id, "SGK girişi yapıldı.")
     islem_yaz(db, "sgk_girisi", kullanici_id=kullanici.id, basvuru_id=basvuru.id, neden="SGK girişi yapıldı.")

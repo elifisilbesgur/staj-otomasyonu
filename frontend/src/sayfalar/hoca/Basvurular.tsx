@@ -1,13 +1,13 @@
 // Hoca: başvurular (taslak 5). Dikkat isteyen başvurular üstte ve ayrı; rutin bakılacaklar altta.
-// Durum sekmesine, öğrenciye ve döneme göre süzülür. Altta bekleyen izin istekleri.
+// Durum sekmesine, öğrenciye ve döneme göre süzülür.
 import { useCallback, useEffect, useState } from "react";
 import {
-  denetimRaporuAdresi, dosyaIndir, hocaBasvurulari, type HocaListesi, type HocaSatiri, type Kullanici,
+  denetimRaporuAdresi, dosyaIndir, hocaBasvurulari, KOMISYON_ROLLERI, type HocaListesi, type HocaSatiri, type Kullanici,
 } from "../../api";
 import { gunAy, gunAyHafta, tamTarih } from "../../bicim";
-import { Kutu, Rozet, Yukleniyor } from "../../ortak";
+import { Kutu, Rozet, Yukleniyor, SahneliBas } from "../../ortak";
 import { Bag, incelemeAdresi } from "../../yonlendirme";
-import { IzinIstekleri } from "./IzinIstekleri";
+import { Bildirimler } from "../Bildirimler";
 
 const TURLER: Record<string, string> = { yaz: "yaz", donem_ici: "dönem içi" };
 
@@ -23,7 +23,7 @@ function Satir({ b }: { b: HocaSatiri }) {
       <td>
         <div className="hucre-etiket">Staj günleri</div>
         <span className="bolunmez">{gunAy(b.baslangic)}</span> – <span className="bolunmez">{gunAy(b.bitis)}</span>
-        <div className="soluk">{b.kacinci_staj}. {TURLER[b.donem.staj_turu] ?? b.donem.staj_turu} stajı</div>
+        <div className="soluk">{b.kacinci_staj}. {b.donem.staj_turu === "yaz" ? "yaz stajı" : "dönem içi staj"}</div>
       </td>
       <td>
         <div className="hucre-etiket">İşyeri</div>
@@ -41,6 +41,7 @@ function Satir({ b }: { b: HocaSatiri }) {
           <span className="soluk">Sorun bulunmadı</span>
         )}
         {b.dikkat.length === 0 && <div className="soluk kucuk-yazi">{b.durum_metni}</div>}
+        {b.inceleyen && <div className="soluk kucuk-yazi">İnceleyen: {b.inceleyen}</div>}
       </td>
       <td className="islem">
         <Bag className="ikincil kucuk" href={incelemeAdresi(b.id)} aria-label={`${ad} başvurusunu incele`}>İncele</Bag>
@@ -124,23 +125,27 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
 
   return (
     <>
-      <div className="sayfa-basi genis-bas">
-        <h1>{bekleyen === 0 ? "Bekleyen başvuru yok" : `${bekleyen} başvuru seni bekliyor`}</h1>
-        {donem && (
-          <p>
-            {donem.yil} {TURLER[donem.staj_turu] ?? donem.staj_turu} dönemi.
-            {donem.kapanis && ` Başvurular ${gunAyHafta(donem.kapanis)} kapanıyor.`}
-          </p>
-        )}
-      </div>
+      <SahneliBas sahne="liste">
+        <div className="sayfa-basi genis-bas">
+          <h1>{bekleyen === 0 ? "Bekleyen başvuru yok" : `${bekleyen} başvuru seni bekliyor`}</h1>
+          {donem && (
+            <p>
+              {donem.yil} {TURLER[donem.staj_turu] ?? donem.staj_turu} dönemi.
+              {donem.kapanis && ` Son başvuru günü ${gunAyHafta(donem.kapanis)}.`}
+            </p>
+          )}
+        </div>
+      </SahneliBas>
 
       {hata && <Kutu renk="hata" baslik="Başvurular yüklenemedi">{hata}</Kutu>}
       {!liste?.karar_verebilir && liste && (
         <Kutu renk="bilgi">
-          {kullanici.rol_metni} olarak başvuruları görebilirsin. Belgeyi açmak, onay, düzeltme, ret ve izin kararı
-          komisyon başkanındadır.
+          {kullanici.rol_metni} olarak başvuruları görebilirsin. Belgeyi açmak, onay, düzeltme ve ret kararı
+          komisyon üyelerindedir.
         </Kutu>
       )}
+
+      <Bildirimler ilk={1} />
 
       {liste && (
         <>
@@ -171,7 +176,11 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
           {raporHatasi && <Kutu renk="hata">{raporHatasi}</Kutu>}
 
           <div className="sekmeler" role="group" aria-label="Başvuru durumu">
-            {[...liste.sekmeler, { ad: "hepsi", metin: "Hepsi", sayi: liste.sekmeler.reduce((t, s) => t + s.sayi, 0) }].map((s) => (
+            {[
+              ...liste.sekmeler,
+              { ad: "talep", metin: "Talepler", sayi: liste.talep_sayisi },
+              { ad: "hepsi", metin: "Hepsi", sayi: liste.sekmeler.reduce((t, s) => t + s.sayi, 0) },
+            ].map((s) => (
               <button key={s.ad} type="button" aria-pressed={sekme === s.ad} onClick={() => setSekme(s.ad)}>
                 {s.metin} <span className="sayi">{s.sayi}</span>
               </button>
@@ -184,13 +193,11 @@ export function HocaBasvurular({ kullanici }: { kullanici: Kullanici }) {
             )}
           </div>
           <Tablo baslik="Dikkat isteyenler" satirlar={dikkatli}
-            aciklama="Öğrencinin düzelttiği bilgi, net görülemeyen kaşe ya da imza, yurt dışı stajı ya da bekleyen izin gibi bu başvuruya özgü konular." />
+            aciklama="Öğrencinin düzelttiği bilgi, net görülemeyen kaşe ya da imza, yurt dışı stajı, pazartesi dışında başlayan staj ya da iptal ve tarih talebi gibi bu başvuruya özgü konular." />
           <Tablo baslik="Rutin bakılacaklar" satirlar={rutin}
             aciklama="Yalnızca her başvuruda bakılan maddeler var (ör. 10. madde: işyerinin alanı)." />
         </>
       )}
-
-      <IzinIstekleri baskan={kullanici.rol === "baskan"} degisti={yenile} />
     </>
   );
 }

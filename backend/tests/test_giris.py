@@ -1,6 +1,6 @@
 """Giriş testleri: kod, deneme hakkı, süreler, JWT çerezi ve roller."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -162,7 +162,7 @@ def test_baskan_yonetim_sayfasina_girer(istemci, sabit_kod):
     assert cevap.json()["rol"] == "baskan"
     donemler = istemci.get("/api/yonetim/donemler")
     assert donemler.status_code == 200
-    assert donemler.json()[0]["acilis"] == "2027-05-24"
+    assert donemler.json()[0]["acilis"] == "2027-06-01"
 
 
 def test_cikis_cerezi_siler(istemci, sabit_kod):
@@ -179,7 +179,7 @@ def test_bugun_gelistirmede_ayarlanabilir(istemci):
     assert cevap.json()["bugun"] == "2027-06-01"
     assert saat.bugun() == date(2027, 6, 1)
     istemci.put("/api/gelistirme/bugun", json={"bugun": None})
-    assert saat.bugun() == date.today()
+    assert saat.bugun() == datetime.now(saat.TURKIYE).date()
 
 
 def test_bugun_uretimde_ayarlanamaz(istemci, monkeypatch):
@@ -189,7 +189,7 @@ def test_bugun_uretimde_ayarlanamaz(istemci, monkeypatch):
     assert istemci.put("/api/gelistirme/bugun", json={"bugun": "2027-06-01"}).status_code == 404
     with pytest.raises(PermissionError):
         saat.bugunu_ayarla(date(2027, 6, 1))
-    assert saat.bugun() == date.today()
+    assert saat.bugun() == datetime.now(saat.TURKIYE).date()
 
 
 # --- Kendiliğinden öğrenci hesabı ---------------------------------------------
@@ -247,7 +247,7 @@ def test_ilk_giriste_profil_doldurulur(istemci, sabit_kod):
     _giris(istemci, YENI, sabit_kod)
     assert istemci.get("/api/ben").json()["profil_eksik"] is True
 
-    profil = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "2023000099", "telefon": "0555 000 00 99"}
+    profil = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "202313709999", "telefon": "0555 000 00 99"}
     cevap = istemci.put("/api/ben/profil", json=profil)
     assert cevap.status_code == 200
     assert cevap.json()["profil_eksik"] is False
@@ -259,19 +259,19 @@ def test_ilk_giriste_profil_doldurulur(istemci, sabit_kod):
 
 def test_profil_bos_alan_kabul_etmez(istemci, sabit_kod):
     _giris(istemci, YENI, sabit_kod)
-    cevap = istemci.put("/api/ben/profil", json={"ad_soyad": "  ", "ogrenci_no": "1", "telefon": "1"})
+    cevap = istemci.put("/api/ben/profil", json={"ad_soyad": "  ", "ogrenci_no": "202313709998", "telefon": "1"})
     assert cevap.status_code == 422
 
 
 def test_baskan_profil_doldurmaz(istemci, sabit_kod):
     _giris(istemci, BASKAN, sabit_kod)
-    profil = {"ad_soyad": "X", "ogrenci_no": "1", "telefon": "1"}
+    profil = {"ad_soyad": "X", "ogrenci_no": "202313709998", "telefon": "1"}
     assert istemci.put("/api/ben/profil", json=profil).status_code == 403
 
 
 # --- Profil: telefon değişir, ad soyad ve öğrenci no kilitli ----------------------
 
-PROFIL = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "2023000099", "telefon": "0555 000 00 99"}
+PROFIL = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "202313709999", "telefon": "0555 000 00 99"}
 
 
 def test_ogrenci_telefonunu_degistirebilir(istemci, sabit_kod):
@@ -285,12 +285,12 @@ def test_ogrenci_telefonunu_degistirebilir(istemci, sabit_kod):
 def test_ad_soyad_ve_ogrenci_no_ilk_giristen_sonra_kilitli(istemci, sabit_kod):
     _giris(istemci, YENI, sabit_kod)
     istemci.put("/api/ben/profil", json=PROFIL)
-    degisik = {**PROFIL, "ad_soyad": "Başka Ad", "ogrenci_no": "2023000100"}
+    degisik = {**PROFIL, "ad_soyad": "Başka Ad", "ogrenci_no": "202313709100"}
     cevap = istemci.put("/api/ben/profil", json=degisik)
     assert cevap.status_code == 409
     assert "komisyon başkanı" in cevap.json()["detail"]
     ben = istemci.get("/api/ben").json()
-    assert (ben["ad_soyad"], ben["ogrenci_no"]) == ("Yeni Uydurma", "2023000099")
+    assert (ben["ad_soyad"], ben["ogrenci_no"]) == ("Yeni Uydurma", "202313709999")
 
 
 def test_bos_telefon_kabul_edilmez(istemci, sabit_kod):

@@ -1,11 +1,14 @@
-// EK-3 onayı: EK-1 ve EK-2'den doldurulan bilgiler. Sarı satırlar net okunamadı, öğrenci formdan bakıp yazar.
+// Başvurunun 6. adımı, gözden geçir ve gönder: altta EK-3 onayı, kabul formundan ve EK-2'den doldurulan bilgiler. Sarı satırlar net okunamadı, öğrenci formdan bakıp yazar.
 // Yanlış okunan satır yerinde düzeltilir (hocaya işaretli gider). Onay kutusu ve gönderme sunucuya sorulur.
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { ApiHatasi, duzeltmeYap, ek3Getir, gonder, onayVer, type Basvuru, type Ek3, type Ek3Hucresi } from "../api";
-import { gunSaat, okunur } from "../bicim";
-import { OGRENCIDE } from "../durum";
+import { ApiHatasi, duzeltmeYap, ek3Getir, gizliBilgiler, gonder, onayVer, type Basvuru, type BasvuruFormu, type Ek3, type Ek3Hucresi } from "../api";
+import { gunSaat, okunur, tamTarih } from "../bicim";
+import { AdimBasi } from "../adimlar";
+import { adimKilitli, basvuruAdimlari, OGRENCIDE, STAJ_ADI, STAJ_GUNLERI } from "../durum";
+import { GizliDeger } from "../gizli";
 import { useBasvuru } from "../kancalar";
-import { Kutu, SayfaBasi, Yukleniyor } from "../ortak";
+import { ImzaKontrolu } from "./ImzaKontrolu";
+import { Kutu, Rozet, SureUyarisi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag, git } from "../yonlendirme";
 
 // TC, e-posta, IBAN gibi değerler satır sonunda bölünmez.
@@ -75,9 +78,13 @@ function Satir({ hucre, basvuruId, koy, kilitli }: {
   } else {
     icerik = (
       <>
-        <span className={BOLUNMEZ.has(hucre.alan) ? "bolunmez" : undefined}>
-          {deger(hucre, hucre.deger) || <span className="soluk">Boş</span>}
-        </span>
+        {hucre.gizli && hucre.deger ? (
+          <GizliDeger key={hucre.deger} alan={hucre.alan} etiket={hucre.baslik} gizli={hucre.deger} getir={() => gizliBilgiler(basvuruId)} />
+        ) : (
+          <span className={BOLUNMEZ.has(hucre.alan) ? "bolunmez" : undefined}>
+            {deger(hucre, hucre.deger) || <span className="soluk">Boş</span>}
+          </span>
+        )}
         {hucre.duzeltildi && (
           <span className="duzeltildi-not">
             Okunan: {deger(hucre, hucre.okunan) || "boş"}. Düzelttin, hocana işaretli gider.
@@ -125,8 +132,43 @@ function Tablo({ baslik, hucreler, ...kalan }: { baslik: string; hucreler: Ek3Hu
   );
 }
 
+/** Yazılanların kısa özeti; her satırdan o adıma dönülür. */
+function Ozet({ form, basvuru }: { form: BasvuruFormu | null; basvuru: Basvuru }) {
+  const b = form?.bilgiler ?? {};
+  const metin = (...parcalar: unknown[]) => parcalar.filter((p) => typeof p === "string" && p).join(", ");
+  const gunler = basvuru.isaretli_gunler?.map((g) => STAJ_GUNLERI[g]).join(", ");
+  const satirlar: Record<string, string> = {
+    [ADRESLER.bilgiler]: metin(b.telefon, `${basvuru.kacinci_staj}. staj`),
+    [ADRESLER.isyeri]: metin(b.isyeri_adi, b.sorumlu_muhendis_ad && `sorumlu mühendis ${b.sorumlu_muhendis_ad}`,
+      b.ucret_alacak ? (basvuru.ek2_gerekli ? "ücretli, EK-2 var" : "ücretli") : "ücretsiz"),
+    [ADRESLER.yetkili]: metin(b.yetkili_ad, b.yetkili_unvan),
+    [ADRESLER.gunler]: metin(STAJ_ADI[basvuru.staj_turu], `${tamTarih(basvuru.baslangic)} – ${tamTarih(basvuru.bitis)}`,
+      gunler ?? (basvuru.cumartesi ? "cumartesi dahil" : "")),
+    [ADRESLER.okulBelgeleri]: metin(...basvuru.okul_belgeleri.map((x) => x.ad)),
+    [ADRESLER.belgeler]: metin(basvuru.kabul_formu, basvuru.ek2_gerekli && "EK-2"),
+  };
+  return (
+    <section className="kart" aria-labelledby="ozet-adimlar">
+      <h2 id="ozet-adimlar">Başvurunun özeti</h2>
+      <ul className="adimlar">
+        {basvuruAdimlari(form, basvuru).slice(0, -1).map((a) => (
+          <li key={a.adres}>
+            <div>
+              <div className="ad">{a.ad}</div>
+              <div className="ac">{satirlar[a.adres] || "Henüz yazılmadı"}</div>
+            </div>
+            <Rozet renk={a.renk}>{a.rozet}</Rozet>
+            {!adimKilitli(basvuru, a.adres) && <Bag href={a.adres} aria-label={`${a.ad}: aç ve değiştir`}>Değiştir</Bag>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Ek3Onayi() {
-  const { basvuru, yukleniyor, hata, koy } = useBasvuru();
+  const veri = useBasvuru();
+  const { form, basvuru, yukleniyor, hata, koy } = veri;
   const [ek3, setEk3] = useState<Ek3 | null>(null);
   const [ek3Hatasi, setEk3Hatasi] = useState("");
   const [islemHatasi, setIslemHatasi] = useState("");
@@ -147,13 +189,17 @@ export function Ek3Onayi() {
   if (hata) return <Kutu renk="hata" baslik="Başvurun yüklenemedi">{hata}</Kutu>;
   if (!basvuru) {
     return (
-      <Kutu renk="bilgi" baslik="Henüz başvurun yok" sag={<Bag className="dugme" href={ADRESLER.gunler}>Yeni başvuru</Bag>}>
-        <p>EK-3 onayı için önce staj günlerini seçip belgelerini yüklemelisin.</p>
-      </Kutu>
+      <>
+        <AdimBasi veri={veri} baslik="Gözden geçir ve gönder" kilitYazisi="bilgileri" />
+        <Kutu renk="bilgi" baslik="Buraya gelmek için erken" sag={<Bag className="dugme" href={ADRESLER.form}>Kaldığın adıma git</Bag>}>
+          <p>Önce staj tarihlerini kaydedip imzalı formunu yüklemelisin.</p>
+        </Kutu>
+      </>
     );
   }
 
   const kilitli = !OGRENCIDE.has(basvuru.durum);
+  const satirKilitli = adimKilitli(basvuru, ADRESLER.belgeler);       // satırlar imzalı formdan okunur
   const b = basvuru;
 
   async function onayla(isaretli: boolean) {
@@ -188,36 +234,38 @@ export function Ek3Onayi() {
   // Onay kutusu dışındaki engeller (onay kutusunun kendi engeli kutunun yanında anlaşılıyor)
   const digerEngeller = b.engeller.filter((x) => !x.startsWith("EK-3'ü okuyup onay kutusunu"));
   const sariSayisi = ek3?.sari_alanlar.length ?? 0;
+  // Hiçbir form okunmadan tablo gösterilmez; bütün satırları boş olurdu.
+  const okundu = !!ek3 && [...ek3.ogrenci_bilgileri, ...ek3.isletme_bilgileri].some((h) => h.belge_hazir);
   const onaylanabilir = !kilitli && !!ek3?.tamam;
 
   return (
     <>
-      <SayfaBasi baslik="EK-3 formunu kontrol et ve onayla">
-        EK-3'ü EK-1 ve EK-2'den okuduğumuz bilgilerle doldurduk, SGK girişin bunlarla yapılacak. Sarı satırları net
-        okuyamadık, formuna bakıp sen yaz. Yanlış okunan varsa düzelt, hocan iki halini de görür. EK-1 ya da EK-2'nin
-        kendisi yanlışsa yenisini yükle.
-      </SayfaBasi>
-
-      {kilitli && (
-        <Kutu renk="uyari" baslik="Başvurun kilitli" sag={<Bag className="ikincil" href={ADRESLER.sonuc}>Başvurunun durumu</Bag>}>
-          <p>Başvurunu gönderdin; EK-3 bilgilerini artık değiştiremezsin.</p>
-        </Kutu>
-      )}
+      <AdimBasi veri={veri} baslik="Gözden geçir ve gönder" kilitYazisi="bilgileri">
+        Yazdıklarını ve imzalı formundan okunanları son kez kontrol et, onayla, gönder.
+      </AdimBasi>
+      {(form || !kilitli) && <Ozet form={form} basvuru={b} />}
+      <div className="sayfa-basi">
+        <h2>EK-3 bilgileri</h2>
+        <p>
+          SGK girişin bu bilgilerle yapılacak; imzalı formundan okuyup doldurduk. Sarı satırları net okuyamadık, formuna
+          bakıp sen yaz. Yanlış okunan varsa düzelt, hocan iki halini de görür. Formun kendisi yanlışsa yenisini yükle.
+        </p>
+      </div>
       {ek3Hatasi && <Kutu renk="hata" baslik="EK-3 yüklenemedi">{ek3Hatasi}</Kutu>}
       {ek3 && !ek3.tamam && sariSayisi === 0 && !kilitli && (
         <Kutu renk="bilgi" baslik="EK-3 henüz hazır değil" sag={<Bag className="ikincil" href={ADRESLER.belgeler}>Belgelere git</Bag>}>
-          <p>EK-1{ek3.ucretli ? " ve EK-2" : ""} okunup tamamlanınca bu bilgiler dolar ve onaylayabilirsin.</p>
+          <p>{b.kabul_formu}{b.ek2_gerekli ? " ve EK-2" : ""} okunup tamamlanınca bu bilgiler dolar ve onaylayabilirsin.</p>
         </Kutu>
       )}
 
       {!ek3 && !ek3Hatasi ? <Yukleniyor /> : ek3 && (
         <div className="iki-sutun">
+          {okundu && <div className="esit">
+            <Tablo baslik="EK-3 öğrenci bilgileri" hucreler={ek3.ogrenci_bilgileri} basvuruId={b.id} koy={koy} kilitli={satirKilitli} />
+          </div>}
           <div className="esit">
-            <Tablo baslik="EK-3 öğrenci bilgileri" hucreler={ek3.ogrenci_bilgileri} basvuruId={b.id} koy={koy} kilitli={kilitli} />
-          </div>
-          <div className="esit">
-            {ek3.isletme_bilgileri.length > 0 && (
-              <Tablo baslik="EK-3 işletme bilgileri" hucreler={ek3.isletme_bilgileri} basvuruId={b.id} koy={koy} kilitli={kilitli} />
+            {okundu && ek3.isletme_bilgileri.length > 0 && (
+              <Tablo baslik="EK-3 işletme bilgileri" hucreler={ek3.isletme_bilgileri} basvuruId={b.id} koy={koy} kilitli={satirKilitli} />
             )}
             {!kilitli && (
               <section className="kart" aria-labelledby="onay-baslik">
@@ -239,13 +287,17 @@ export function Ek3Onayi() {
                       EK-3'ü okudum, onayladım
                       <small>
                         {b.onay
-                          ? `${gunSaat(b.onay.zaman)} tarihinde onayladın. Sonradan EK-1 ya da EK-2'yi değiştirirsen yeniden onaylaman gerekir.`
-                          : "Sonradan EK-1 ya da EK-2'yi değiştirirsen yeniden onaylaman gerekir."}
+                          ? `${gunSaat(b.onay.zaman)} tarihinde onayladın. Sonradan bir bilgiyi ya da formu değiştirirsen yeniden onaylaman gerekir.`
+                          : "Sonradan bir bilgiyi ya da formu değiştirirsen yeniden onaylaman gerekir."}
                       </small>
                     </span>
                   </label>
                 )}
-                {b.hocaya_isaretli && (
+                {Object.values(b.belgeler).filter((x) => x?.imza_kontrolu?.uyari).map((x) => (
+                  <ImzaKontrolu key={x!.id} sonuc={x!.imza_kontrolu} ogrenci />
+                ))}
+                <SureUyarisi metin={b.sure_uyarisi} />
+                {b.hocaya_isaretli && !b.sure_uyarisi && (
                   <Kutu renk="bilgi" baslik="Başvurun hocana işaretli gidecek">
                     <p>Düzelttiğin bilgiler ya da hocanın bakması gereken maddeler var; hocan bunları ayrıca görür.</p>
                   </Kutu>
@@ -265,7 +317,7 @@ export function Ek3Onayi() {
         </div>
       )}
       <div className="alt-cubuk">
-        <Bag href={ADRESLER.belgeler}>EK-1 ve EK-2'ye dön</Bag>
+        <Bag className="ikincil" href={ADRESLER.belgeler}>Geri</Bag>
       </div>
     </>
   );

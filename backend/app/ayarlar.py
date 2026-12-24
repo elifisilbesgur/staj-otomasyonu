@@ -1,6 +1,6 @@
 """Döneme bağlı ayarlar.
 
-Kod sayıları kendi içine yazmaz, buradan okur. Komisyon başkanı bir ayarı değiştirince
+Kod sayıları kendi içine yazmaz, buradan okur. Komisyon üyesi bir ayarı değiştirince
 (4. aşamada panelden) yalnızca o dönemin ayarı değişir ve değişiklik ayar_gecmisi'ne yazılır.
 """
 
@@ -30,16 +30,19 @@ VARSAYILAN_AYARLAR: list[tuple[str, Any, bool]] = [
     ("zorunlu_staj_sayisi", 2, True),
     ("staj_suresi_is_gunu", 20, True),
     ("donem_ici_haftalik_en_az_gun", 3, True),
+    # Açıksa arife ve 28 Ekim tam staj günü sayılır, kapalıysa sayılmaz
+    ("yarim_gun_sayilir", None, False),
     # Başvuru dönemi
-    ("basvuru_acilis_is_gunu", 30, True),
-    ("basvuru_kapanis_is_gunu", 15, True),
-    ("donem_ici_basvuru_son_gun", 10, True),
+    # Öğrenciye yazılan son günden sonra sistem kaç gün daha açık kalır (15 Temmuz yazar, 16'sında da alır)
+    ("kapanis_ek_gun", 1, True),
     # Belge okuma: alanların bu yüzdesinden fazlası okunamadı ya da emin değilse belge okunamadı sayılır
     ("belge_okunamadi_esik_yuzde", 20, True),
     # Belge yükleme: en büyük dosya (MB)
     ("en_buyuk_dosya_mb", 10, True),
-    # EK-1 yükleme tarihi staj başlangıcından en az bu kadar gün önce olmalı (54. kontrol)
-    ("teslim_en_az_gun_once", 20, True),
+    # Başvuru staj başlangıcından en az bu kadar takvim günü önce yapılmalı; geç kalan uyarılır (54. kontrol)
+    ("teslim_en_az_gun_once", 10, True),
+    # İptal ve tarih değişikliği talebi staj başlangıcından en az bu kadar gün önce; geç talep komisyona işaretlenir
+    ("talep_en_az_gun_once", 5, True),
     # Güncel form sürümleri (4. bölüm)
     ("form_surumleri", VARSAYILAN_FORM_SURUMLERI, True),
     # EK-2
@@ -49,7 +52,14 @@ VARSAYILAN_AYARLAR: list[tuple[str, Any, bool]] = [
     ("hatirlatma_araligi_gun", 2, True),
     ("en_cok_hatirlatma", 3, True),
     # Staj sonu
-    ("teslim_suresi_ay", 2, True),
+    # Yaz stajında güz yarıyılı başladıktan, dönem içi stajda staj bittikten sonra
+    ("teslim_suresi_gun", 30, True),
+    # Teslime bu kadar gün kala hatırlatma başlar
+    ("teslim_hatirlatma_gun", 10, True),
+    ("en_buyuk_defter_mb", 50, True),
+    # Sicil fişindeki beş notun ortalaması (A 4, B 3, C 2, D 1). Belgelerde geçme sınırı yok; onay bekleyen öneri.
+    # Altındaysa komisyon uyarılır, karar yine komisyonundur.
+    ("sicil_gecme_ortalamasi", 2, True),
     ("vlog_en_az_dakika", 10, True),
     # Tek tuşla açılıp kapananlar
     ("staj_defteri", None, True),

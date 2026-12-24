@@ -1,19 +1,19 @@
 """Başvurunun arka ucu: günler, yükleme, okuma kuyruğu, kontroller, düzeltme, EK-3, onay, gönderim.
 
 İnternete çıkmaz: okuyucu, örnek formları dosya içeriğinden tanıyan sahte okuyucudur.
-"Bugün" 1 Haziran 2027'dir (başvuru dönemi 24 Mayıs - 14 Haziran).
+"Bugün" 1 Haziran 2027'dir (başvuru dönemi 1 Haziran - 15 Temmuz).
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app import belge_dosyasi, giris, okuma_isi, saat
+from app import ayarlar, belge_dosyasi, giris, okuma_isi, saat
 from app.baslangic_verisi import yukle
-from app.modeller import Belge, IslemKaydi, Onay
+from app.modeller import Belge, Donem, IslemKaydi, Onay
 from app.okuma.alanlar import BELGELER, EK1
 from app.okuma.kontrol import isaret_degerlendir
 from app.okuma.sahte import SahteOkuyucu, beklenenden_cevap, ornek_form_cevaplayici
@@ -196,23 +196,88 @@ def test_06_kase_icin_formumda_var_denebilir(okuyucu):
 # --- gönderim, onay ve kilit -----------------------------------------------------------
 
 
-def test_15_haziranda_gonderim_duruyor(okuyucu):
-    c, bid = ornek_basvuru("01", okuyucu)
+def test_17_temmuzda_gonderim_duruyor(okuyucu):
+    c, bid = ornek_basvuru("06", okuyucu)            # 2 Ağustos başlangıç: 10 gün kuralı tutuyor
+    _kase_var(c, bid)
     assert c.post(f"/api/basvurular/{bid}/onay").status_code == 200
-    saat.bugunu_ayarla(date(2027, 6, 15))
+    saat.bugunu_ayarla(date(2027, 7, 17))
     gonder = c.post(f"/api/basvurular/{bid}/gonder")
     assert gonder.status_code == 409
     assert any(e.startswith("18. madde") for e in gonder.json()["detail"]["engeller"])
     d = detay(c, bid)
-    assert d["durum"] == "eksik_var"
+    assert d["durum"] == "eksik_var" and d["donem_engeli"]
     # Başvuru dönemi düzeltmeyle aşılamaz: bu madde için düzeltme yolu yok.
     assert next(k for k in d["kontroller"] if k["no"] == 18)["duzeltilebilir"] is False
 
 
-def test_14_haziranda_gonderim_kabul(okuyucu):
-    c, bid = ornek_basvuru("01", okuyucu)
-    saat.bugunu_ayarla(date(2027, 6, 14))
+@pytest.mark.parametrize("gun, kalan", [(date(2027, 7, 15), 0), (date(2027, 7, 16), None)])
+def test_15_temmuz_yazar_16_temmuzda_da_kabul(gun, kalan, okuyucu):
+    c, bid = ornek_basvuru("06", okuyucu)
+    _kase_var(c, bid)
+    saat.bugunu_ayarla(gun)
+    donem = c.get("/api/basvuru-donemi").json()
+    assert donem["acik"] and donem["kapanis"] == "2027-07-15" and donem["kalan_gun"] == kalan
     assert onayla_gonder(c, bid).status_code == 200
+
+
+def test_donem_17_temmuz_gece_yarisi_turkiye_saatiyle_kapanir(monkeypatch):
+    # 16 Temmuz 20:59 UTC = 23:59 Türkiye; bir dakika sonrası 17 Temmuz'dur.
+    c = istemci_ac(1)
+    for an, gun, acik in [
+        (datetime(2027, 7, 16, 20, 59, tzinfo=timezone.utc), "2027-07-16", True),
+        (datetime(2027, 7, 16, 21, 0, tzinfo=timezone.utc), "2027-07-17", False),
+    ]:
+        saat.bugunu_ayarla(None)
+        with monkeypatch.context() as m:
+            m.setattr(saat, "simdi", lambda an=an: an)
+            assert saat.bugun().isoformat() == gun
+            saat.bugunu_ayarla(saat.bugun())
+        assert c.get("/api/basvuru-donemi").json()["acik"] is acik
+
+
+# --- süre kuralı: stajdan en az 10 gün önce ---------------------------------------------
+
+
+@pytest.mark.parametrize("gun, gec", [(date(2027, 6, 25), False), (date(2027, 6, 26), True), (date(2027, 7, 4), True)])
+def test_gec_basvuru_uyarilir_ama_gonderilir(gun, gec, okuyucu):
+    c, bid = ornek_basvuru("01", okuyucu)            # 5 Temmuz başlangıç: son gün 25 Haziran
+    saat.bugunu_ayarla(gun)
+    d = detay(c, bid)
+    assert bool(d["sure_uyarisi"]) is gec
+    assert not gec or "25 Haziran 2027 Cuma" in d["sure_uyarisi"]
+    cevap = onayla_gonder(c, bid)
+    assert cevap.status_code == 200, cevap.text
+    assert bool(cevap.json()["sure_uyarisi"]) is gec
+
+
+def test_gun_secerken_sure_uyarisi():
+    c = istemci_ac(1)
+    saat.bugunu_ayarla(date(2027, 6, 26))
+    gunler = lambda g: c.get("/api/takvim/staj-gunleri", params={"baslangic": g}).json()["sure_uyarisi"]  # noqa: E731
+    assert gunler("2027-07-05") and gunler("2027-07-12") is None
+
+
+@pytest.mark.parametrize("gun", [date(2027, 7, 5), date(2027, 7, 6)])
+def test_staj_basladiktan_sonra_gonderilemez(gun, okuyucu):
+    c, bid = ornek_basvuru("01", okuyucu)
+    c.post(f"/api/basvurular/{bid}/onay")
+    saat.bugunu_ayarla(gun)
+    cevap = c.post(f"/api/basvurular/{bid}/gonder")
+    assert cevap.status_code == 409 and any("staj başladıktan" in e for e in cevap.json()["detail"]["engeller"])
+    assert "2027-07-05" not in c.get("/api/basvuru-donemi").json()["baslangic_secenekleri"]
+
+
+def test_sure_10_gunluk_ayardan_okunur(okuyucu, db):
+    c, bid = ornek_basvuru("01", okuyucu)            # bugün 1 Haziran: 34 gün var
+    assert detay(c, bid)["sure_uyarisi"] is None
+    donem = db.scalar(select(Donem))
+    ayarlar.degistir(db, donem.id, "teslim_en_az_gun_once", degistiren_id=None, yeni_deger=40)
+    db.commit()
+    assert "en az 40 gün" in detay(c, bid)["sure_uyarisi"]
+
+
+def _kase_var(c, bid):
+    c.put(f"/api/basvurular/{bid}/duzeltme", json={"belge": "EK-1", "alan": "isyeri_kasesi", "deger": "var"})
 
 
 def test_onaydan_sonra_belge_degisince_onay_sifirlaniyor(okuyucu, db):
@@ -281,7 +346,7 @@ def _bos_okuyucuyla(no, okuyucu):
     return c, bid
 
 
-# --- günler ve izin --------------------------------------------------------------------
+# --- günler --------------------------------------------------------------------------
 
 
 def test_bitisi_kod_hesaplar():
@@ -293,37 +358,11 @@ def test_bitisi_kod_hesaplar():
     assert d["bitis"] == "2027-07-28"
 
 
-@pytest.mark.parametrize("baslangic, cumartesi, teslim", [
-    (date(2027, 7, 5), False, "2027-10-02"),
-    (date(2027, 7, 5), True, "2027-10-02"),     # cumartesi sayılsa da sayılmayan bitişe göre
-    (date(2027, 8, 9), True, "2027-11-06"),
-])
-def test_son_teslim_cumartesi_sayilmayan_bitisten_iki_ay_sonra(baslangic, cumartesi, teslim):
-    c = istemci_ac(1)
-    d = basvur(c, baslangic, cumartesi).json()
-    assert d["son_teslim"] == teslim
-    assert c.get("/api/basvurular").json()[0]["son_teslim"] == teslim
-
-
-def test_pazartesi_disi_gun_izin_istegi_olusturur():
-    c = istemci_ac(1)
-    d = basvur(c, date(2027, 7, 6)).json()
-    assert d["bitis"] == "2027-08-03"
-    assert d["izinler"] == [{"tur": "farkli_gun", "istenen_gun": "2027-07-06", "durum": "bekliyor",
-                             "aciklama": "Staj pazartesi dışında bir günde başlıyor.", "cevap_notu": None}]
-    madde15 = next(k for k in d["kontroller"] if k["no"] == 15)
-    assert madde15["sonuc"] == "durur" and madde15["duzeltilebilir"] is False
-    # Pazartesiye dönülünce bekleyen istek iptal edilir.
-    d = c.put(f"/api/basvurular/{d['id']}/gunler", json={"kacinci_staj": 1, "baslangic": "2027-07-05"}).json()
-    assert d["izinler"][0]["durum"] == "iptal"
-    assert next(k for k in d["kontroller"] if k["no"] == 15)["sonuc"] == "gecti"
-
-
 @pytest.mark.parametrize("gun, kod", [
     (date(2027, 6, 28), "butunleme_bitmedi"), (date(2027, 8, 30), "is_gunu_degil"),
     (date(2027, 7, 10), "hafta_sonu"),
 ])
-def test_izinle_de_asilamayan_gunler_reddedilir(gun, kod):
+def test_gerekceyle_de_asilamayan_gunler_reddedilir(gun, kod):
     c = istemci_ac(1)
     cevap = basvur(c, gun)
     assert cevap.status_code == 422
@@ -331,19 +370,17 @@ def test_izinle_de_asilamayan_gunler_reddedilir(gun, kod):
     assert cevap.json()["detail"]["uygun_ilk_gun"]
 
 
-def test_donem_ici_henuz_acik_degil():
-    c = istemci_ac(1)
-    cevap = basvur(c, date(2027, 7, 5), tur="donem_ici")
-    assert cevap.status_code == 422 and "henüz açık değil" in cevap.json()["detail"]["mesaj"]
-    donem = c.get("/api/basvuru-donemi").json()
-    assert {"tur": "donem_ici", "acik": False, "mesaj": "Dönem içi staj henüz açık değil."} in donem["staj_turleri"]
+def test_iki_staj_turu_de_secilebilir():
+    donem = istemci_ac(1).get("/api/basvuru-donemi").json()
+    assert donem["staj_turleri"] == [{"tur": "yaz"}, {"tur": "donem_ici"}]
+    assert donem["donem_ici_en_az_gun"] == 3
 
 
 def test_basvuru_donemi_ve_takvim_uclari():
     c = istemci_ac(1)
     donem = c.get("/api/basvuru-donemi").json()
-    assert donem["acilis"] == "2027-05-24" and donem["kapanis"] == "2027-06-14" and donem["acik"]
-    assert donem["kalan_gun"] == 13
+    assert donem["acilis"] == "2027-06-01" and donem["kapanis"] == "2027-07-15" and donem["acik"]
+    assert donem["kalan_gun"] == 44
     assert donem["baslangic_secenekleri"][:2] == ["2027-07-05", "2027-07-12"]
     assert "2027-08-30" not in donem["baslangic_secenekleri"]       # resmi tatil
     gunler = c.get("/api/takvim/staj-gunleri", params={"baslangic": "2027-07-12", "cumartesi": True}).json()
@@ -558,15 +595,6 @@ def test_bos_form_indirilir(monkeypatch, tmp_path):
     assert "EK-1.docx" in cevap.headers["content-disposition"]
     assert c.get("/api/bos-formlar/EK-2").status_code == 404        # dosya yok
     assert c.get("/api/bos-formlar/..%2F.env").status_code == 404    # yalnızca EK-1 ve EK-2
-
-
-def test_izin_istegine_neden_yazilir(okuyucu):
-    c = istemci_ac(1)
-    cevap = c.post("/api/basvurular", json={"staj_turu": "yaz", "kacinci_staj": 1, "baslangic": "2027-07-07",
-                                            "cumartesi": False, "izin_nedeni": "İşyeri çarşamba başlatıyor."})
-    assert cevap.status_code == 201
-    izin = cevap.json()["izinler"][0]
-    assert izin["durum"] == "bekliyor" and izin["aciklama"] == "İşyeri çarşamba başlatıyor."
 
 
 def test_detayda_alan_ve_kontrol_etiketleri(okuyucu):

@@ -1,6 +1,6 @@
 """Toplu işlem (taslak 7) ve staj bürosunun SGK işareti (app.toplu_islem, app.toplu_api).
 
-Kararlar (18 Aralık 2026): başkan EK-3 Excel'ini indirince "Onaylandı" -> "Büroda"; büro yalnızca
+Kararlar (18 Aralık 2026): komisyon EK-3 Excel'ini indirince "Onaylandı" -> "Büroda"; büro yalnızca
 onaylanmış başvuruları görür, Excel indirir (durum değişmez), SGK işaretler ("Büroda" -> "Stajda").
 """
 
@@ -13,20 +13,20 @@ from sqlalchemy import select
 
 from app.modeller import Basvuru, Belge, IslemKaydi
 from tests.test_basvuru import _hazirlik, okuyucu  # noqa: F401
-from tests.test_hoca import TC_01, baskan, buro, danisman, gonderilmis
+from tests.test_hoca import TC_01, baskan, buro, danisman, gonderilmis, karar_ver
 
 TOPLU = "/api/hoca/toplu"
 
 
 @pytest.fixture
 def h():
-    """Komisyon başkanı (bir kez girer; giriş kodu isteği sınırlıdır)."""
+    """Komisyon üyesi (bir kez girer; giriş kodu isteği sınırlıdır)."""
     return baskan()
 
 
 def onaylanmis(no, okuyucu, h):
     c, bid = gonderilmis(no, okuyucu, ek2=no == "02")
-    cevap = h.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "onayla"})
+    cevap = karar_ver(h, bid, {"karar": "onayla"})
     assert cevap.status_code == 200, cevap.text
     return c, bid
 
@@ -67,7 +67,7 @@ def test_buro_yalnizca_onaylananlari_gorur(h, okuyucu):
 def test_buro_karar_veremez_belge_acamaz_yazdiramaz(h, okuyucu):
     c, bid = onaylanmis("01", okuyucu, h)
     b = buro()
-    assert b.post(f"/api/hoca/basvurular/{bid}/karar", json={"karar": "reddet", "gerekce": "x"}).status_code == 403
+    assert karar_ver(b, bid, {"karar": "reddet", "gerekce": "x"}).status_code == 403
     belge_id = c.get(f"/api/basvurular/{bid}").json()["belgeler"]["EK-1"]["id"]
     assert b.get(f"/api/belgeler/{belge_id}/dosya").status_code == 403
     assert b.get(f"{TOPLU}/ek1.pdf").status_code == 403
@@ -93,9 +93,9 @@ def test_baskan_excel_indirince_buroya_gecer(h, okuyucu, db):
     assert kayit.eski == "onaylandi" and kayit.yeni == "buroda" and kayit.kullanici_id is not None
 
 
-def test_buro_excel_indirince_durum_degismez(h, okuyucu, db):
+def test_buro_tc_yazan_excel_dosyasini_indiremez(h, okuyucu, db):
     _, bid = onaylanmis("01", okuyucu, h)
-    assert buro().get(f"{TOPLU}/ek3.xlsx").status_code == 200
+    assert buro().get(f"{TOPLU}/ek3.xlsx").status_code == 403
     assert durum(db, bid) == "onaylandi"
 
 

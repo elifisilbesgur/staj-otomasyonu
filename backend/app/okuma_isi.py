@@ -22,7 +22,7 @@ from datetime import timedelta
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
-from app import ayarlar, saat, sifreleme
+from app import ayarlar, bildirimler, hatirlatma, imza_kontrolu, saat, sifreleme
 from app.basvuru_islemleri import islem_yaz, yeniden_kontrol
 from app.belge_dosyasi import yol
 from app.modeller import Belge, Okuma, OkumaDurumu
@@ -173,6 +173,7 @@ def bekleyenleri_isle(
 # --- zamanlayıcı ---------------------------------------------------------------------
 
 _zamanlayici = None
+HATIRLATMA_ARALIK_DK = 5          # hatırlatma günde en çok bir kez gider; sık bakmak yalnızca gecikmeyi önler
 
 
 def zamanlayiciyi_baslat() -> None:
@@ -191,6 +192,25 @@ def zamanlayiciyi_baslat() -> None:
         bekleyenleri_isle, "interval", seconds=ayar.okuma_kuyruk_aralik_sn, id="okuma_kuyrugu",
         max_instances=1, coalesce=True, next_run_time=saat.simdi(),
     )
+    _zamanlayici.add_job(
+        hatirlatma.calistir_ve_gonder, "interval", minutes=HATIRLATMA_ARALIK_DK, id="hatirlatma",
+        max_instances=1, coalesce=True, next_run_time=saat.simdi(),
+    )
+    # Gidemeyen bildirimler yeniden denenir (app.bildirimler)
+    _zamanlayici.add_job(
+        bildirimler.gonder, "interval", minutes=1, id="bildirim_gonderimi", max_instances=1, coalesce=True,
+    )
+    # Telegram botuna gelen "/start <kod>" mesajları (app.kanallar.telegram)
+    from app.kanallar import telegram
+
+    _zamanlayici.add_job(
+        telegram.guncellemeleri_isle, "interval", seconds=20, id="telegram", max_instances=1, coalesce=True,
+    )
+    # İmzalı formların imza ve kaşe kontrolü (app.imza_kontrolu)
+    _zamanlayici.add_job(
+        imza_kontrolu.bekleyenleri_kontrol_et, "interval", minutes=1, id="imza_kontrolu", max_instances=1,
+        coalesce=True,
+    )
     _zamanlayici.start()
 
 
@@ -205,4 +225,6 @@ def hemen_calistir() -> None:
     """Yeni belge yüklenince kuyruğu beklemeden bir tur çalıştırır (zamanlayıcı açıksa)."""
     if _zamanlayici is not None:
         _zamanlayici.add_job(bekleyenleri_isle, id="okuma_hemen", replace_existing=True,
+                             max_instances=1, next_run_time=saat.simdi())
+        _zamanlayici.add_job(imza_kontrolu.bekleyenleri_kontrol_et, id="imza_hemen", replace_existing=True,
                              max_instances=1, next_run_time=saat.simdi())
