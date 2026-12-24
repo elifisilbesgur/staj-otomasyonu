@@ -7,6 +7,7 @@ SMTP_SUNUCU boşsa e-posta gitmez: geliştirmede giriş kodu terminale yazılır
 import smtplib
 import ssl
 from email.message import EmailMessage
+from email.utils import formataddr, formatdate, make_msgid, parseaddr
 
 from app.yapilandirma import yapilandirma
 
@@ -32,9 +33,13 @@ def gonder(alici: str, konu: str, metin: str) -> bool:
         raise EpostaHatasi("E-posta sunucusu ayarlanmamış.")
 
     mesaj = EmailMessage()
-    mesaj["From"] = y.smtp_gonderen or y.smtp_kullanici
+    # Görünen ad, tarih ve ileti kimliği: bunlar eksik olunca okulun posta sunucusu iletiyi gereksize atabiliyor.
+    ad, adres = parseaddr(y.smtp_gonderen or y.smtp_kullanici)
+    mesaj["From"] = formataddr((ad or "BAÜN Staj Yönetim Sistemi", adres))
     mesaj["To"] = alici
     mesaj["Subject"] = konu
+    mesaj["Date"] = formatdate(localtime=True)
+    mesaj["Message-ID"] = make_msgid(domain=adres.rpartition("@")[2] or None)
     mesaj.set_content(metin)
     try:
         # 465 baştan şifrelidir; diğer kapılarda (587) bağlantı STARTTLS ile şifrelenir.

@@ -999,3 +999,9 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 - Düzeltmeler: varsayılan model `qwen3-vl:8b-instruct`; istekte `think: false` ve `num_ctx` (`YEREL_BAGLAM`, 8192); süre `YEREL_ZAMAN_ASIMI_SN` (900); form okumada alanlar `YEREL_ALAN_GRUBU` (8) kadarlık gruplar hâlinde, imza/kaşe/değerlendirme ayrı istekte sorulup birleştirilir; imza talimatındaki örnek cümle kaldırıldı (model aynen kopyalıyordu).
 - Arka uç 786 test geçti.
 - Önerilen commit: "Yerel model: düşünmeyen sürüm, büyük bağlam ve alan grupları"
+
+### Giriş kodu e-postası gereksize düşmesin (24 Aralık 2026)
+- Okul maili (Microsoft) Gmail'den gelen iletiyi Gereksiz klasörüne atıyor. E-postaya görünen ad ("BAÜN Staj Yönetim Sistemi"), Date ve Message-ID eklendi.
+- Giriş ekranındaki mesaja "Birkaç dakikada gelmezse Gereksiz (Önemsiz) klasörüne de bak." eklendi.
+- Kalıcı çözüm okulun kendi posta sunucusu ya da Microsoft ile giriş (hocaya sorulacak).
+- Önerilen commit: "Giriş kodu e-postasına görünen ad, tarih ve ileti kimliği eklendi"

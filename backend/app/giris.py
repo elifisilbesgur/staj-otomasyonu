@@ -46,7 +46,8 @@ OTURUM_SURESI = timedelta(hours=8)
 CEREZ_ADI = "staj_oturum"
 JWT_ALGORITMA = "HS256"
 
-GENEL_MESAJ = "E-posta adresi kayıtlıysa giriş kodu gönderildi."
+GENEL_MESAJ = ("E-posta adresi kayıtlıysa giriş kodu gönderildi. Birkaç dakikada gelmezse Gereksiz (Önemsiz) "
+               "klasörüne de bak.")
 NUMARA_MESAJI = "Öğrenci numarası kayıtlıysa hesaptaki e-postaya giriş kodu gönderildi."
 KOD_HATASI = "Kod yanlış ya da süresi dolmuş. Yeni kod isteyin."
 
