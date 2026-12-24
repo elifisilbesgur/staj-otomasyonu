@@ -883,6 +883,8 @@ elif'in isteği: kişisel veriye dokunan kısımlar yerelde, sohbet ve soru-ceva
 - `frontend/src/stil.css`: düğme ve h1 degradeyi kullanır; yazdırmada ve yüksek kontrast modunda başlık düz renge döner.
 - Kontrast (WCAG): düğme yazısı beyaz/#5b3df5 6.1, beyaz/#9b34d8 5.4; soluk yazı #5e5a78/beyaz 6.5;
   koyu temada #aaa5c8/#17142b 7.6. Hepsi AA (4.5) üstünde. Uçtan uca 21/21.
+- Düzeltmeler: degrade başlıkta harf altları kesilmesin diye h1'e alt boşluk; üst çubuk 1366 ve 1440 pikselde
+  taşıyordu, menü bağlantılarının yan boşluğu 14'ten 12 piksele indi, ad 1320 pikselin altında gizlenir.
 
 ### Commit önerisi
 1. `frontend/src/tema.css`, `frontend/src/stil.css`, `docs/durum.md` — "Canlı mor degrade tasarım"

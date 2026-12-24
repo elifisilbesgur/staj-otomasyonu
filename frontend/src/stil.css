@@ -50,7 +50,7 @@ a:hover { color: var(--ana-koyu); }
 h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
 h1 { font-size: 46px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
 /* Sayfa başlığı degrade; ekran okuyucu ve yazdırma için düz renk de verilir. */
-h1 { color: var(--ana-koyu); background: var(--baslik-degrade); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+h1 { padding-bottom: 0.1em; margin-bottom: -0.1em; color: var(--ana-koyu); background: var(--baslik-degrade); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 @media print, (forced-colors: active) { h1 { -webkit-text-fill-color: currentColor; background: none; } }
 h2 { font-size: 20px; line-height: 1.3; font-weight: 650; }
 h3 { font-size: 17px; line-height: 1.3; font-weight: 650; }
@@ -102,7 +102,7 @@ h3 { font-size: 17px; line-height: 1.3; font-weight: 650; }
 .menu-grup { display: contents; }
 .yan ul { list-style: none; padding: 0; display: flex; gap: 2px; }
 .yan ul a {
-  display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: var(--kose-hap);
+  display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: var(--kose-hap);
   color: var(--soluk); text-decoration: none; font-weight: 550; font-size: 14.5px; white-space: nowrap;
   transition: color var(--gecis), background-color var(--gecis);
 }
@@ -494,7 +494,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: 10px; }
 
 /* --- Telefon ve tablet: menü ☰ ile çubuğun altında açılır ------------------------------ */
 
-@media (max-width: 1240px) {
+@media (max-width: 1320px) {
   .ust-kimlik .kimlik-yazi { display: none; }
 }
 @media (max-width: 1100px) {
