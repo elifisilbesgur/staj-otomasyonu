@@ -116,6 +116,9 @@ def test_alanlar_gruplar_halinde_sorulur_cevaplar_birlesir():
         istekler.append(govde)
         sema = govde["format"]["properties"]
         # Yalnızca sorulan alanları ve bölümleri cevapla: birleştirme gerçekten parçalardan yapılsın.
+        if list(sema) == ["alanlar"]:           # alan grubu: yalnızca değerler
+            return httpx.Response(200, json={"message": {"content": json.dumps(
+                {"alanlar": {a: tam["alanlar"][a]["deger"] for a in sema["alanlar"]["properties"]}})}})
         cevap = {"belge_okunuyor": "evet"}
         for k, v in sema.items():
             if k != "belge_okunuyor":
@@ -129,9 +132,14 @@ def test_alanlar_gruplar_halinde_sorulur_cevaplar_birlesir():
     gruplar = -(-len(EK1.alanlar) // 8)
     assert len(istekler) == gruplar + 1
     assert all(len(g["format"]["properties"]["alanlar"]["properties"]) <= 8 for g in istekler[:-1])
-    assert not istekler[0]["format"]["properties"]["isaretler"]["properties"]          # imzalar son istekte
+    assert "durum" not in json.dumps(istekler[0]["format"])            # alan grubunda yalnızca değer istenir
+    assert list(istekler[0]["format"]["properties"]) == ["alanlar"]                    # imzalar son istekte
     assert not istekler[-1]["format"]["properties"]["alanlar"]["properties"]
-    assert sonuc.veri["alanlar"] == tam["alanlar"] and sonuc.veri["isaretler"] == tam["isaretler"]
+    assert sonuc.veri["isaretler"] == tam["isaretler"]
+    for anahtar, d in tam["alanlar"].items():
+        okunan = sonuc.veri["alanlar"][anahtar]
+        assert okunan["deger"] == (d["deger"].strip() if d["deger"] else None)
+        assert okunan["durum"] == ("dolu" if d["deger"] else "bos")
 
 
 def test_bir_parca_okuyamazsa_belge_okunmuyor():
