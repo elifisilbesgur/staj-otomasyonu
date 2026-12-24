@@ -7,6 +7,7 @@ import {
 import { gunSaat, tamTarih } from "../bicim";
 import { Kutu, Rozet, SayfaBasi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag } from "../yonlendirme";
+import { Sohbet } from "./Sohbet";
 
 const YAPAY_ZEKA_NOTU = "Bu cevabı yapay zekâ, bölümün staj kurallarına bakarak verdi. Komisyon inceleyip değiştirebilir; değişirse sana bildirim gelir.";
 
@@ -164,6 +165,8 @@ export function SoruCevap({ kullanici }: { kullanici: Kullanici | null }) {
         <Kutu renk="bilgi">Soru sormak için <Bag href={`${ADRESLER.giris}?sonra=${ADRESLER.soruCevap}`}>giriş yap</Bag>. Sorulmuş soruları giriş yapmadan da okuyabilirsin.</Kutu>
       )}
       {ogrenci && <Sorularim liste={benim} tatminOlmadi={tatminOlmadi} />}
+      {/* Öğrencinin soru formu zaten önce benzer soruyu ve kuralları arar; asistan girişsiz okuyana ve hocalara gösterilir. */}
+      {!ogrenci && <Sohbet kullanici={kullanici} baslik="Önce staj asistanına sor" />}
       <section className="kart" aria-labelledby="sorulanlar">
         <h2 id="sorulanlar">Sorulanlar</h2>
         <label>Ara<input type="search" value={ara} maxLength={200} onChange={(e) => setAra(e.target.value)} placeholder="ör. defter teslimi" /></label>

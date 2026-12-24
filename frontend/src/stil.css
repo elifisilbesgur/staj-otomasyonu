@@ -882,3 +882,16 @@ main:has(> .giris-sahne) { max-width: none; padding: 0; }
   .vitrin-bolumler li { opacity: 1; transform: none; }
   .vitrin .parcaciklar { display: none; }
 }
+
+/* Her sayfada sağ altta duran "Asistana sor" düğmesi; staj rehberindeki sohbet kutusuna götürür. */
+.asistan-dugme {
+  position: fixed; right: 20px; bottom: 20px; z-index: 20; display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 18px; border-radius: 999px; background: var(--ana-degrade, var(--ana)); color: var(--ana-ustu, #fff);
+  font-weight: 600; text-decoration: none; box-shadow: 0 10px 30px rgb(40 20 120 / 0.35);
+  transition: transform 160ms, filter 160ms;
+}
+.asistan-dugme:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.asistan-dugme:focus-visible { outline: 3px solid var(--odak, var(--ana)); outline-offset: 3px; }
+@media (max-width: 600px) { .asistan-dugme { right: 14px; bottom: 14px; padding: 14px; } .asistan-dugme span { display: none; } }
+@media print { .asistan-dugme { display: none; } }
+#icerik { padding-bottom: 72px; }

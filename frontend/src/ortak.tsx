@@ -1,5 +1,5 @@
 // Bütün sayfalarda kullanılan parçalar: çerçeve (menüyle birlikte yüzen üst çubuk), rozet, mesaj kutusu.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HOCA_ROLLERI, type Kullanici } from "./api";
 import type { Renk } from "./durum";
 import { hocaOgesiAcik, MENU, type MenuOgesi } from "./menu";
@@ -161,6 +161,12 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
         </div>
       </header>
       <main id="icerik" tabIndex={-1}>{children}</main>
+      {!hoca && adres !== ADRESLER.rehber && adres !== ADRESLER.soruCevap && (
+        <Bag className="asistan-dugme" href={`${ADRESLER.rehber}#asistan`} aria-label="Staj asistanına sor">
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          <span>Asistana sor</span>
+        </Bag>
+      )}
     </>
   );
 }
@@ -193,7 +199,8 @@ export function Kutu({ renk, baslik, children, sag }: { renk: Exclude<Renk, "sad
     <div className={`kutu ${renk}`} role={renk === "hata" ? "alert" : "status"}>
       <div className="govde">
         {baslik && <div className="baslik">{baslik}</div>}
-        {children}
+        {/* Yazı ile bağlantı karışıksa tek parça kalsın; yoksa sütun düzeninde her parça ayrı satıra düşer. */}
+        {Children.toArray(children).some((c) => typeof c === "string" || typeof c === "number") ? <div>{children}</div> : children}
       </div>
       {sag}
     </div>

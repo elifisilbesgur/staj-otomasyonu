@@ -979,3 +979,10 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 - Paneldeki bina çizgileri açılışta kendini çizer, düğümler nabız atar, pencereler sırayla yanar, renkli küçük parçacıklar yükselir, alt kartlar sırayla gelir, "BAÜN" yazısı hafifçe parlar. Hareket azaltma açıksa hepsi durur.
 - Uçtan uca testler 21/21.
 - Önerilen commit: "Giriş paneli koyulaştırıldı ve hareketlendirildi"
+
+### Soru-cevap yazısı ve "Asistana sor" düğmesi (24 Aralık 2026)
+- Mesaj kutusunda yazı ile bağlantı karışıkken her parça ayrı satıra düşüyordu ("Soru sormak için / giriş yap / ."). `Kutu` artık böyle içeriği tek parça tutuyor.
+- Hoca olmayanlara her sayfada sağ altta "Asistana sor" düğmesi; staj rehberindeki sohbet kutusuna iner ve yazma alanını seçer. Telefonda yalnızca simge.
+- Girişsiz soru-cevap sayfasında da asistan kutusu var (öğrencinin kendi soru formu zaten benzer soruyu arıyor, ona ayrıca gösterilmez).
+- Sohbet giriş alanının etiketi "Asistana sorun" oldu; uçtan uca testler buna göre. 21/21.
+- Önerilen commit: "Soru-cevap yazısı düzeltildi, Asistana sor düğmesi eklendi"

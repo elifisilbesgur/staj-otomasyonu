@@ -232,7 +232,7 @@ test("11: pazartesi dışında başlıyor; gerekçe istenir, sayılmayan günler
 
   // Tarih ekranındaki sohbet: yapay zekâ kapalıyken rehberden bulur; öğrenci isterse komisyona sorabilir
   const sohbet = page.getByRole("region", { name: "Tarihlerle ilgili sorun mu var?" });
-  await sohbet.getByLabel("Sorun").fill("Pazar günleri ve resmî tatiller sayılır mı?");
+  await sohbet.getByLabel("Asistana sorun").fill("Pazar günleri ve resmî tatiller sayılır mı?");
   await sohbet.getByRole("button", { name: "Sor", exact: true }).click();
   await expect(sohbet.getByText(/adım: Staj günlerini belirle/)).toBeVisible();
   await expect(sohbet.getByRole("button", { name: "Komisyona sor" })).toBeVisible();
@@ -308,11 +308,11 @@ test("portal: giriş yapmadan ana sayfa, 17 adımlık rehber ve belgeler açıl�
 
   // Sohbet kutusu: girişsiz ve yapay zekâ kapalıyken rehberde arar, kaynağını gösterir; staj dışı soruda bir şey uydurmaz
   const sohbet = page.getByRole("region", { name: "Staj asistanına sor" });
-  await sohbet.getByLabel("Sorun").fill("Cumartesi çalışırsam sayılır mı?");
+  await sohbet.getByLabel("Asistana sorun").fill("Cumartesi çalışırsam sayılır mı?");
   await sohbet.getByRole("button", { name: "Sor", exact: true }).click();
   await expect(sohbet.getByText("Bununla ilgili bulduklarım:")).toBeVisible();
   await expect(sohbet.getByText(/Staj rehberi, \d+\. adım: Staj günlerini belirle/)).toBeVisible();
-  await sohbet.getByLabel("Sorun").fill("Yarın hava nasıl olacak?");
+  await sohbet.getByLabel("Asistana sorun").fill("Yarın hava nasıl olacak?");
   await sohbet.getByRole("button", { name: "Sor", exact: true }).click();
   await expect(sohbet.getByText("Rehberde ve soru-cevapta buna uyan bir şey bulamadım.")).toBeVisible();
   await expect(sohbet.getByRole("button", { name: "Komisyona sor" })).toHaveCount(0);     // girişsiz
@@ -645,7 +645,7 @@ test.describe("komisyon üyesi", () => {
     const ogrenci = await browser.newPage({ storageState: oturum1 });
     try {
       await ogrenci.goto("/soru-cevap");
-      await ogrenci.getByLabel("Sorun").fill("Staj yerini değiştirmek istersem ne yapmalıyım?");
+      await ogrenci.getByLabel("Sorun", { exact: true }).fill("Staj yerini değiştirmek istersem ne yapmalıyım?");
       await ogrenci.getByRole("button", { name: "Sor", exact: true }).click();
       // Deneme ortamında yapay zekâ kapalı: soru komisyona gider
       await expect(ogrenci.getByText("Sorun komisyona gönderildi")).toBeVisible();
@@ -669,7 +669,7 @@ test.describe("komisyon üyesi", () => {
       await ogrenci.reload();
       await expect(kart(ogrenci, "Sorularım").getByText("Önce komisyona iptal ya da tarih değişikliği talebi gönder.")).toBeVisible();
       // Aynı soru yeniden sorulunca eski cevap gösterilir
-      await ogrenci.getByLabel("Sorun").fill("Staj yerimi değiştirmek istersem ne yapmalıyım?");
+      await ogrenci.getByLabel("Sorun", { exact: true }).fill("Staj yerimi değiştirmek istersem ne yapmalıyım?");
       await ogrenci.getByRole("button", { name: "Sor", exact: true }).click();
       await expect(ogrenci.getByText("Daha önce soruldu, böyle cevaplandı")).toBeVisible();
 

@@ -34,6 +34,15 @@ export function Sohbet({ kullanici, baglam = "", baslik = "Staj asistanına sor"
   const bekliyor = mesajlar.some((m) => m.durum === "bekliyor");
 
   useEffect(() => { liste.current?.lastElementChild?.scrollIntoView({ block: "nearest" }); }, [mesajlar]);
+  // "Asistana sor" düğmesiyle gelindiyse kutuya inilir ve yazma alanı seçilir.
+  useEffect(() => {
+    if (window.location.hash !== "#asistan") return;
+    const t = window.setTimeout(() => {
+      document.getElementById("asistan")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      document.getElementById("sohbet-soru")?.focus({ preventScroll: true });
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, []);
 
   function guncelle(i: number, degisen: Partial<Mesaj>) {
     setMesajlar((eski) => eski.map((m, j) => (j === i ? { ...m, ...degisen } : m)));
@@ -85,7 +94,7 @@ export function Sohbet({ kullanici, baglam = "", baslik = "Staj asistanına sor"
   }
 
   return (
-    <section className="kart sohbet" aria-labelledby="sohbet-baslik">
+    <section className="kart sohbet" id="asistan" tabIndex={-1} aria-labelledby="sohbet-baslik">
       <h2 id="sohbet-baslik">{baslik}</h2>
       <p className="soluk">
         Staj kurallarıyla ilgili sorunu yaz. Cevaplar yapay zekâ ya da rehberden gelir ve hangi bölüme dayandığını gösterir;
@@ -136,7 +145,7 @@ export function Sohbet({ kullanici, baglam = "", baslik = "Staj asistanına sor"
       </ol>
       {hata && <Kutu renk="hata">{hata}</Kutu>}
       <form className="sohbet-girdi" onSubmit={gonder}>
-        <label className="gorunmez" htmlFor="sohbet-soru">Sorun</label>
+        <label className="gorunmez" htmlFor="sohbet-soru">Asistana sorun</label>
         <input id="sohbet-soru" type="text" value={soru} maxLength={500} placeholder="Ör. Dönem içi stajda haftada kaç gün çalışırım?"
           onChange={(e) => setSoru(e.target.value)} />
         <button type="submit" className="dugme" disabled={bekliyor || soru.trim().length < 3}>Sor</button>
