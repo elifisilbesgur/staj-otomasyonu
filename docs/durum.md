@@ -973,3 +973,9 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
   Belge ya da bilgi değişince sunucu onayı kendisi sıfırlar.
 - Son teslim gününe hafta sonu kaydırması yapılmaz (tablodaki 2 Ekim 2027 de cumartesi).
 - İletişim kartında yalnızca "Numarayı değiştir" var; denendi, çalışıyor.
+
+### Giriş paneli: koyu mor ve animasyon (24 Aralık 2026)
+- Açık temada giriş ekranının sağ paneli parlak mordan (#3a1fb8) koyu gece moruna (degrade #1d1352 → #34195f) alındı; sayfa zemini de bir ton daha sakin.
+- Paneldeki bina çizgileri açılışta kendini çizer, düğümler nabız atar, pencereler sırayla yanar, renkli küçük parçacıklar yükselir, alt kartlar sırayla gelir, "BAÜN" yazısı hafifçe parlar. Hareket azaltma açıksa hepsi durur.
+- Uçtan uca testler 21/21.
+- Önerilen commit: "Giriş paneli koyulaştırıldı ve hareketlendirildi"

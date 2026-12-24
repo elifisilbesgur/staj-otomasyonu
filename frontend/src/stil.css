@@ -855,3 +855,30 @@ main:has(> .giris-sahne) { max-width: none; padding: 0; }
 .sohbet-kaynak { font-size: 13px; color: var(--soluk); }
 .sohbet-girdi { display: flex; gap: 8px; margin-top: 14px; }
 .sohbet-girdi input { flex: 1; min-width: 0; }
+
+/* Giriş ekranının sağ paneli: çizgiler açılışta çizilir, düğümler nabız atar, pencereler yanıp söner,
+   küçük parçacıklar yükselir, bölüm kartları sırayla gelir. */
+.vitrin .bina path, .vitrin .bina line { stroke-dasharray: 900; stroke-dashoffset: 900; animation: vitrin-ciz 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.vitrin .bina line { animation-delay: 0.5s; }
+@keyframes vitrin-ciz { to { stroke-dashoffset: 0; } }
+.vitrin .kilavuz path { animation: vitrin-yuru 6s linear infinite; }
+@keyframes vitrin-yuru { to { stroke-dashoffset: -100; } }
+.vitrin .dugumler circle { transform-box: fill-box; transform-origin: center; animation: vitrin-nabiz 3.6s ease-in-out infinite; }
+@keyframes vitrin-nabiz { 0%, 100% { transform: scale(1); fill: #d4d4d8; } 50% { transform: scale(1.9); fill: #f0a6f0; } }
+.vitrin .isiklar path { fill: #c4b7ff; opacity: 0; animation: vitrin-pencere 6s ease-in-out infinite; }
+@keyframes vitrin-pencere { 0%, 100% { opacity: 0; } 40%, 60% { opacity: 0.35; } }
+.vitrin .parcaciklar circle { fill: #f0a6f0; opacity: 0; transform-box: fill-box; animation: vitrin-parcacik 7s ease-in infinite; }
+.vitrin .parcaciklar circle:nth-child(2n) { fill: #7dd3fc; }
+.vitrin .parcaciklar circle:nth-child(3n) { fill: #fbbf24; }
+@keyframes vitrin-parcacik { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(-320px); opacity: 0; } }
+.vitrin-baun { animation: vitrin-parilti 5s ease-in-out infinite; }
+@keyframes vitrin-parilti { 0%, 100% { text-shadow: 0 2px 24px rgb(0 0 0 / 0.8); } 50% { text-shadow: 0 2px 24px rgb(0 0 0 / 0.8), 0 0 42px rgb(196 183 255 / 0.55); } }
+.vitrin-bolumler li { opacity: 0; transform: translateY(12px); animation: vitrin-gel 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; transition: background-color 220ms; }
+.vitrin-bolumler li:hover { background: rgb(255 255 255 / 0.06); }
+@keyframes vitrin-gel { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .vitrin .bina path, .vitrin .bina line { stroke-dasharray: none; stroke-dashoffset: 0; }
+  .vitrin *, .vitrin-baun, .vitrin-bolumler li { animation: none !important; }
+  .vitrin-bolumler li { opacity: 1; transform: none; }
+  .vitrin .parcaciklar { display: none; }
+}

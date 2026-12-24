@@ -22,6 +22,14 @@ const BOLUMLER = [
 export function Vitrin() {
   const pencereler = [0.18, 0.34, 0.5, 0.66, 0.82].map((t) => ara(T4, T3, t));
   const katlar = [1, 2, 3, 4, 5].map((k) => [asagi(T1, k * 62), asagi(T4, k * 62)] as const);
+  // Binanın ön yüzündeki pencere ışıkları: yüz 4 sütun, 6 kat; her biri sırayla yanıp söner.
+  const isiklar: { d: string; g: number }[] = [];
+  for (let k = 0; k < 6; k++) for (let s = 0; s < 4; s++) {
+    const t0 = 0.08 + s * 0.23, t1 = t0 + 0.14, d0 = 14 + k * 62, d1 = d0 + 30;
+    const a = asagi(ara(T1, T4, t0), d0), b = asagi(ara(T1, T4, t1), d0), c = asagi(ara(T1, T4, t1), d1), e = asagi(ara(T1, T4, t0), d1);
+    isiklar.push({ d: yol(a, b, c, e, a), g: ((k * 7 + s * 3) % 11) * 0.55 });
+  }
+  const parcaciklar = [[120, 700], [210, 620], [330, 760], [470, 690], [560, 740], [650, 600], [80, 480], [690, 380]];
   const dugumler: Nokta[] = [T2, T3, asagi(T3), asagi(T1), [140, 352], [612, 470], [60, 640], [680, 650]];
 
   return (
@@ -47,8 +55,14 @@ export function Vitrin() {
           <path d={yol([140, 352], [250, 300])} />
           <path d={yol([612, 470], [560, 450])} />
         </g>
+        <g className="isiklar">
+          {isiklar.map((p, i) => <path key={i} d={p.d} style={{ animationDelay: `${p.g}s` }} />)}
+        </g>
+        <g className="parcaciklar">
+          {parcaciklar.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 3 : 2} style={{ animationDelay: `${i * 0.9}s` }} />)}
+        </g>
         <g className="dugumler">
-          {dugumler.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={3.5} />)}
+          {dugumler.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={3.5} style={{ animationDelay: `${i * 0.45}s` }} />)}
         </g>
         <g className="satirlar">
           {[0, 1, 2, 3].map((i) => <line key={i} x1={600} y1={92 + i * 9} x2={600 + [70, 52, 64, 40][i]} y2={92 + i * 9} />)}
@@ -64,7 +78,7 @@ export function Vitrin() {
 
       <ul className="vitrin-bolumler">
         {BOLUMLER.map((b) => (
-          <li key={b.ad}>
+          <li key={b.ad} style={{ animationDelay: `${0.25 + BOLUMLER.indexOf(b) * 0.12}s` }}>
             <b>{b.ad}</b>
             {b.maddeler.map((m) => <span key={m} className="vitrin-madde">{m}</span>)}
           </li>

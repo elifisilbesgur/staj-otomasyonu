@@ -52,7 +52,7 @@
   --ana-ustu: #ffffff;          /* ana renk zemin üstündeki yazı */
   --metin: #17142b;
   --soluk: #5e5a78;
-  --zemin: #f6f5ff;
+  --zemin: #f4f3f9;
   --yuzey: #ffffff;
   --kart-zemin: rgb(255 255 255 / 0.92);   /* kartlar: arkadaki akış hafifçe görünür */
   --ust-zemin: rgb(255 255 255 / 0.85);    /* yüzen üst çubuk */
@@ -81,11 +81,11 @@
   --bulaniklik: blur(16px);     /* yarı saydam kart ve üst çubuğun arkası */
 
   /* Giriş ekranının sağ paneli açık temada da koyudur */
-  --vitrin-zemin: #3a1fb8;
+  --vitrin-zemin: radial-gradient(ellipse at 30% 20%, #3a2490 0, transparent 60%), linear-gradient(160deg, #1d1352 0%, #251766 55%, #34195f 100%);
   --vitrin-metin: #f4f4f5;
   --vitrin-soluk: #d4ccff;
   --vitrin-cizgi: rgb(255 255 255 / 0.22);
-  --vitrin-kutu: rgb(45 25 150 / 0.85);
+  --vitrin-kutu: rgb(24 16 70 / 0.82);
 
   /* Yazı */
   --yazi: "Figtree", "Segoe UI", system-ui, sans-serif;
@@ -104,7 +104,7 @@
   --gecis: 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --ana-degrade: linear-gradient(135deg, #5b3df5, #9b34d8);
   --baslik-degrade: linear-gradient(90deg, #4527d6, #9b2fc4);
-  --zemin-arka: linear-gradient(160deg, #ece8ff 0%, #f8f7ff 35%, #fdf2fb 100%);
+  --zemin-arka: linear-gradient(160deg, #eceaf6 0%, #f5f4fa 40%, #f7f1f6 100%);
 }
 
 /* Koyu tema: gece moru. index.html açılışta <html data-tema="..."> değerini sistem temasından
