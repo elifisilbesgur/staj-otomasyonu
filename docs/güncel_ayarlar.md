@@ -1,6 +1,8 @@
 # Güncel ayarlar
 
-Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 24 Aralık 2026, 16. sürüm.
+Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 24 Aralık 2026, 17. sürüm.
+
+**24 Aralık 2026 (17. sürüm):** Kişisel veri içeren işler (form okuma, imza/kaşe kontrolü) yerel modelde; soru-cevap ve sohbet bulutta kalabilir (9. bölüm).
 
 **24 Aralık 2026 (16. sürüm):** Staj sohbeti (chatbot) eklendi (9. bölüm).
 
@@ -220,7 +222,8 @@ Diğer bütün alanlar zorunludur. Tam liste tablonun "Form alanları" sayfasın
 
 | Ayar | Değer | Durum |
 |---|---|---|
-| Servis | Hocanın kuralına göre yerel görsel dil modeli; belge kurum dışına çıkmaz. Geçişe kadar Gemini 3.5 Flash-Lite | Karar (18 Aralık 2026); hangi model olacağı açık |
+| Servis | Hocanın kuralına göre yerel görsel dil modeli; belge kurum dışına çıkmaz. Sistemde hazır: `OKUMA_SAGLAYICI=yerel` (Ollama, varsayılan model qwen3-vl:8b). Uydurma belgelerle denemede Gemini de kullanılabilir | Karar (18 Aralık 2026) |
+| Hangi iş nerede | Form okuma ve imza/kaşe kontrolü (kişisel bilgi var) yerel modelde. Soru-cevap ve sohbet bulutta (Claude ya da Gemini) olabilir; onlara kişisel bilgi gitmez | Karar (24 Aralık 2026, elif) |
 | Görevi | Belgeyi okur; alanlara, imzaya ve kaşeye bakar | Karar |
 | Onay ve ret | Yalnızca hoca verir | Karar |
 | Test belgeleri | Uydurma formlar ve rıza verenlerin gerçek formları | Karar |
@@ -239,8 +242,8 @@ Hocanın 9. isteği (23 Aralık 2026). İmzalı başvuru formu (EK-1 ya da EK-1A
 | Öğrenci | Eksik, emin değil ya da resim varsa formun kartında ve gönderme ekranında uyarı görür; gönderim engellenmez | Hocanın isteği |
 | Komisyon | Sonucu inceleme ekranında görür, "Yeniden kontrol et" ile tekrarlatır. Yapay zekâ reddetmez, kararı komisyon verir | Hocanın isteği |
 | Servis yoksa | Yapay zekâ kapalıysa, çalışmazsa ya da cevabı anlaşılamazsa "Elle kontrol gerekli" yazar | Hocanın isteği |
-| Sağlayıcı | Claude ya da Gemini (`YAPAY_ZEKA_SAGLAYICI`), anahtar `.env`'de. OpenRouter eklenmedi | Öneri |
-| Kişisel bilgi | Formda T.C. no gibi bilgiler var; gerçek formla açmadan önce hocaya sorulmalı (bulut modeli yasağı, 9. bölüm üstü) | Açık |
+| Sağlayıcı | Kendi ayarı: `IMZA_KONTROLU_SAGLAYICI`. Önerilen `yerel` (Ollama); Claude ya da Gemini de seçilebilir, anahtar `.env`'de. Soru-cevabın ayarı imza kontrolünü açmaz. OpenRouter eklenmedi | Karar (24 Aralık 2026, elif) |
+| Kişisel bilgi | Formda T.C. no gibi bilgiler var; yerel modelde belge kurum dışına çıkmaz. Bulut seçilecekse önce hocaya sorulmalı | Karar |
 
 ### Soru-cevap
 

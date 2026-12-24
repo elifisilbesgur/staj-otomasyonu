@@ -87,7 +87,16 @@ services:
       db:
         condition: service_healthy
 
+  # Yerel yapay zekâ (isteğe bağlı, YAYINA_ALMA.md "Yerel yapay zekâ"). Dışarıya kapı açmaz.
+  ollama:
+    image: ollama/ollama
+    profiles: ["yerel"]
+    restart: unless-stopped
+    volumes:
+      - ollama_modeller:/root/.ollama
+
 volumes:
+  ollama_modeller:
   pgdata:
   caddy_veri:
   caddy_ayar:

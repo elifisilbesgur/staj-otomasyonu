@@ -8,6 +8,7 @@ Kurulanlar (`yayin/docker-compose.yayin.yml`):
 
 | Servis | Görevi |
 |---|---|
+| `ollama` | İsteğe bağlı yerel yapay zekâ (`--profile yerel`). Dışarıya kapı açmaz |
 | `web` | Caddy. Siteyi sunar, `/api` isteklerini arka uca iletir, HTTPS sertifikasını alır ve yeniler. Yükleme sınırı 60 MB |
 | `backend` | FastAPI. Açılışta veritabanını günceller (göçler) |
 | `db` | PostgreSQL 16. Dışarıya kapı açmaz |
@@ -93,7 +94,8 @@ nano .env
 | `OGRENCI_ALAN_ADLARI` | `ogr.balikesir.edu.tr` |
 | `BASKAN_EPOSTA`, `KOMISYON_UYESI_EPOSTA` | Komisyonun gerçek adresleri |
 | `SMTP_...` | Giriş kodu e-postası için; yoksa kimse giriş yapamaz (ayarlar listesine bak) |
-| `OKUMA_SAGLAYICI` ve anahtarlar | Gerçek belgeyle bulut yapay zekâ açmadan önce hocana sor |
+| `OKUMA_SAGLAYICI`, `IMZA_KONTROLU_SAGLAYICI` | Gerçek formlar için `yerel` (aşağıdaki "Yerel yapay zekâ"). Formda kişisel bilgi var, buluta gönderilmez |
+| `YAPAY_ZEKA_SAGLAYICI` ve anahtar | Soru-cevap ve sohbet için `claude` ya da `gemini`; bunlara kişisel bilgi gitmez. Boşsa kapalı |
 
 `ORTAM` yazmana gerek yok; yayın dosyası `uretim` yapar (giriş kodu ekrana yazılmaz, tarih elle değişmez, çerez yalnızca https'te gider).
 
@@ -136,6 +138,23 @@ $C logs -f web backend    # sertifika alındı mı, hata var mı (Ctrl+C ile ç�
 ```
 
 Tarayıcıda `https://staj.ornek.edu.tr` açılmalı, adres çubuğunda kilit görünmeli. Telefon bildirimi için de `https` şarttır.
+
+## 7b. Yerel yapay zekâ (form okuma ve imza/kaşe kontrolü)
+
+Formlarda T.C. kimlik no, IBAN ve imza var; bunlar sunucudaki modelde okunur, internete çıkmaz.
+
+- Gereken: en az 16 GB bellek. Ekran kartı yoksa bir form 1-3 dakikada okunur; okuma arka planda sırayla yapıldığı için
+  öğrenci beklemez, sonuç gelince ekran kendiliğinden yenilenir. NVIDIA ekran kartı varsa çok daha hızlıdır.
+- `.env`: `OKUMA_SAGLAYICI=yerel`, `IMZA_KONTROLU_SAGLAYICI=yerel`, `YEREL_MODEL=qwen3-vl:8b` (başka bir görsel model de yazılabilir).
+
+```sh
+$C --profile yerel up -d ollama
+$C exec ollama ollama pull qwen3-vl:8b        # bir kez, birkaç GB indirir
+$C up -d backend
+```
+
+Model kapalıysa ya da indirilmediyse okuma "bekliyor"da kalır ve 10 dakikada bir yeniden denenir; imza kontrolünde
+"Elle kontrol gerekli" yazar. Başvuru durmaz.
 
 ## 8. Yedek
 

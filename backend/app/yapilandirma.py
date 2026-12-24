@@ -17,7 +17,7 @@ class Yapilandirma(BaseSettings):
     staj_gemini_key: SecretStr = SecretStr("")
     # TC kimlik no ve IBAN'ı veritabanında şifreleyen anahtar (app.sifreleme)
     staj_sifreleme_anahtari: SecretStr = SecretStr("")
-    # Okuma sağlayıcısı: gemini, claude ya da sahte
+    # Okuma sağlayıcısı: yerel (kurumun sunucusundaki model), gemini, claude ya da sahte
     okuma_saglayici: str = "gemini"
     okuma_modeli: str = "gemini-3.5-flash-lite"
     # Boşsa modelin varsayılanı kullanılır (minimal, low, medium, high)
@@ -35,6 +35,11 @@ class Yapilandirma(BaseSettings):
     # Model boşsa claude için claude-opus-5-6, gemini için OKUMA_MODELI.
     yapay_zeka_saglayici: str = ""
     yapay_zeka_modeli: str = ""
+    # İmza ve kaşe kontrolü: yerel (önerilen; belge dışarı çıkmaz), claude, gemini ya da boş (kapalı)
+    imza_kontrolu_saglayici: str = ""
+    # Yerel görsel dil modeli (Ollama): form okumada OKUMA_SAGLAYICI=yerel, imza kontrolünde IMZA_KONTROLU_SAGLAYICI=yerel
+    yerel_model_adresi: str = "http://ollama:11434"
+    yerel_model: str = "qwen3-vl:8b"
     # Soru-cevapta yapay zekâya kaynak olarak verilen belgelerin klasörü (güncel_ayarlar.md)
     kaynak_belgeler_klasoru: str = "../docs"
     ornek_formlar_klasoru: str = "../ornek_formlar"

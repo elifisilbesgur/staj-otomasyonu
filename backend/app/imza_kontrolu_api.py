@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app import imza_kontrolu
 from app.hoca_api import KOMISYON_YETKISI
 from app.modeller import Belge, Kullanici
-from app.okuma.yapay_zeka import YapayZeka, yapay_zeka_olustur
+from app.okuma.yapay_zeka import YapayZeka, imza_yapay_zekasi_olustur
 from app.veritabani import db_oturumu
 
 router = APIRouter(prefix="/api/hoca")
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/hoca")
 
 def kontrolcu() -> YapayZeka | None:
     """Testlerde app.dependency_overrides ile değiştirilir."""
-    return yapay_zeka_olustur()
+    return imza_yapay_zekasi_olustur()
 
 
 @router.post("/belgeler/{belge_id}/imza-kontrolu")

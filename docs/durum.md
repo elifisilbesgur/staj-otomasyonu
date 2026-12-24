@@ -864,6 +864,19 @@ Bunların kodu sahte servislerle sınandı; ayarlar girilince elle denenmeli.
 3. `frontend/src/`, `e2e/testler/` — "Sohbet kutusu rehbere ve tarih ekranına eklendi"
 4. `docs/` — "Sohbet kuralları yazıldı"
 
+## Yerel yapay zekâ: kişisel veri içeren işler (24 Ara; bitti, commitlenmedi)
+elif'in isteği: kişisel veriye dokunan kısımlar yerelde, sohbet ve soru-cevap bulutta normal çalışsın.
+- `app/okuma/yapay_zeka.py`: `OllamaYapayZeka` (POST /api/chat, JSON şeması `format`'ta, PDF sayfaları pypdfium2 ile PNG,
+  en çok 4 sayfa, 150 dpi). `imza_yapay_zekasi_olustur`: imza kontrolü artık kendi ayarında (`IMZA_KONTROLU_SAGLAYICI`).
+- `app/okuma/yerel.py`: `YerelOkuyucu` (`OKUMA_SAGLAYICI=yerel`). Ayarlar: `YEREL_MODEL_ADRESI`, `YEREL_MODEL` (qwen3-vl:8b).
+- docker-compose (geliştirme ve yayın): `ollama` servisi, `--profile yerel`; dışarıya kapı yok.
+- Gerçek modelle denenemedi (burada model indirilemiyor); istekler sahte Ollama ile sınandı (`test_yerel_model.py`).
+
+### Commit önerisi
+1. `backend/app/okuma/`, `backend/app/imza_kontrolu*.py`, `backend/app/yapilandirma.py`, `backend/requirements.txt` — "Yerel model ile okuma ve imza kontrolü"
+2. `backend/tests/` — "Yerel model testleri"
+3. `docker-compose.yml`, `yayin/`, `.env.example`, `docs/` — "Yerel model kurulumu yazıldı"
+
 ## Kalan
 - EK-3 bugünkü haliyle kalıyor (kullanıcı onayladı, 23 Ara); öğrenciye ayrı EK-3 indirme eklenmez.
 - 4. aşama ve arayüz yenileme bitti; portal da bitti, chatbot kullanıcı onaylayınca.

@@ -1,9 +1,14 @@
-"""Soru-cevap ve imza/kaşe kontrolünün kullandığı yapay zekâ bağlantısı.
+"""Soru-cevap, sohbet ve imza/kaşe kontrolünün kullandığı yapay zekâ bağlantısı.
 
-İki iş de aynı şeyi ister: bir talimat, birkaç parça (yazı, resim ya da PDF) ve cevabın uyacağı JSON
+Hepsi aynı şeyi ister: bir talimat, birkaç parça (yazı, resim ya da PDF) ve cevabın uyacağı JSON
 şeması gider, şemaya uyan bir sözlük döner. Hangi sağlayıcının kullanılacağı .env'den gelir:
-YAPAY_ZEKA_SAGLAYICI (claude, gemini ya da boş) ve YAPAY_ZEKA_MODELI. Boşsa yapay zekâ kapalıdır;
-soru komisyona gider, imza kontrolünde "elle kontrol gerekli" yazar.
+
+- Soru-cevap ve sohbet: YAPAY_ZEKA_SAGLAYICI (claude, gemini ya da boş) ve YAPAY_ZEKA_MODELI. Bunlara
+  kişisel bilgi gitmez (sorudaki numara ve telefon gizlenir), bulut model kullanılabilir.
+- İmza ve kaşe kontrolü: IMZA_KONTROLU_SAGLAYICI (yerel, claude, gemini ya da boş). İmzalı formda kişisel
+  bilgi olduğu için önerilen "yerel"dir: belge kurumun kendi sunucusundaki modele (Ollama) gider, dışarı çıkmaz.
+
+Boşsa yapay zekâ kapalıdır; soru komisyona gider, imza kontrolünde "elle kontrol gerekli" yazar.
 
 Anahtarlar yalnızca STAJ_CLAUDE_KEY ve STAJ_GEMINI_KEY'den okunur, hiçbir yere yazılmaz.
 """
@@ -153,16 +158,102 @@ class GeminiYapayZeka:
             raise OkumaHatasi("Gemini'nin cevabı JSON değil.")
 
 
-def yapay_zeka_olustur(ayar: Yapilandirma | None = None) -> YapayZeka | None:
-    """Ayarlı sağlayıcıyı döndürür; kapalıysa ya da anahtar yoksa None (iş elle yapılır)."""
-    ayar = ayar or yapilandirma()
-    saglayici = ayar.yapay_zeka_saglayici.strip().lower()
+# PDF yerel modele sayfa sayfa resim olarak gider; çözünürlük ve en çok sayfa
+PDF_DPI = 150
+EN_COK_SAYFA = 4
+
+
+def pdf_sayfalari(icerik: bytes, en_cok: int = EN_COK_SAYFA, dpi: int = PDF_DPI) -> list[bytes]:
+    """PDF'in ilk sayfalarını PNG'ye çevirir (yerel görsel modeller PDF okumaz)."""
+    import io
+
+    import pypdfium2 as pdfium
+
+    try:
+        pdf = pdfium.PdfDocument(icerik)
+    except pdfium.PdfiumError:
+        raise OkumaHatasi("PDF açılamadı.")
+    try:
+        sayfalar = []
+        for i in range(min(len(pdf), en_cok)):
+            resim = pdf[i].render(scale=dpi / 72).to_pil()
+            tampon = io.BytesIO()
+            resim.save(tampon, format="PNG")
+            sayfalar.append(tampon.getvalue())
+        return sayfalar
+    finally:
+        pdf.close()
+
+
+class OllamaYapayZeka:
+    """Kurumun kendi sunucusunda çalışan görsel dil modeli (Ollama). Belge internete çıkmaz.
+
+    İstek: POST {adres}/api/chat, "format" alanında JSON şeması, resimler base64. Anahtar gerekmez.
+    """
+
+    saglayici = "yerel"
+
+    def __init__(self, adres: str, model: str, istemci: httpx.Client | None = None, zaman_asimi_sn: float = 300.0):
+        if not adres or not model:
+            raise OkumaHatasi("YEREL_MODEL_ADRESI ya da YEREL_MODEL boş.")
+        self.adres = adres.rstrip("/")
+        self.model = model
+        self._istemci = istemci or httpx.Client(timeout=zaman_asimi_sn)
+
+    def __repr__(self) -> str:
+        return f"OllamaYapayZeka(model={self.model!r})"
+
+    def json_iste(self, talimat: str, parcalar: list[Parca], sema: dict) -> dict:
+        yazilar, resimler = [], []
+        for p in parcalar:
+            if p.metin is not None:
+                yazilar.append(p.metin)
+            elif p.mime_turu == "application/pdf":
+                resimler.extend(pdf_sayfalari(p.icerik or b""))
+            else:
+                resimler.append(p.icerik or b"")
+        mesaj = {"role": "user", "content": "\n\n".join(yazilar) or "Belgeyi incele."}
+        if resimler:
+            mesaj["images"] = [base64.b64encode(r).decode("ascii") for r in resimler]
+        govde = {"model": self.model, "stream": False, "format": sema, "options": {"temperature": 0},
+                 "messages": [{"role": "system", "content": talimat}, mesaj]}
+        try:
+            yanit = self._istemci.post(f"{self.adres}/api/chat", json=govde)
+        except httpx.HTTPError as e:
+            raise ServisHatasi(f"Yerel modele ulaşılamadı: {type(e).__name__}")
+        if yanit.status_code in (429, 500, 502, 503, 504):
+            raise ServisHatasi(f"Yerel model şu an cevap vermiyor ({yanit.status_code}).")
+        if yanit.status_code == 404:
+            raise OkumaHatasi(f"Yerel modelde {self.model} yok. Sunucuda: ollama pull {self.model}")
+        if yanit.status_code != 200:
+            raise OkumaHatasi(f"Yerel model isteği reddetti ({yanit.status_code}).")
+        try:
+            return json.loads(yanit.json()["message"]["content"])
+        except (ValueError, KeyError, TypeError):
+            raise OkumaHatasi("Yerel modelin cevabı JSON değil.")
+
+
+def _olustur(saglayici: str, ayar: Yapilandirma, model: str) -> YapayZeka | None:
     try:
         if saglayici == "claude":
-            return ClaudeYapayZeka(ayar.staj_claude_key.get_secret_value(), ayar.yapay_zeka_modeli)
+            return ClaudeYapayZeka(ayar.staj_claude_key.get_secret_value(), model)
         if saglayici == "gemini":
-            return GeminiYapayZeka(ayar.staj_gemini_key.get_secret_value(),
-                                   ayar.yapay_zeka_modeli or ayar.okuma_modeli)
+            return GeminiYapayZeka(ayar.staj_gemini_key.get_secret_value(), model or ayar.okuma_modeli)
+        if saglayici == "yerel":
+            return OllamaYapayZeka(ayar.yerel_model_adresi, model or ayar.yerel_model)
     except OkumaHatasi:
         return None
     return None
+
+
+def yapay_zeka_olustur(ayar: Yapilandirma | None = None) -> YapayZeka | None:
+    """Soru-cevap ve sohbetin sağlayıcısı; kapalıysa ya da anahtar yoksa None (iş elle yapılır)."""
+    ayar = ayar or yapilandirma()
+    return _olustur(ayar.yapay_zeka_saglayici.strip().lower(), ayar, ayar.yapay_zeka_modeli)
+
+
+def imza_yapay_zekasi_olustur(ayar: Yapilandirma | None = None) -> YapayZeka | None:
+    """İmza ve kaşe kontrolünün sağlayıcısı (IMZA_KONTROLU_SAGLAYICI); kapalıysa None."""
+    ayar = ayar or yapilandirma()
+    saglayici = ayar.imza_kontrolu_saglayici.strip().lower()
+    return _olustur(saglayici, ayar, ayar.yerel_model if saglayici == "yerel" else ayar.yapay_zeka_modeli)

@@ -1,6 +1,6 @@
 """İmzalı başvuru formunda (EK-1 ya da EK-1A) imza ve kaşe kontrolü.
 
-Görüntü anlayabilen yapay zekâ (app.okuma.yapay_zeka; .env'de YAPAY_ZEKA_SAGLAYICI) dört soruya bakar:
+Görüntü anlayabilen yapay zekâ (app.okuma.yapay_zeka; .env'de IMZA_KONTROLU_SAGLAYICI; önerilen yerel model) dört soruya bakar:
 öğrenci imzası, işyeri sorumlusunun imzası, işyeri kaşesi var mı; imza ve kaşe ıslak mı görünüyor, yoksa resim
 olarak mı eklenmiş. Her biri için sonuç ve kısa gerekçe yazılır.
 
@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app import belge_dosyasi, saat
 from app.modeller import Belge
 from app.okuma.temel import OkumaHatasi
-from app.okuma.yapay_zeka import Parca, YapayZeka, yapay_zeka_olustur
+from app.okuma.yapay_zeka import Parca, YapayZeka, imza_yapay_zekasi_olustur
 from app.veritabani import OturumYap
 
 gunluk = logging.getLogger("imza_kontrolu")
@@ -109,7 +109,7 @@ def kontrol_et(db: Session, belge: Belge, yz: YapayZeka | None) -> dict:
 
 
 def bekleyenleri_kontrol_et(oturum_yap: Callable[[], Session] = OturumYap,
-                            yz_olustur: Callable[[], YapayZeka | None] = yapay_zeka_olustur, en_cok: int = 20) -> int:
+                            yz_olustur: Callable[[], YapayZeka | None] = imza_yapay_zekasi_olustur, en_cok: int = 20) -> int:
     """Zamanlayıcıdan çağrılır: "bekliyor"daki belgeleri sırayla kontrol eder."""
     yapilan = 0
     with oturum_yap() as db:
