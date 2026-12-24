@@ -13,3 +13,7 @@ dist/
 /e2e/rapor/
 /e2e/sonuclar/
 /yedekler/
+
+# Yerel çalışma notları; depoya girmez
+/CLAUDE.md
+/docs/yol_haritası.md
