@@ -1005,5 +1005,6 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 - Giriş ekranındaki mesaja "Birkaç dakikada gelmezse Gereksiz (Önemsiz) klasörüne de bak." eklendi.
 - Kalıcı çözüm okulun kendi posta sunucusu ya da Microsoft ile giriş (hocaya sorulacak).
 - Önerilen commit: "Giriş kodu e-postasına görünen ad, tarih ve ileti kimliği eklendi"
+- Sonra geri alındı: görünen ad ve Message-ID eklendikten sonraki ilk kod okul mailine hiç ulaşmadı (önceki ikisi Gereksiz'e düşmüştü). Gmail adresinin "BAÜN" adıyla gelmesi taklit sayılmış olabilir. Gönderen artık ayardaki gibi; yalnızca Date eklenir. Önerilen commit: "Giriş kodu e-postasında gönderen ayardaki gibi"
 - Mac'te ikinci deneme: alan grupları ortak şemayla (durum/deger/emin) sorulunca 29 alanın hepsi yine "okunamadı"; aynı 8 alan yalnızca değer olarak sorulunca 7'si doğru, 17-33 sn. Bu yüzden yerel okuyucu alan gruplarında yalnızca değer istiyor (boşsa/okunamıyorsa null), durumu kod dolduruyor; emin bilgisi yok, değerler öğrencinin EK-3 kontrolüne kalıyor. İmza/kaşe 12/11, gerekçeler tutarlı, form başına 2-3 dk.
 - Önerilen commit: "Yerel okuyucu alanları yalnızca değer olarak soruyor"

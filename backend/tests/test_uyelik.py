@@ -152,8 +152,8 @@ def test_kod_epostayla_gider_baglanti_sifreli(istemci, smtp):
     giden, olay, _ = smtp
     assert istemci.post("/api/giris/uye-ol", json=YENI).status_code == 200
     assert giden[0]["To"] == YENI["eposta"] and KOD in giden[0].get_content()
-    # Görünen ad, tarih ve ileti kimliği olmayan ileti okulun sunucusunda gereksize düşebiliyor.
-    assert giden[0]["From"] == "BAÜN Staj Yönetim Sistemi <staj@okul>" and giden[0]["Date"] and giden[0]["Message-ID"]
+    # Gönderen ayardaki gibi gider; kurum adı kendiliğinden eklenmez (okulun sunucusu taklit sayabiliyor).
+    assert giden[0]["From"] == "staj@okul" and giden[0]["Date"]
     assert olay == [("smtp.sahte", 587), "tls", "giris"]            # parola şifresiz gitmez
 
 
