@@ -1008,3 +1008,7 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 - Sonra geri alındı: görünen ad ve Message-ID eklendikten sonraki ilk kod okul mailine hiç ulaşmadı (önceki ikisi Gereksiz'e düşmüştü). Gmail adresinin "BAÜN" adıyla gelmesi taklit sayılmış olabilir. Gönderen artık ayardaki gibi; yalnızca Date eklenir. Önerilen commit: "Giriş kodu e-postasında gönderen ayardaki gibi"
 - Mac'te ikinci deneme: alan grupları ortak şemayla (durum/deger/emin) sorulunca 29 alanın hepsi yine "okunamadı"; aynı 8 alan yalnızca değer olarak sorulunca 7'si doğru, 17-33 sn. Bu yüzden yerel okuyucu alan gruplarında yalnızca değer istiyor (boşsa/okunamıyorsa null), durumu kod dolduruyor; emin bilgisi yok, değerler öğrencinin EK-3 kontrolüne kalıyor. İmza/kaşe 12/11, gerekçeler tutarlı, form başına 2-3 dk.
 - Önerilen commit: "Yerel okuyucu alanları yalnızca değer olarak soruyor"
+
+### README (24 Aralık 2026)
+- Görselli README: hareketli SVG başlık (`docs/gorseller/baslik.svg`, dönen takvim yaprağı), 12 ekran görüntüsü ve 3 GIF (`docs/gorseller/`, uydurma verilerle 5174'ten çekildi), özellik tablosu, kişisel veri bölümü, kurulum ve testler.
+- Önerilen commit: "Görselli README eklendi"
