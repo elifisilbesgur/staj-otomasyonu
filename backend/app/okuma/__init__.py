@@ -15,7 +15,8 @@ def okuyucu_olustur(ayar: Yapilandirma | None = None) -> Okuyucu:
     if saglayici == "yerel":
         from app.okuma.yerel import YerelOkuyucu
 
-        return YerelOkuyucu(ayar.yerel_model_adresi, ayar.yerel_model)
+        return YerelOkuyucu(ayar.yerel_model_adresi, ayar.yerel_model, zaman_asimi_sn=ayar.yerel_zaman_asimi_sn,
+                            baglam=ayar.yerel_baglam, alan_grubu=ayar.yerel_alan_grubu)
     if saglayici == "gemini":
         from app.okuma.gemini import GeminiOkuyucu
 

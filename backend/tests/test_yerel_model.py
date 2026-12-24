@@ -45,6 +45,7 @@ def test_istek_yerel_adrese_semayla_gider_pdf_resme_cevrilir():
     adres, govde = istekler[0]
     assert adres == "http://ollama:11434/api/chat"
     assert govde["model"] == "qwen3-vl:8b" and govde["format"] == sema and govde["stream"] is False
+    assert govde["think"] is False and govde["options"]["num_ctx"] == 8192
     assert govde["messages"][0] == {"role": "system", "content": "Talimat"}
     kullanici = govde["messages"][1]
     assert kullanici["content"] == "Alanlar"
@@ -100,6 +101,45 @@ def test_yerel_okuyucu_formu_okur():
     assert sonuc.saglayici == "yerel" and sonuc.model == "qwen3-vl:8b"
     assert sonuc.veri["alanlar"]["isyeri_adi"]["deger"] == form["alanlar"]["isyeri_adi"]["deger"]
     assert form["dosya"] not in json.dumps(istekler[0][1])          # dosya adı gitmez
+
+
+def test_alanlar_gruplar_halinde_sorulur_cevaplar_birlesir():
+    import json as j
+
+    form = next(f for f in j.loads((FORMLAR / "beklenen.json").read_text(encoding="utf-8"))["formlar"]
+                if f["dosya"] == "EK-1_01_hatasiz_ucretsiz.pdf")
+    tam = beklenenden_cevap(form, EK1)
+    istekler = []
+
+    def sunucu(istek: httpx.Request):
+        govde = json.loads(istek.content)
+        istekler.append(govde)
+        sema = govde["format"]["properties"]
+        # Yalnızca sorulan alanları ve bölümleri cevapla: birleştirme gerçekten parçalardan yapılsın.
+        cevap = {"belge_okunuyor": "evet"}
+        for k, v in sema.items():
+            if k != "belge_okunuyor":
+                cevap[k] = {a: tam[k][a] for a in v["properties"]}
+        return httpx.Response(200, json={"message": {"content": json.dumps(cevap)}})
+
+    okuyucu = YerelOkuyucu("http://ollama:11434", "m", istemci=httpx.Client(transport=httpx.MockTransport(sunucu)),
+                           alan_grubu=8)
+    belge = Belge(icerik=(FORMLAR / form["dosya"]).read_bytes(), mime_turu="application/pdf")
+    sonuc = okuyucu.oku(belge, EK1)
+    gruplar = -(-len(EK1.alanlar) // 8)
+    assert len(istekler) == gruplar + 1
+    assert all(len(g["format"]["properties"]["alanlar"]["properties"]) <= 8 for g in istekler[:-1])
+    assert not istekler[0]["format"]["properties"]["isaretler"]["properties"]          # imzalar son istekte
+    assert not istekler[-1]["format"]["properties"]["alanlar"]["properties"]
+    assert sonuc.veri["alanlar"] == tam["alanlar"] and sonuc.veri["isaretler"] == tam["isaretler"]
+
+
+def test_bir_parca_okuyamazsa_belge_okunmuyor():
+    from app.okuma.yerel import birlestir
+
+    assert birlestir([{"belge_okunuyor": "evet", "alanlar": {"a": 1}},
+                      {"belge_okunuyor": "hayir", "alanlar": {"b": 2}}]) == {
+        "belge_okunuyor": "hayir", "alanlar": {"a": 1, "b": 2}, "isaretler": {}, "kase_metinleri": {}}
 
 
 def test_ayarlar_ayri_imza_yerel_soru_cevap_bulut():

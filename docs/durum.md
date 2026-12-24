@@ -992,3 +992,10 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 - Taranmış örnek formların görüntüsünde eski numara duruyor; not `ornek_formlar/BENI_OKU.md`'de.
 - Arka uç 784 test geçti, uçtan uca 21/21.
 - Önerilen commit: "Deneme hesaplarının numaraları gerçek numaralarla çakışmayacak şekilde değiştirildi"
+
+### Yerel model: Mac'te ilk deneme ve düzeltmeler (24 Aralık 2026)
+- Docker içinde 7,75 GB bellek yetmedi; Ollama kullanıcının Mac'ine doğrudan kuruldu (adres `http://host.docker.internal:11434`).
+- İlk denemede düşünen model süreyi aştı; 6 alanla 5/6 doğru, bütün form bir seferde sorulunca neredeyse hepsi "okunamadı". İmza/kaşe 12 cevabın 11'i doğru.
+- Düzeltmeler: varsayılan model `qwen3-vl:8b-instruct`; istekte `think: false` ve `num_ctx` (`YEREL_BAGLAM`, 8192); süre `YEREL_ZAMAN_ASIMI_SN` (900); form okumada alanlar `YEREL_ALAN_GRUBU` (8) kadarlık gruplar hâlinde, imza/kaşe/değerlendirme ayrı istekte sorulup birleştirilir; imza talimatındaki örnek cümle kaldırıldı (model aynen kopyalıyordu).
+- Arka uç 786 test geçti.
+- Önerilen commit: "Yerel model: düşünmeyen sürüm, büyük bağlam ve alan grupları"

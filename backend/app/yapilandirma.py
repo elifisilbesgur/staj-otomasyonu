@@ -39,7 +39,14 @@ class Yapilandirma(BaseSettings):
     imza_kontrolu_saglayici: str = ""
     # Yerel görsel dil modeli (Ollama): form okumada OKUMA_SAGLAYICI=yerel, imza kontrolünde IMZA_KONTROLU_SAGLAYICI=yerel
     yerel_model_adresi: str = "http://ollama:11434"
-    yerel_model: str = "qwen3-vl:8b"
+    # Düşünmeyen (instruct) sürüm: düşünen sürüm cevaptan önce dakikalarca düşünüp süreyi aşıyor.
+    yerel_model: str = "qwen3-vl:8b-instruct"
+    # Bağlam boyutu (num_ctx): 4096'da form resmi ve alan listesi sığmıyor.
+    yerel_baglam: int = 8192
+    # Tek isteğin en uzun süresi; ekran kartı olmayan makinede bir form dakikalar sürebilir.
+    yerel_zaman_asimi_sn: float = 900.0
+    # Form okumada bir istekte sorulan en çok alan; çok alan bir seferde sorulunca küçük model "okunamadı" diyor.
+    yerel_alan_grubu: int = 8
     # Soru-cevapta yapay zekâya kaynak olarak verilen belgelerin klasörü (güncel_ayarlar.md)
     kaynak_belgeler_klasoru: str = "../docs"
     ornek_formlar_klasoru: str = "../ornek_formlar"

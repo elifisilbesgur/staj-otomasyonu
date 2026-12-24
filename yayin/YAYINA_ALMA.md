@@ -145,11 +145,11 @@ Formlarda T.C. kimlik no, IBAN ve imza var; bunlar sunucudaki modelde okunur, in
 
 - Gereken: en az 16 GB bellek. Ekran kartı yoksa bir form 1-3 dakikada okunur; okuma arka planda sırayla yapıldığı için
   öğrenci beklemez, sonuç gelince ekran kendiliğinden yenilenir. NVIDIA ekran kartı varsa çok daha hızlıdır.
-- `.env`: `OKUMA_SAGLAYICI=yerel`, `IMZA_KONTROLU_SAGLAYICI=yerel`, `YEREL_MODEL=qwen3-vl:8b` (başka bir görsel model de yazılabilir).
+- `.env`: `OKUMA_SAGLAYICI=yerel`, `IMZA_KONTROLU_SAGLAYICI=yerel`, `YEREL_MODEL=qwen3-vl:8b-instruct` (başka bir görsel model de yazılabilir).
 
 ```sh
 $C --profile yerel up -d ollama
-$C exec ollama ollama pull qwen3-vl:8b        # bir kez, birkaç GB indirir
+$C exec ollama ollama pull qwen3-vl:8b-instruct      # bir kez, birkaç GB indirir
 $C up -d backend
 ```
 

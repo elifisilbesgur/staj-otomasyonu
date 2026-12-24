@@ -222,7 +222,7 @@ Diğer bütün alanlar zorunludur. Tam liste tablonun "Form alanları" sayfasın
 
 | Ayar | Değer | Durum |
 |---|---|---|
-| Servis | Hocanın kuralına göre yerel görsel dil modeli; belge kurum dışına çıkmaz. Sistemde hazır: `OKUMA_SAGLAYICI=yerel` (Ollama, varsayılan model qwen3-vl:8b). Uydurma belgelerle denemede Gemini de kullanılabilir | Karar (18 Aralık 2026) |
+| Servis | Hocanın kuralına göre yerel görsel dil modeli; belge kurum dışına çıkmaz. Sistemde hazır: `OKUMA_SAGLAYICI=yerel` (Ollama, varsayılan model qwen3-vl:8b-instruct). Uydurma belgelerle denemede Gemini de kullanılabilir | Karar (18 Aralık 2026) |
 | Hangi iş nerede | Form okuma ve imza/kaşe kontrolü (kişisel bilgi var) yerel modelde. Soru-cevap ve sohbet bulutta (Claude ya da Gemini) olabilir; onlara kişisel bilgi gitmez | Karar (24 Aralık 2026, elif) |
 | Görevi | Belgeyi okur; alanlara, imzaya ve kaşeye bakar | Karar |
 | Onay ve ret | Yalnızca hoca verir | Karar |

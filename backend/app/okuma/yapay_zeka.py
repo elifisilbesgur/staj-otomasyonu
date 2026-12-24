@@ -193,11 +193,13 @@ class OllamaYapayZeka:
 
     saglayici = "yerel"
 
-    def __init__(self, adres: str, model: str, istemci: httpx.Client | None = None, zaman_asimi_sn: float = 300.0):
+    def __init__(self, adres: str, model: str, istemci: httpx.Client | None = None, zaman_asimi_sn: float = 900.0,
+                 baglam: int = 8192):
         if not adres or not model:
             raise OkumaHatasi("YEREL_MODEL_ADRESI ya da YEREL_MODEL boş.")
         self.adres = adres.rstrip("/")
         self.model = model
+        self.baglam = baglam
         self._istemci = istemci or httpx.Client(timeout=zaman_asimi_sn)
 
     def __repr__(self) -> str:
@@ -215,7 +217,9 @@ class OllamaYapayZeka:
         mesaj = {"role": "user", "content": "\n\n".join(yazilar) or "Belgeyi incele."}
         if resimler:
             mesaj["images"] = [base64.b64encode(r).decode("ascii") for r in resimler]
-        govde = {"model": self.model, "stream": False, "format": sema, "options": {"temperature": 0},
+        # think: düşünen modellerde düşünmeyi kapatır (desteklemeyen model yok sayar).
+        govde = {"model": self.model, "stream": False, "think": False, "format": sema,
+                 "options": {"temperature": 0, "num_ctx": self.baglam},
                  "messages": [{"role": "system", "content": talimat}, mesaj]}
         try:
             yanit = self._istemci.post(f"{self.adres}/api/chat", json=govde)
@@ -240,7 +244,8 @@ def _olustur(saglayici: str, ayar: Yapilandirma, model: str) -> YapayZeka | None
         if saglayici == "gemini":
             return GeminiYapayZeka(ayar.staj_gemini_key.get_secret_value(), model or ayar.okuma_modeli)
         if saglayici == "yerel":
-            return OllamaYapayZeka(ayar.yerel_model_adresi, model or ayar.yerel_model)
+            return OllamaYapayZeka(ayar.yerel_model_adresi, model or ayar.yerel_model,
+                                   zaman_asimi_sn=ayar.yerel_zaman_asimi_sn, baglam=ayar.yerel_baglam)
     except OkumaHatasi:
         return None
     return None

@@ -61,7 +61,7 @@ services:
 
   # Yerel yapay zekâ (isteğe bağlı): form okuma ve imza/kaşe kontrolü belgeyi dışarı göndermeden yapılır.
   #   docker compose --profile yerel up -d ollama
-  #   docker compose exec ollama ollama pull qwen3-vl:8b
+  #   docker compose exec ollama ollama pull qwen3-vl:8b-instruct
   # .env: OKUMA_SAGLAYICI=yerel, IMZA_KONTROLU_SAGLAYICI=yerel
   ollama:
     image: ollama/ollama
