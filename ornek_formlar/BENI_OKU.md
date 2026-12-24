@@ -18,3 +18,5 @@ Bütün kişi, firma, telefon, IBAN ve kimlik bilgileri uydurmadır. Gerçek EK-
 
 `beklenen.json`: her formda gerçekte yazan bilgiler. Okuma sonucu bununla karşılaştırılır.
 Claude'a belge gönderilirken bu dosya, `beklenen.json` ve dosya adı gönderilmez; adlar cevabı ele verir.
+
+Not (24 Aralık 2026): Deneme hesaplarının öğrenci numaraları gerçek numaralarla çakışmasın diye `2023137099NN` yapıldı; `beklenen.json` da öyle. Taranmış görüntülerde eski `2023137090NN` yazıyor; gerçek okuyucuyla denerken bu alan farklı çıkar.

@@ -111,11 +111,11 @@ def test_giris_ister():
 def test_kisisel_bilgi_yapay_zekaya_gitmez_ekran_bilgisi_ve_gecmis_gider(yz, db):
     yayinla(db, "Defter kaç punto olmalı?", "12 punto.")
     yz.cevap = {"durum": "bilinmiyor", "cevap": "", "kaynaklar": []}
-    sor(istemci_ac(1), "Numaram 202313709001, telefonum 0555 123 45 67. Defter kaç punto?",
+    sor(istemci_ac(1), "Numaram 202313709901, telefonum 0555 123 45 67. Defter kaç punto?",
         baglam="Başlangıç 5 Temmuz 2027, bitiş 2 Ağustos 2027",
         gecmis=[{"soru": "Defteri kim imzalar?", "cevap": "İşyeri imzalar."}])
     giden = "\n".join(yz.istekler[-1])
-    assert "202313709001" not in giden and "0555" not in giden and "[gizlendi]" in giden
+    assert "202313709901" not in giden and "0555" not in giden and "[gizlendi]" in giden
     assert "[EKRAN] Ekrandaki bilgi\nBaşlangıç 5 Temmuz 2027" in giden
     assert "Soru: Defteri kim imzalar?" in giden
     assert "Cevap: 12 punto." in giden                       # komisyonun yayındaki cevabı da kaynak

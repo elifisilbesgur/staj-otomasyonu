@@ -81,4 +81,4 @@ def test_var_olan_uydurma_hesaplar_ornek_formlara_gore_guncellenir(db):
     yukle(db)
     db.commit()
     k = db.scalar(select(Kullanici).where(Kullanici.eposta == "ogrenci1@ornek.test"))
-    assert (k.ad_soyad, k.ogrenci_no, k.telefon) == ("Deniz Uydurma", "202313709001", "0555 000 00 01")
+    assert (k.ad_soyad, k.ogrenci_no, k.telefon) == ("Deniz Uydurma", "202313709901", "0555 000 00 01")

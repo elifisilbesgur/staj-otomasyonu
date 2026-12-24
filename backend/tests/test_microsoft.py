@@ -70,7 +70,7 @@ def test_ayar_yoksa_kapali_ve_normal_giris_calisir(istemci):
 def test_kayitli_hesap_microsoftla_girer(ms, istemci, db):
     assert istemci.get("/api/giris/secenekler").json() == {"microsoft": True}
     assert ms() == "/"
-    assert istemci.get("/api/ben").json()["ogrenci_no"] == "202313709001"
+    assert istemci.get("/api/ben").json()["ogrenci_no"] == "202313709901"
     assert db.scalar(select(Kullanici.microsoft_oid).where(Kullanici.eposta == "ogrenci1@ornek.test")) == "oid-1"
     adres, veri, soru = ms.istekler[0]
     assert adres.startswith(f"https://login.microsoftonline.com/{KIRACI}/")
@@ -84,7 +84,7 @@ def test_ikinci_giriste_eposta_degisse_de_ayni_hesap(ms, istemci):
 
 
 def test_yeni_ogrenci_acilir_gorevli_acilmaz(ms, db):
-    assert ms(eposta="202313709055@ogr.balikesir.edu.tr") == "/"
+    assert ms(eposta="202313709955@ogr.balikesir.edu.tr") == "/"
     yeni = db.scalar(select(Kullanici).where(Kullanici.microsoft_oid == "oid-1"))
     assert yeni.rol == Rol.ogrenci and yeni.profil_eksik
     assert ms(eposta="hoca@balikesir.edu.tr", oid="oid-2") == "/giris?hata=microsoft_hesap"

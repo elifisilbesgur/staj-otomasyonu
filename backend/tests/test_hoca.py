@@ -144,7 +144,7 @@ def test_liste_ogrenci_ve_sekme_suzme(okuyucu):
     ornek_basvuru("03", okuyucu)                     # gönderilmedi: öğrencide
     c = baskan()
     assert [b["id"] for b in c.get("/api/hoca/basvurular?ogrenci=uydurma").json()["basvurular"]] == [bid1]
-    assert [b["id"] for b in c.get("/api/hoca/basvurular?ogrenci=202313709001").json()["basvurular"]] == [bid1]
+    assert [b["id"] for b in c.get("/api/hoca/basvurular?ogrenci=202313709901").json()["basvurular"]] == [bid1]
     assert c.get("/api/hoca/basvurular?ogrenci=yok-boyle-biri").json()["basvurular"] == []
     ogrencide = c.get("/api/hoca/basvurular?sekme=ogrencide").json()
     assert len(ogrencide["basvurular"]) == 1 and ogrencide["basvurular"][0]["ogrenci"]["ad_soyad"] == "Ceren Denemeci"

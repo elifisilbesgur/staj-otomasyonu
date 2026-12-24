@@ -121,7 +121,7 @@ Sonra `docker compose build backend` (yeni paket: cryptography).
 2. Hazır veriyle hızlı yol: uçtan uca ortamı aç (komutlar aşağıda), Playwright'ı bir kez çalıştır; 4 başvuru
    gönderilmiş olur. http://localhost:5174 adresinde `baskan@ornek.test`, kod 246810.
 3. Başvurular: İrem Testsoy ve Ceren Denemeci "Dikkat isteyenler"de, diğerleri "Rutin bakılacaklar"da.
-   Arama kutusuna "ege" ya da "202313709001" yaz; sekmelere bas.
+   Arama kutusuna "ege" ya da "202313709901" yaz; sekmelere bas.
 4. İrem Testsoy'u incele: solda EK-1, sağda "Formdan okunan 30 Temmuz / Öğrencinin yazdığı 2 Ağustos".
    EK-3'te TC `100••••••54`. "Düzeltme iste"ye bas, boş gönder (hata çıkar), gerekçe yazıp gönder.
 5. `ogrenci5@ornek.test` ile gir: ana sayfada "Hocan düzeltme istedi" ve gerekçe.
@@ -432,9 +432,9 @@ pytest 500 geçiyor (56 yeni). Playwright 11 senaryo geçiyor (yeni: üye olma, 
 
 ### Nasıl denenir (üyelik ve roller)
 Deneme sitesi `http://localhost:5174`, kod 246810.
-1. "Üye ol": numara `202313709050`. E-posta kutusu kendiliğinden dolar; deneme sitesi yalnızca uydurma adres kabul ettiği
+1. "Üye ol": numara `202313709950`. E-posta kutusu kendiliğinden dolar; deneme sitesi yalnızca uydurma adres kabul ettiği
    için onu `yeni@ornek.test` yap. Kodu gir: hesap açılır.
-2. Çıkış yap, `202313709001` numarasıyla gir (hazır deneme öğrencisi).
+2. Çıkış yap, `202313709901` numarasıyla gir (hazır deneme öğrencisi).
 3. Öğretmen sekmesinden `baskan@ornek.test` ile gir: menüde "Hesaplar" var. `uye@ornek.test` ile girince yok.
 4. Gönderilmiş bir başvuruyu `danisman@ornek.test` ile aç: T.C. kimlik no yerine "Gizli" yazar.
 
@@ -986,3 +986,9 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 - Girişsiz soru-cevap sayfasında da asistan kutusu var (öğrencinin kendi soru formu zaten benzer soruyu arıyor, ona ayrıca gösterilmez).
 - Sohbet giriş alanının etiketi "Asistana sorun" oldu; uçtan uca testler buna göre. 21/21.
 - Önerilen commit: "Soru-cevap yazısı düzeltildi, Asistana sor düğmesi eklendi"
+
+### Deneme hesaplarının numaraları (24 Aralık 2026)
+- Uydurma öğrenci hesaplarının numaraları gerçek numaralarla çakışıyordu (`2023137090NN` gerçek bir öğrencinin numarası olabilir; kullanıcı kendi numarasıyla üye olamadı). Hepsi `2023137099NN` yapıldı: başlangıç verisi, `beklenen.json`, testler, e2e, belgeler.
+- Taranmış örnek formların görüntüsünde eski numara duruyor; not `ornek_formlar/BENI_OKU.md`'de.
+- Arka uç 784 test geçti, uçtan uca 21/21.
+- Önerilen commit: "Deneme hesaplarının numaraları gerçek numaralarla çakışmayacak şekilde değiştirildi"

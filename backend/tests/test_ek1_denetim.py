@@ -175,7 +175,7 @@ def test_cep_telefonu_ve_dahili():
 
 
 @pytest.mark.parametrize("no, sorunlu", [
-    ("202313709045", False),                  # kural sayfası: doğru
+    ("202313709945", False),                  # kural sayfası: doğru
     ("201213709045", True),                   # yıl 2015'ten önce
     ("20231370904", True),                    # 11 hane
     ("202813709001", True),                   # yıl bu yıldan (2027) sonra
@@ -388,7 +388,7 @@ def test_pdf_inceleme_taramayi_saymaz():
 
 
 @pytest.mark.parametrize("no, beklenen", [
-    ("202313709001", GECTI), ("201213709045", OGRENCI), ("20231370904", OGRENCI),
+    ("202313709901", GECTI), ("201213709045", OGRENCI), ("20231370904", OGRENCI),
 ])
 def test_44_ogrenci_no(no, beklenen):
     assert sonuc(denetle(cevap_01(ogrenci_no=no)), 44) == beklenen

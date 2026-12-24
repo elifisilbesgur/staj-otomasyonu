@@ -247,7 +247,7 @@ def test_ilk_giriste_profil_doldurulur(istemci, sabit_kod):
     _giris(istemci, YENI, sabit_kod)
     assert istemci.get("/api/ben").json()["profil_eksik"] is True
 
-    profil = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "202313709099", "telefon": "0555 000 00 99"}
+    profil = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "202313709999", "telefon": "0555 000 00 99"}
     cevap = istemci.put("/api/ben/profil", json=profil)
     assert cevap.status_code == 200
     assert cevap.json()["profil_eksik"] is False
@@ -259,19 +259,19 @@ def test_ilk_giriste_profil_doldurulur(istemci, sabit_kod):
 
 def test_profil_bos_alan_kabul_etmez(istemci, sabit_kod):
     _giris(istemci, YENI, sabit_kod)
-    cevap = istemci.put("/api/ben/profil", json={"ad_soyad": "  ", "ogrenci_no": "202313709098", "telefon": "1"})
+    cevap = istemci.put("/api/ben/profil", json={"ad_soyad": "  ", "ogrenci_no": "202313709998", "telefon": "1"})
     assert cevap.status_code == 422
 
 
 def test_baskan_profil_doldurmaz(istemci, sabit_kod):
     _giris(istemci, BASKAN, sabit_kod)
-    profil = {"ad_soyad": "X", "ogrenci_no": "202313709098", "telefon": "1"}
+    profil = {"ad_soyad": "X", "ogrenci_no": "202313709998", "telefon": "1"}
     assert istemci.put("/api/ben/profil", json=profil).status_code == 403
 
 
 # --- Profil: telefon değişir, ad soyad ve öğrenci no kilitli ----------------------
 
-PROFIL = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "202313709099", "telefon": "0555 000 00 99"}
+PROFIL = {"ad_soyad": "Yeni Uydurma", "ogrenci_no": "202313709999", "telefon": "0555 000 00 99"}
 
 
 def test_ogrenci_telefonunu_degistirebilir(istemci, sabit_kod):
@@ -290,7 +290,7 @@ def test_ad_soyad_ve_ogrenci_no_ilk_giristen_sonra_kilitli(istemci, sabit_kod):
     assert cevap.status_code == 409
     assert "komisyon başkanı" in cevap.json()["detail"]
     ben = istemci.get("/api/ben").json()
-    assert (ben["ad_soyad"], ben["ogrenci_no"]) == ("Yeni Uydurma", "202313709099")
+    assert (ben["ad_soyad"], ben["ogrenci_no"]) == ("Yeni Uydurma", "202313709999")
 
 
 def test_bos_telefon_kabul_edilmez(istemci, sabit_kod):

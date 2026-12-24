@@ -11,8 +11,8 @@ from app.modeller import GirisKodu, Kullanici, Rol
 from app.yapilandirma import yapilandirma
 
 KOD = "123456"
-YENI = {"ogrenci_no": "202313709099", "ad_soyad": "Yeni  Uydurma ", "telefon": "0555 000 00 99",
-        "eposta": "202313709099@ogr.balikesir.edu.tr"}
+YENI = {"ogrenci_no": "202313709999", "ad_soyad": "Yeni  Uydurma ", "telefon": "0555 000 00 99",
+        "eposta": "202313709999@ogr.balikesir.edu.tr"}
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +51,7 @@ def test_yanlis_kodla_uyelik_acilmaz(istemci, db):
 
 def test_baska_epostanin_koduyla_uyelik_acilmaz(istemci, db):
     istemci.post("/api/giris/uye-ol", json=YENI)
-    baska = {**YENI, "ogrenci_no": "202313709097", "eposta": "202313709097@ogr.balikesir.edu.tr"}
+    baska = {**YENI, "ogrenci_no": "202313709997", "eposta": "202313709997@ogr.balikesir.edu.tr"}
     assert _tamamla(istemci, baska).status_code == 400
     assert _hesap(db, baska["eposta"]) is None
 
@@ -63,7 +63,7 @@ def test_baska_epostanin_koduyla_uyelik_acilmaz(istemci, db):
     ({"eposta": "yeni@gmail.com"}, "öğrenci e-postasını"),
     ({"eposta": "biri@balikesir.edu.tr"}, "öğrenci e-postasını"),
     # Okul adresindeki numara yazılan numarayla aynı olmalı: başkasının numarası alınamaz
-    ({"eposta": "202313709098@ogr.balikesir.edu.tr"}, "aynı olmalı"),
+    ({"eposta": "202313709998@ogr.balikesir.edu.tr"}, "aynı olmalı"),
 ])
 def test_kurala_uymayan_uyelik_reddedilir_kod_gitmez(istemci, db, degisen, mesaj):
     cevap = istemci.post("/api/giris/uye-ol", json={**YENI, **degisen})
@@ -73,7 +73,7 @@ def test_kurala_uymayan_uyelik_reddedilir_kod_gitmez(istemci, db, degisen, mesaj
 
 
 def test_ayni_numara_ve_eposta_ikinci_kez_kullanilamaz(istemci):
-    numara = {**YENI, "ogrenci_no": "202313709001", "eposta": "baska@ornek.test"}      # ogrenci1'in numarası
+    numara = {**YENI, "ogrenci_no": "202313709901", "eposta": "baska@ornek.test"}      # ogrenci1'in numarası
     cevap = istemci.post("/api/giris/uye-ol", json=numara)
     assert cevap.status_code == 409 and "numarasıyla" in cevap.json()["detail"]
     cevap = istemci.post("/api/giris/uye-ol", json={**YENI, "eposta": "ogrenci1@ornek.test"})
@@ -90,7 +90,7 @@ def test_ilk_giriste_de_numara_kurallari_gecerli(istemci):
     istemci.post("/api/giris/kod-iste", json={"eposta": YENI["eposta"]})
     istemci.post("/api/giris/kod-gir", json={"eposta": YENI["eposta"], "kod": KOD})
     profil = {"ad_soyad": "Yeni Uydurma", "telefon": "0555 000 00 99"}
-    assert istemci.put("/api/ben/profil", json={**profil, "ogrenci_no": "202313709001"}).status_code == 422
+    assert istemci.put("/api/ben/profil", json={**profil, "ogrenci_no": "202313709901"}).status_code == 422
     assert istemci.put("/api/ben/profil", json={**profil, "ogrenci_no": YENI["ogrenci_no"]}).status_code == 200
 
 
@@ -98,15 +98,15 @@ def test_ilk_giriste_de_numara_kurallari_gecerli(istemci):
 
 
 def test_ogrenci_numarasiyla_giris(istemci):
-    cevap = istemci.post("/api/giris/kod-iste", json={"kullanici_adi": "202313709001"})
+    cevap = istemci.post("/api/giris/kod-iste", json={"kullanici_adi": "202313709901"})
     assert cevap.status_code == 200 and "ornek.test" not in cevap.text      # e-posta dışarı verilmez
-    cevap = istemci.post("/api/giris/kod-gir", json={"kullanici_adi": " 202313709001 ", "kod": KOD})
+    cevap = istemci.post("/api/giris/kod-gir", json={"kullanici_adi": " 202313709901 ", "kod": KOD})
     assert cevap.status_code == 200
     assert istemci.get("/api/ben").json()["eposta"] == "ogrenci1@ornek.test"
 
 
 def test_kayitsiz_numaraya_ayni_mesaj_doner_kod_uretilmez(istemci, db):
-    kayitli = istemci.post("/api/giris/kod-iste", json={"kullanici_adi": "202313709001"})
+    kayitli = istemci.post("/api/giris/kod-iste", json={"kullanici_adi": "202313709901"})
     kayitsiz = istemci.post("/api/giris/kod-iste", json={"kullanici_adi": "202313709999"})
     assert (kayitsiz.status_code, kayitsiz.json()) == (kayitli.status_code, kayitli.json())
     assert db.scalar(select(func.count(GirisKodu.id))) == 1

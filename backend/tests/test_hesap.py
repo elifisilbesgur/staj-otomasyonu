@@ -56,14 +56,14 @@ def test_baskan_kendini_kapatamaz():
 def test_baskan_ogrencinin_ad_ve_numarasini_duzeltir(db):
     b = baskan()
     assert b.get(HESAPLAR).json()["ogrenciler"] == []
-    o = b.get(HESAPLAR, params={"ogrenci": "709001"}).json()["ogrenciler"][0]
+    o = b.get(HESAPLAR, params={"ogrenci": "709901"}).json()["ogrenciler"][0]
     yol = f"{HESAPLAR}/{o['id']}/ogrenci"
-    assert b.put(yol, json={"ad_soyad": "Deniz Uydurma", "ogrenci_no": "202313709002"}).status_code == 409
+    assert b.put(yol, json={"ad_soyad": "Deniz Uydurma", "ogrenci_no": "202313709902"}).status_code == 409
     assert b.put(yol, json={"ad_soyad": "Deniz Uydurma", "ogrenci_no": "12"}).status_code == 422
     d = b.put(yol, json={"ad_soyad": "Deniz Yeni", "ogrenci_no": "202313709101"}).json()
     assert (d["ad_soyad"], d["ogrenci_no"]) == ("Deniz Yeni", "202313709101")
     kayit = db.scalar(select(IslemKaydi).where(IslemKaydi.islem == "hesap_duzeltildi"))
-    assert kayit.eski == "Deniz Uydurma, 202313709001" and kayit.kullanici_id is not None
+    assert kayit.eski == "Deniz Uydurma, 202313709901" and kayit.kullanici_id is not None
 
 
 def test_gorevli_hesabi_ogrenci_gibi_duzeltilemez():

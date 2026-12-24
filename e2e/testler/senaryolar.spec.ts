@@ -24,7 +24,7 @@ test.describe("01: hatasız, ücretsiz staj (telefon genişliğinde)", () => {
     await gunleriSec(page, "5 Temmuz", false);
 
     await yatayKaydirmaYok(page);
-    expect(await doluFormIndir(page, "EK-1")).toBe("EK-1_202313709001.docx");
+    expect(await doluFormIndir(page, "EK-1")).toBe("EK-1_202313709901.docx");
     await imzaliFormYukle(page, "EK-1_01_hatasiz_ucretsiz.pdf");
     // Okuma bitince sayfa kendiliğinden yenilenir.
     await expect(kart(page, "EK-1 kabul formu").getByText("Tamam", { exact: true })).toBeVisible();
@@ -57,8 +57,8 @@ test("02: EK-2 seçiliyor, iki form dolu iniyor, tek PDF ikiye ayrılıyor", asy
   await ilkUcAdim(page, "EK-1_02_hatasiz_ucretli.pdf", "EK-2_02_hatasiz_ucretli.pdf");
   await gunleriSec(page, "12 Temmuz", true);
 
-  expect(await doluFormIndir(page, "EK-1")).toBe("EK-1_202313709002.docx");
-  expect(await doluFormIndir(page, "EK-2")).toBe("EK-2_202313709002.docx");
+  expect(await doluFormIndir(page, "EK-1")).toBe("EK-1_202313709902.docx");
+  expect(await doluFormIndir(page, "EK-2")).toBe("EK-2_202313709902.docx");
   // Yalnızca ilk form yüklenirse sistem EK-2'nin eksik olduğunu söyler.
   await imzaliFormYukle(page, "EK-1_02_hatasiz_ucretli.pdf");
   await expect(page.getByText("Bu dosyada tek sayfa var.")).toBeVisible();
@@ -78,7 +78,7 @@ test("02: EK-2 seçiliyor, iki form dolu iniyor, tek PDF ikiye ayrılıyor", asy
 });
 
 test("05: numarasıyla giriyor; bitiş tarihi yanlış okunmuş, öğrenci doğrusunu yazıp gönderiyor", async ({ page }) => {
-  await girisYap(page, "202313709005");
+  await girisYap(page, "202313709905");
   await ilkUcAdim(page, "EK-1_05_bitis_tarihi_yanlis.pdf");
   await gunleriSec(page, "5 Temmuz", false);
 
@@ -185,7 +185,7 @@ test("10: dönem içi staj; taslak yarıda bırakılıyor, kaldığı yerden dev
   await expect(page.getByText("Eksik belgeyle başvuru gönderilemez.")).toBeVisible();
   await page.getByRole("link", { name: "Sonra yüklerim, forma geç" }).click();
 
-  expect(await doluFormIndir(page, "EK-1A")).toBe("EK-1A_202313709004.docx");
+  expect(await doluFormIndir(page, "EK-1A")).toBe("EK-1A_202313709904.docx");
   await imzaliFormYukle(page, "EK-1A_10_donem_ici.pdf");
   await expect(kart(page, "EK-1A kabul formu").getByText("Tamam", { exact: true })).toBeVisible();
   await page.goto("/basvurum/ek3");
@@ -337,9 +337,9 @@ test("üyelik: numara kullanıcı adı oluyor, e-posta kodla doğrulanıyor", as
   await page.goto("/giris");
   await page.getByRole("link", { name: "Üye ol" }).click();
   await expect(page).toHaveURL(/\/uye-ol$/);
-  await page.getByLabel("Öğrenci numarası", { exact: true }).fill("202313709050");
+  await page.getByLabel("Öğrenci numarası", { exact: true }).fill("202313709950");
   // Okul adresi numaradan yazılır; testte uydurma alan adına çevrilir.
-  await expect(page.getByLabel("Okul e-postası")).toHaveValue("202313709050@ogr.balikesir.edu.tr");
+  await expect(page.getByLabel("Okul e-postası")).toHaveValue("202313709950@ogr.balikesir.edu.tr");
   await page.getByLabel("Okul e-postası").fill("yeni.uye@ornek.test");
   await page.getByLabel("Ad soyad").fill("Yeni Uydurma");
   await page.getByLabel("Cep telefonu").fill("0555 000 00 50");

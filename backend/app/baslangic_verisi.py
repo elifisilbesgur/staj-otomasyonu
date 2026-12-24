@@ -33,14 +33,14 @@ from app.yapilandirma import yapilandirma
 # ornek_formlar/beklenen.json'daki 01-08 formlarının kişileri. Ad ve numara formdakiyle aynı
 # olmalı; yoksa 6 numaralı kontrol (hesapla aynı mı) hep hata verir.
 UYDURMA_OGRENCILER = [
-    ("ogrenci1@ornek.test", "Deniz Uydurma", "202313709001", "0555 000 00 01"),
-    ("ogrenci2@ornek.test", "Ege Örnekçi", "202313709002", "0555 000 00 02"),
-    ("ogrenci3@ornek.test", "Ceren Denemeci", "202313709003", "0555 000 00 03"),
-    ("ogrenci4@ornek.test", "Barış Hayalioğlu", "202313709004", "0555 000 00 04"),
-    ("ogrenci5@ornek.test", "İrem Testsoy", "202313709005", "0555 000 00 05"),
-    ("ogrenci6@ornek.test", "Kaan Sahteoğlu", "202313709006", "0555 000 00 06"),
-    ("ogrenci7@ornek.test", "Melis Kurgu", "202313709007", "0555 000 00 07"),
-    ("ogrenci8@ornek.test", "Onur Yapmacık", "202313709008", "0555 000 00 08"),
+    ("ogrenci1@ornek.test", "Deniz Uydurma", "202313709901", "0555 000 00 01"),
+    ("ogrenci2@ornek.test", "Ege Örnekçi", "202313709902", "0555 000 00 02"),
+    ("ogrenci3@ornek.test", "Ceren Denemeci", "202313709903", "0555 000 00 03"),
+    ("ogrenci4@ornek.test", "Barış Hayalioğlu", "202313709904", "0555 000 00 04"),
+    ("ogrenci5@ornek.test", "İrem Testsoy", "202313709905", "0555 000 00 05"),
+    ("ogrenci6@ornek.test", "Kaan Sahteoğlu", "202313709906", "0555 000 00 06"),
+    ("ogrenci7@ornek.test", "Melis Kurgu", "202313709907", "0555 000 00 07"),
+    ("ogrenci8@ornek.test", "Onur Yapmacık", "202313709908", "0555 000 00 08"),
 ]
 
 

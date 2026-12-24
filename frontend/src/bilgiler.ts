@@ -9,7 +9,7 @@ export const OGRENCI_ALAN_ADI = "ogr.balikesir.edu.tr";
 
 /** Giriş ekranındaki kutunun örnek yazısı. */
 export const ORNEK_EPOSTA = {
-  ogrenci: "202313709001",
+  ogrenci: "202313709901",
   ogretmen: "ogretmen@ornek.test",
 };
 
