@@ -15,6 +15,11 @@
   Öğrenci bilgilerini bir kez yazar, formlar dolu iner; sistem eksikleri bulur, komisyon yalnızca tamamlanmış başvurulara bakar.
 </p>
 
+<p align="center">
+  <a href="https://staj-otomasyonu.vercel.app"><img alt="Canlı site" src="https://img.shields.io/badge/Canl%C4%B1%20site-staj--otomasyonu.vercel.app-5b3df5?style=for-the-badge&logo=vercel&logoColor=white"></a><br>
+  <b>Canlı site:</b> <a href="https://staj-otomasyonu.vercel.app">https://staj-otomasyonu.vercel.app</a>
+</p>
+
 ---
 
 <p align="center">
