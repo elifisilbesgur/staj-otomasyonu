@@ -95,7 +95,7 @@ def kontrol_et(db: Session, belge: Belge, yz: YapayZeka | None) -> dict:
         sonuc = {"durum": "elle", "neden": "Yapay zekâ kapalı.", "zaman": simdi}
     else:
         try:
-            icerik = belge_dosyasi.yol(belge.dosya_adi).read_bytes()
+            icerik = belge_dosyasi.oku(belge.dosya_adi)
             cevap = yz.json_iste(TALIMAT, [Parca.dosya(icerik, belge.mime_turu),
                                            Parca.yazi("Bu formdaki imza ve kaşeleri incele.")], SEMA)
             sonuclar = _sonucu_duzenle(cevap)

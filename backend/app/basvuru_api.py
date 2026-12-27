@@ -19,13 +19,15 @@ Başvuru özetindeki son_teslim: defter ve vlogun son teslim günü.
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 from app import ayarlar, basvuru_islemleri as bi, belge_dosyasi, imza_kontrolu, okuma_isi, pdf_inceleme, saat, staj_sonu
 from app.form_alanlari import OKUL_BELGELERI, okul_belgeleri
@@ -403,7 +405,7 @@ async def imzali_form_yukle(
     for tur, parca in parcalar.items():
         _belge_sakla(db, basvuru, kullanici, tur, parca, "application/pdf", ".pdf", dosya.filename)
     db.commit()
-    okuma_isi.hemen_calistir()
+    await run_in_threadpool(okuma_isi.hemen_calistir)
     return basvuru_detay(db, basvuru)
 
 
@@ -425,7 +427,7 @@ async def belge_yukle(
         raise HTTPException(e.durum_kodu, {"mesaj": str(e)})
     belge = _belge_sakla(db, basvuru, kullanici, tur, icerik, mime, uzanti, dosya.filename)
     db.commit()
-    okuma_isi.hemen_calistir()
+    await run_in_threadpool(okuma_isi.hemen_calistir)
     return {"belge": _belge_bilgisi(belge), "basvuru_durumu": basvuru.durum}
 
 
@@ -458,15 +460,16 @@ def belge_ac(belge_id: int, kullanici: Kullanici = Depends(gecerli_kullanici), d
     if belge is None or not _gorebilir_mi(db, belge, kullanici):
         raise HTTPException(404, "Belge bulunamadı.")
     try:
-        yol = belge_dosyasi.yol(belge.dosya_adi)
+        icerik = belge_dosyasi.oku(belge.dosya_adi)
     except belge_dosyasi.DosyaHatasi:
         raise HTTPException(404, "Belge bulunamadı.")
     bi.islem_yaz(db, "belge_acildi", kullanici_id=kullanici.id, basvuru_id=belge.basvuru_id, belge_id=belge.id)
     db.commit()
-    uzanti = yol.suffix
-    return FileResponse(
-        yol, media_type=belge.mime_turu, filename=f"{belge.tur}{uzanti}", content_disposition_type="inline",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+    uzanti = PurePosixPath(belge.dosya_adi).suffix
+    return Response(
+        icerik, media_type=belge.mime_turu,
+        headers={"Content-Disposition": f"inline; filename*=utf-8''{quote(belge.tur + uzanti)}",
+                 "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
     )
 
 

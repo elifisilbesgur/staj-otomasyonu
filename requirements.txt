@@ -1,0 +1,20 @@
+# Vercel'deki arka uç için (Docker backend/requirements.txt'yi kullanır). -r satırı Vercel'de okunmuyor.
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+sqlalchemy==2.0.*
+psycopg[binary]==3.2.*
+alembic==1.14.*
+pydantic-settings==2.6.*
+pyjwt==2.10.*
+httpx==0.28.*
+python-multipart==0.0.*
+apscheduler==3.11.*
+pypdf==5.*
+cryptography==44.*
+openpyxl==3.1.*
+python-docx==1.2.*
+pillow==11.*
+anthropic==2.25.*
+pywebpush==2.3.*
+pypdfium2==4.*
+vercel-blob>=0.6.6,<0.7

@@ -1021,3 +1021,17 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 - e2e: yeni senaryo "bize ulaşın sayfası …" eklendi.
 
 Commit önerisi: `Bize ulaşın sayfası: e-posta, telefon, adres kartları ve soru sor düğmesi`
+
+## Vercel'de yayın hazırlığı (27 Aralık 2026)
+
+Hoca "çalışan hali yayında olmalı, Vercel'de yerel modelin çalışmaması sorun değil" dedi. Yayında form okuma ve imza/kaşe kontrolü Gemini ile yapılır; yerel model kodu yedekte durur (Docker'da `OKUMA_SAGLAYICI=yerel`).
+
+- `vercel.json` (Vercel Services: `site` ve `api`, `/api` arka uca), `vercel_giris.py` (Vercel varsayılanları), kökte `requirements.txt` ve `.python-version`.
+- Dosya saklama ayrıldı: `DEPOLAMA=yerel` diske, `blob` Vercel Blob'un özel deposuna yazar (`belge_dosyasi.kaydet/oku`). Belgeler artık yoldan değil içerikten açılır.
+- `SUNUCUSUZ=1`: zamanlayıcı yok; okuma ve imza kontrolü yüklemede, bildirimler veri değiştiren istekten sonra, hatırlatma ve yeniden denemeler günlük Cron'da (`/api/is/gunluk`, `CRON_SECRET`), Telegram web kancası (ilk "Telegram'ı bağla"da kurulur).
+- Vercel'de dosya sınırı 4 MB (istek gövdesi sınırı 4,5 MB).
+- Neon'un `postgresql://` adresi psycopg sürücüsüyle kullanılır.
+- Testler: `tests/test_sunucusuz.py` (6). Backend tamamı ve e2e 22/22 geçti. `vercel build` yerelde başarılı.
+- Kurulum adımları: `yayin/VERCEL.md`.
+
+Commit önerisi: `Vercel'de yayın: Services, Blob depolama, sunucusuz çalışma, Telegram web kancası`

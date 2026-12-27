@@ -1,15 +1,18 @@
 """Uygulamanın giriş noktası. Uç noktalar /api altında; belgesi /docs adresinde."""
 
+import hmac
+import logging
 from contextlib import asynccontextmanager
 from datetime import date
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import hesaplar, okuma_isi, saat
+from app import bildirimler, hesaplar, okuma_isi, saat
 from app.basvuru_api import router as basvuru_router
 from app.bildirim_api import router as bildirim_router
 from app.form_api import router as form_router
@@ -40,6 +43,30 @@ async def omur(_: FastAPI):
 
 
 app = FastAPI(title="Staj otomasyonu", lifespan=omur)
+
+
+@app.middleware("http")
+async def sunucusuz_bildirim(istek: Request, sonraki):
+    """Sunucusuz çalışmada bildirimleri gönderen zamanlayıcı yok: veri değiştiren her istekten sonra
+    sıradaki bildirimler (e-posta, Telegram, telefon, Teams) gönderilir."""
+    cevap = await sonraki(istek)
+    if yapilandirma().sunucusuz and istek.method in ("POST", "PUT", "PATCH", "DELETE"):
+        try:
+            await run_in_threadpool(bildirimler.gonder)
+        except Exception:                       # bildirim gidemezse istek yine başarılı sayılır
+            logging.getLogger("bildirim").exception("Bildirimler gönderilemedi")
+    return cevap
+
+
+@app.get("/api/is/gunluk", include_in_schema=False)
+def gunluk_is(authorization: str | None = Header(None)) -> dict:
+    """Vercel Cron günde bir kez çağırır (Authorization: Bearer <CRON_SECRET>)."""
+    gizli = yapilandirma().cron_secret.get_secret_value()
+    if not yapilandirma().sunucusuz or not gizli or not hmac.compare_digest(authorization or "", f"Bearer {gizli}"):
+        raise HTTPException(404)
+    return okuma_isi.gunluk_tur()
+
+
 app.include_router(giris_router)
 app.include_router(basvuru_router)
 app.include_router(form_router)

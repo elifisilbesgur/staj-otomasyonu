@@ -12,7 +12,15 @@ class Taban(DeclarativeBase):
     pass
 
 
-motor = create_engine(yapilandirma().database_url, pool_pre_ping=True)
+def surucu_adresi(adres: str) -> str:
+    """Neon ve benzerlerinin verdiği postgres:// adresini psycopg sürücüsüyle kullanır."""
+    for on in ("postgres://", "postgresql://"):
+        if adres.startswith(on):
+            return "postgresql+psycopg://" + adres[len(on):]
+    return adres
+
+
+motor = create_engine(surucu_adresi(yapilandirma().database_url), pool_pre_ping=True)
 OturumYap = sessionmaker(bind=motor, expire_on_commit=False)
 
 

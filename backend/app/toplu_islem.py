@@ -140,12 +140,12 @@ def ek3_indirildi(db: Session, basvurular: list[Basvuru], kullanici: Kullanici, 
 
 
 def _pdf_sayfalari(belge: Belge) -> PdfReader:
-    yol = belge_dosyasi.yol(belge.dosya_adi)
+    icerik = belge_dosyasi.oku(belge.dosya_adi)
     if belge.mime_turu == "application/pdf":
-        return PdfReader(yol)
+        return PdfReader(io.BytesIO(icerik))
     # Fotoğraf (JPG, PNG): tek sayfalık PDF'e çevrilir
     tampon = io.BytesIO()
-    with Image.open(yol) as resim:
+    with Image.open(io.BytesIO(icerik)) as resim:
         resim.convert("RGB").save(tampon, "PDF", resolution=150)
     tampon.seek(0)
     return PdfReader(tampon)
@@ -251,7 +251,7 @@ def dagit(db: Session, kayit_id: int, kullanici: Kullanici) -> list[Belge]:
     yazdirma = db.get(IslemKaydi, ayrinti["yazdirma_id"])
     if son_yazdirma(db, ayrinti["donem_id"]).id != yazdirma.id:
         raise IsKuraliHatasi(409, "Bu taramadan sonra formlar yeniden yazdırıldı; yeni dosyayı tarayıp yükle.")
-    okuyucu = PdfReader(belge_dosyasi.yol(ayrinti["dosya"]))
+    okuyucu = PdfReader(io.BytesIO(belge_dosyasi.oku(ayrinti["dosya"])))
     belgeler, ilk = [], 0
     for s in yazdirma.ayrinti["sira"]:
         b = db.get(Basvuru, s["basvuru_id"])

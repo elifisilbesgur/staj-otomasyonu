@@ -3,10 +3,14 @@
 Bağlama: kullanıcı sitede "Telegram'ı bağla"ya basar, tek kullanımlık kodlu bağlantıyla (t.me/<bot>?start=<kod>)
 bota gider ve "Başlat"a basar. Bot "/start <kod>" mesajını alınca sohbetin numarası hesaba yazılır. Mesajlar
 zamanlayıcıyla düzenli alınır (getUpdates); sunucunun dışarıdan erişilebilir olması gerekmez.
+Sunucusuz çalışmada (Vercel) zamanlayıcı olmadığı için Telegram mesajları web kancasıyla (setWebhook) gönderir;
+kanca ilk "Telegram'ı bağla"da kendiliğinden kurulur. İstek, anahtardan türetilen gizli başlıkla doğrulanır.
 
 Kaynak: core.telegram.org/bots/api (getUpdates, sendMessage), core.telegram.org/bots/features (deep linking).
 """
 
+import hashlib
+import hmac
 import logging
 import secrets
 from datetime import timedelta
@@ -104,7 +108,7 @@ def mesaji_isle(db: Session, mesaj: dict, istemci: httpx.Client | None = None) -
 def guncellemeleri_isle(oturum_yap=OturumYap, istemci: httpx.Client | None = None) -> int:
     """Zamanlayıcıdan çağrılır: bota gelen mesajları alır ve işler."""
     global _son_guncelleme
-    if not ayarli_mi():
+    if not ayarli_mi() or yapilandirma().sunucusuz:
         return 0
     govde = {"timeout": 0, "allowed_updates": ["message"]}
     if _son_guncelleme is not None:
@@ -125,6 +129,47 @@ def guncellemeleri_isle(oturum_yap=OturumYap, istemci: httpx.Client | None = Non
                 mesaji_isle(db, guncelleme["message"], istemci)
             sayi += 1
     return sayi
+
+
+# --- web kancası (sunucusuz çalışma) -------------------------------------------------
+
+KANCA_YOLU = "/api/bildirimler/telegram/web-kancasi"
+
+
+def kanca_gizlisi() -> str:
+    """Telegram'ın her istekte X-Telegram-Bot-Api-Secret-Token başlığında geri gönderdiği değer."""
+    return hmac.new(yapilandirma().jwt_gizli_anahtar.encode(), b"telegram-web-kancasi", hashlib.sha256).hexdigest()
+
+
+def kanca_dogru_mu(baslik: str | None) -> bool:
+    return bool(baslik) and hmac.compare_digest(baslik, kanca_gizlisi())
+
+
+def kancayi_kur(istemci: httpx.Client | None = None) -> bool:
+    """Web kancası sitenin adresine kurulu değilse kurar. Getirisi: kanca hazır mı."""
+    if not ayarli_mi():
+        return False
+    adres = yapilandirma().site_adresi.rstrip("/") + KANCA_YOLU
+    try:
+        bilgi = _istek("getWebhookInfo", {}, istemci)
+        if bilgi.status_code == 200 and (bilgi.json().get("result") or {}).get("url") == adres:
+            return True
+        yanit = _istek("setWebhook", {"url": adres, "secret_token": kanca_gizlisi(),
+                                      "allowed_updates": ["message"]}, istemci)
+    except KanalHatasi as e:
+        gunluk.warning("%s", e)
+        return False
+    if yanit.status_code != 200:
+        gunluk.warning("Telegram setWebhook %s döndü.", yanit.status_code)
+        return False
+    return True
+
+
+def guncellemeyi_isle(guncelleme: dict, oturum_yap=OturumYap) -> None:
+    """Web kancasına gelen tek güncelleme."""
+    if "message" in guncelleme:
+        with oturum_yap() as db:
+            mesaji_isle(db, guncelleme["message"])
 
 
 class TelegramKanali(Kanal):

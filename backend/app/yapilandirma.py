@@ -83,6 +83,13 @@ class Yapilandirma(BaseSettings):
     komisyon_uyesi_eposta: str = "uye@ornek.test"
     sahte_bugun: date | None = None
     veri_klasoru: str = "../veri"
+    # Yüklenen belgelerin yeri: yerel (veri_klasoru altında disk) ya da blob (Vercel Blob, özel depo)
+    depolama: str = "yerel"
+    # Sunucusuz çalışma (Vercel): sürekli açık zamanlayıcı yok; okuma yüklemenin içinde yapılır,
+    # bildirimler istekten sonra gönderilir, hatırlatmalar günlük görevle (cron) gider, Telegram web kancası kullanır.
+    sunucusuz: bool = False
+    # Vercel Cron'un günlük göreve gönderdiği gizli anahtar (Vercel'deki CRON_SECRET)
+    cron_secret: SecretStr = SecretStr("")
     # Yalnızca uçtan uca testlerde (e2e/): giriş kodu hep bu olur. Üretimde yok sayılır.
     e2e_giris_kodu: str = ""
 
