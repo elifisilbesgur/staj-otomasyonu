@@ -1012,3 +1012,32 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 ### README (24 Aralık 2026)
 - Görselli README: hareketli SVG başlık (`docs/gorseller/baslik.svg`, dönen takvim yaprağı), 12 ekran görüntüsü ve 3 GIF (`docs/gorseller/`, uydurma verilerle 5174'ten çekildi), özellik tablosu, kişisel veri bölümü, kurulum ve testler.
 - Önerilen commit: "Görselli README eklendi"
+
+## Bize ulaşın sayfası yenilendi (27 Aralık 2026)
+
+- Teams notu, "E-posta adresleri" kartı (staj soruları, bölüm, SGK) ve "Telefon ve adres" kartı (bölüm telefonu, santral, komisyon odası, adres), altta "Soru sor" düğmesi (soru-cevap sayfasına gider).
+- Bölüm e-postası, telefonu ve adresi ceng.balikesir.edu.tr/iletisim'den; değerler `frontend/src/bilgiler.ts` içinde `ILETISIM`.
+- **Yayından önce:** `ILETISIM.eposta` (staj soruları) ve `ILETISIM.oda` hâlâ örnek değer; komisyonun gerçek adresi ve odası yazılmalı.
+- e2e: yeni senaryo "bize ulaşın sayfası …" eklendi.
+
+Commit önerisi: `Bize ulaşın sayfası: e-posta, telefon, adres kartları ve soru sor düğmesi`
+
+## Vercel'de yayın hazırlığı (27 Aralık 2026)
+
+Hoca "çalışan hali yayında olmalı, Vercel'de yerel modelin çalışmaması sorun değil" dedi. Yayında form okuma ve imza/kaşe kontrolü Gemini ile yapılır; yerel model kodu yedekte durur (Docker'da `OKUMA_SAGLAYICI=yerel`).
+
+- `vercel.json` (Vercel Services: `site` ve `api`, `/api` arka uca), `vercel_giris.py` (Vercel varsayılanları), kökte `requirements.txt` ve `.python-version`.
+- Dosya saklama ayrıldı: `DEPOLAMA=yerel` diske, `blob` Vercel Blob'un özel deposuna yazar (`belge_dosyasi.kaydet/oku`). Belgeler artık yoldan değil içerikten açılır.
+- `SUNUCUSUZ=1`: zamanlayıcı yok; okuma ve imza kontrolü yüklemede, bildirimler veri değiştiren istekten sonra, hatırlatma ve yeniden denemeler günlük Cron'da (`/api/is/gunluk`, `CRON_SECRET`), Telegram web kancası (ilk "Telegram'ı bağla"da kurulur).
+- Vercel'de dosya sınırı 4 MB (istek gövdesi sınırı 4,5 MB).
+- Neon'un `postgresql://` adresi psycopg sürücüsüyle kullanılır.
+- Testler: `tests/test_sunucusuz.py` (6). Backend tamamı ve e2e 22/22 geçti. `vercel build` yerelde başarılı.
+- Kurulum adımları: `yayin/VERCEL.md`.
+
+Commit önerisi: `Vercel'de yayın: Services, Blob depolama, sunucusuz çalışma, Telegram web kancası`
+
+### Tanıtım (demo) girişi (27 Aralık 2026)
+
+- `DEMO_GIRIS_KODU` doluysa yalnızca **var olan** uydurma `@ornek.test` hesapları bu sabit kodla girer, onlara e-posta gitmez. Gerçek adresler etkilenmez, sabit kodla yeni hesap açılamaz. Demo açıkken `ornek.test` kendiliğinden izinli alan adıdır.
+- Başkan adresi gerçek bir adresse başlangıç verisi tanıtım için `baskan@ornek.test` uydurma başkan hesabını da açar.
+- Testler: `test_giris.py`'ye 2 test.

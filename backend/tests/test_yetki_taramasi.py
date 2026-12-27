@@ -25,6 +25,8 @@ ACIK_UCLAR = {
     ("GET", "/api/giris/secenekler"), ("POST", "/api/giris/kod-iste"), ("POST", "/api/giris/kod-gir"),
     ("POST", "/api/giris/uye-ol"), ("POST", "/api/giris/uyelik-tamamla"), ("POST", "/api/giris/cikis"),
     ("PUT", "/api/gelistirme/bugun"),            # yalnızca geliştirmede; üretimde 404 (aşağıda ayrıca denenir)
+    # Yalnızca sunucusuz çalışmada; kendi gizli anahtarlarıyla doğrulanır, yoksa 404 (test_sunucusuz.py)
+    ("GET", "/api/is/gunluk"), ("POST", "/api/bildirimler/telegram/web-kancasi"),
 }
 # Microsoft girişinin yönlendirme uçları da açıktır
 ACIK_ON_EKLER = ("/api/giris/microsoft",)

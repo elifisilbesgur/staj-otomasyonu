@@ -327,3 +327,36 @@ def test_e2e_kodu_uretimde_yok_sayilir(istemci, e2e_kodu, monkeypatch):
     e2e_kodu("uretim")
     monkeypatch.setattr(giris.secrets, "randbelow", lambda _: 135791)
     assert _giris(istemci, OGRENCI, "246810").status_code == 400
+
+
+def test_demo_kodu_yalnizca_var_olan_uydurma_hesaplarda_calisir(istemci, db, monkeypatch):
+    from pydantic import SecretStr
+
+    from app.yapilandirma import yapilandirma
+
+    a = yapilandirma()
+    monkeypatch.setattr(a, "demo_giris_kodu", SecretStr("424242"))
+    monkeypatch.setattr(a, "izinli_alan_adlari", "balikesir.edu.tr")      # ornek.test demo açıkken kendiliğinden izinli
+    giden = []
+    monkeypatch.setattr(giris.eposta_kutusu, "gonder", lambda alici, konu, metin: giden.append(alici) or True)
+
+    assert _giris(istemci, BASKAN, "424242").json()["rol"] == "baskan"
+    assert _giris(istemci, "202313709901", "424242").status_code == 200       # numarayla da
+    assert giden == []                                                          # uydurma hesaba e-posta gitmez
+    # Hesabı olmayan uydurma adres sabit kodla giremez (yeni hesap açılamaz)
+    assert _giris(istemci, "yeni@ornek.test", "424242").status_code == 400
+    # Gerçek adres etkilenmez: kodu e-postayla alır, sabit kod geçmez
+    db.add(Kullanici(eposta="hoca@balikesir.edu.tr", ad_soyad="Uydurma Hoca", rol=Rol.uye))
+    db.commit()
+    assert _giris(istemci, "hoca@balikesir.edu.tr", "424242").status_code == 400
+    assert giden[-1] == "hoca@balikesir.edu.tr"
+
+
+def test_gercek_baskan_adresi_varken_uydurma_baskan_da_acilir(db, monkeypatch):
+    from app.yapilandirma import yapilandirma
+
+    monkeypatch.setattr(yapilandirma(), "baskan_eposta", "gercek.baskan@balikesir.edu.tr")
+    yukle(db)
+    db.commit()
+    baskanlar = set(db.scalars(select(Kullanici.eposta).where(Kullanici.rol == Rol.baskan)))
+    assert {"gercek.baskan@balikesir.edu.tr", "baskan@ornek.test"} <= baskanlar

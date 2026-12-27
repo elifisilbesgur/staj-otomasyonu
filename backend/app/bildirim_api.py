@@ -5,10 +5,12 @@
 - POST /api/bildirimler/okundu
 - GET/PUT /api/bildirimler/ayarlar: hangi kanaldan, hangi konularda
 - POST /api/bildirimler/telegram/bagla, DELETE /api/bildirimler/telegram
+- POST /api/bildirimler/telegram/web-kancasi: yalnızca sunucusuz çalışmada, Telegram'ın kendisi çağırır
 - GET /api/bildirimler/telefon/anahtar, POST /api/bildirimler/telefon, POST /api/bildirimler/telefon/sil
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -71,9 +73,21 @@ def telegram_bagla(kullanici: Kullanici = Depends(gecerli_kullanici), db: Sessio
     """Tek kullanımlık bağlantı: kullanıcı bunu açıp botta "Başlat"a basınca hesabına bağlanır."""
     if not telegram.ayarli_mi():
         raise HTTPException(409, {"mesaj": "Telegram bildirimi sistemde henüz kurulmadı."})
+    if yapilandirma().sunucusuz and not telegram.kancayi_kur():
+        raise HTTPException(503, {"mesaj": "Telegram'a şu an ulaşılamadı. Biraz sonra yeniden dene."})
     adres = telegram.baglanti_kodu(db, kullanici)
     db.commit()
     return {"adres": adres, "gecerlilik_dk": telegram.KOD_GECERLILIK_DK}
+
+
+@router.post(telegram.KANCA_YOLU.removeprefix("/api/bildirimler"), include_in_schema=False)
+async def telegram_web_kancasi(
+    istek: Request, gizli: str | None = Header(None, alias="X-Telegram-Bot-Api-Secret-Token"),
+) -> dict:
+    if not yapilandirma().sunucusuz or not telegram.kanca_dogru_mu(gizli):
+        raise HTTPException(404)
+    await run_in_threadpool(telegram.guncellemeyi_isle, await istek.json())
+    return {"tamam": True}
 
 
 @router.delete("/telegram")

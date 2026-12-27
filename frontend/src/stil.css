@@ -360,6 +360,9 @@ input:disabled, select:disabled { background: var(--zemin); color: var(--soluk);
 main > .kart > .ozet { flex-direction: row; flex-wrap: wrap; gap: 16px 56px; }   /* tam genişlikteki kartta yan yana */
 .ozet dt { font-size: 14px; color: var(--soluk); }
 .ozet dd { font-weight: 600; }
+.ozet.iletisim { gap: 20px; }
+.ozet.iletisim a { overflow-wrap: anywhere; }
+.ozet dd.aciklama { font-weight: 400; font-size: 14px; color: var(--soluk); margin-top: 2px; }
 
 .alanlar { display: flex; flex-wrap: wrap; gap: 0 40px; }
 .alanlar dl { flex: 1 1 320px; min-width: 0; }

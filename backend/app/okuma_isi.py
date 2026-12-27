@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app import ayarlar, bildirimler, hatirlatma, imza_kontrolu, saat, sifreleme
 from app.basvuru_islemleri import islem_yaz, yeniden_kontrol
-from app.belge_dosyasi import yol
+from app.belge_dosyasi import DosyaHatasi, oku
 from app.modeller import Belge, Okuma, OkumaDurumu
 from app.okuma import okuyucu_olustur
 from app.okuma.alanlar import BelgeTanimi, belge_tanimi
@@ -108,7 +108,7 @@ def bir_belge_oku(db: Session, belge: Belge, okuyucu: Okuyucu) -> None:
 
     yeniden_dk = yapilandirma().okuma_yeniden_deneme_dk
     try:
-        icerik = yol(belge.dosya_adi).read_bytes()
+        icerik = oku(belge.dosya_adi)
         sonuc = okuyucu.oku(OkunacakBelge(icerik, belge.mime_turu), tanim)
     except (ServisHatasi, GunlukSinirDoldu) as e:
         belge.okuma_durumu = OkumaDurumu.okuma_bekliyor.value
@@ -117,7 +117,7 @@ def bir_belge_oku(db: Session, belge: Belge, okuyucu: Okuyucu) -> None:
         islem_yaz(db, "okuma_bekliyor", kullanici_id=None, basvuru_id=belge.basvuru_id, belge_id=belge.id,
                   neden=f"Okuma servisine ulaşılamadı; {yeniden_dk} dakika sonra yeniden denenecek.")
         return
-    except (OkumaHatasi, OSError) as e:
+    except (OkumaHatasi, OSError, DosyaHatasi) as e:
         belge.okuma_durumu = OkumaDurumu.hata.value
         belge.okuma_hatasi = str(e)[:500]
         islem_yaz(db, "okuma_hatasi", kullanici_id=None, basvuru_id=belge.basvuru_id, belge_id=belge.id,
@@ -221,8 +221,26 @@ def zamanlayiciyi_durdur() -> None:
         _zamanlayici = None
 
 
+def gunluk_tur(oturum_yap: Callable[[], Session] = OturumYap) -> dict:
+    """Sunucusuz çalışmada zamanlayıcının yerine günde bir kez (Vercel Cron) çalışır:
+    yarım kalan ve bekleyen okumalar, imza kontrolleri, hatırlatmalar ve gidemeyen bildirimler."""
+    kurtarilan = yarim_kalanlari_kurtar(oturum_yap)
+    okunan = bekleyenleri_isle(oturum_yap=oturum_yap)
+    imza_kontrolu.bekleyenleri_kontrol_et(oturum_yap)
+    hatirlatma.calistir_ve_gonder(oturum_yap)
+    bildirimler.gonder(oturum_yap)
+    return {"kurtarilan": kurtarilan, "okunan": okunan}
+
+
 def hemen_calistir() -> None:
-    """Yeni belge yüklenince kuyruğu beklemeden bir tur çalıştırır (zamanlayıcı açıksa)."""
+    """Yeni belge yüklenince kuyruğu beklemeden bir tur çalıştırır.
+
+    Zamanlayıcı açıksa işi ona verir. Sunucusuz çalışmada (Vercel) sürekli açık süreç olmadığı için
+    okuma ve imza kontrolü bu çağrının içinde, yüklemeyle aynı istekte yapılır."""
+    if yapilandirma().sunucusuz:
+        bekleyenleri_isle()
+        imza_kontrolu.bekleyenleri_kontrol_et()
+        return
     if _zamanlayici is not None:
         _zamanlayici.add_job(bekleyenleri_isle, id="okuma_hemen", replace_existing=True,
                              max_instances=1, next_run_time=saat.simdi())

@@ -83,8 +83,18 @@ class Yapilandirma(BaseSettings):
     komisyon_uyesi_eposta: str = "uye@ornek.test"
     sahte_bugun: date | None = None
     veri_klasoru: str = "../veri"
+    # Yüklenen belgelerin yeri: yerel (veri_klasoru altında disk) ya da blob (Vercel Blob, özel depo)
+    depolama: str = "yerel"
+    # Sunucusuz çalışma (Vercel): sürekli açık zamanlayıcı yok; okuma yüklemenin içinde yapılır,
+    # bildirimler istekten sonra gönderilir, hatırlatmalar günlük görevle (cron) gider, Telegram web kancası kullanır.
+    sunucusuz: bool = False
+    # Vercel Cron'un günlük göreve gönderdiği gizli anahtar (Vercel'deki CRON_SECRET)
+    cron_secret: SecretStr = SecretStr("")
     # Yalnızca uçtan uca testlerde (e2e/): giriş kodu hep bu olur. Üretimde yok sayılır.
     e2e_giris_kodu: str = ""
+    # Tanıtım (demo): doluysa yalnızca uydurma @ornek.test hesapları bu sabit kodla girer, onlara e-posta gitmez.
+    # Gerçek adresler bundan etkilenmez. Boşsa kapalı.
+    demo_giris_kodu: SecretStr = SecretStr("")
 
     @field_validator("sahte_bugun", mode="before")
     @classmethod
@@ -97,7 +107,14 @@ class Yapilandirma(BaseSettings):
 
     @property
     def alan_adlari(self) -> set[str]:
-        return _kume(self.izinli_alan_adlari)
+        return _kume(self.izinli_alan_adlari) | ({DEMO_ALAN_ADI} if self.demo_acik else set())
+
+    @property
+    def demo_acik(self) -> bool:
+        return bool(self.demo_giris_kodu.get_secret_value())
+
+    def demo_hesabi_mi(self, eposta: str) -> bool:
+        return self.demo_acik and eposta.lower().endswith("@" + DEMO_ALAN_ADI)
 
     @property
     def ogrenci_alan_adlari_kumesi(self) -> set[str]:
@@ -111,6 +128,9 @@ class Yapilandirma(BaseSettings):
     def microsoft_acik(self) -> bool:
         return bool(self.microsoft_kiraci_id and self.microsoft_istemci_id
                     and self.microsoft_istemci_sirri.get_secret_value())
+
+
+DEMO_ALAN_ADI = "ornek.test"       # uydurma hesapların alan adı (baslangic_verisi)
 
 
 def _kume(metin: str) -> set[str]:

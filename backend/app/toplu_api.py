@@ -11,7 +11,6 @@ Kim ne yapar:
 from datetime import date
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
-from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -160,13 +159,16 @@ async def tarama_yukle(donem_id: int | None = None, dosya: UploadFile = File(...
 
 @router.get("/tarama/{tarama_id}/dosya")
 def tarama_dosyasi(tarama_id: int, kullanici: Kullanici = Depends(KOMISYON_YETKISI),
-                   db: Session = Depends(db_oturumu)) -> FileResponse:
+                   db: Session = Depends(db_oturumu)) -> Response:
     """Yüklenen imzalı tarama: dağıtmadan önce bütün sayfalara bakmak için."""
     kayit = db.get(IslemKaydi, tarama_id)
     if kayit is None or kayit.islem != "imzali_tarama_yuklendi":
         raise HTTPException(404, "Yüklenen tarama bulunamadı.")
-    return FileResponse(belge_dosyasi.yol(kayit.ayrinti["dosya"]), media_type="application/pdf",
-                        content_disposition_type="inline")
+    try:
+        icerik = belge_dosyasi.oku(kayit.ayrinti["dosya"])
+    except belge_dosyasi.DosyaHatasi:
+        raise HTTPException(404, "Yüklenen tarama bulunamadı.") from None
+    return Response(icerik, media_type="application/pdf", headers={"Content-Disposition": "inline"})
 
 
 @router.post("/tarama/{tarama_id}/dagit")

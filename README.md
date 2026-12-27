@@ -88,6 +88,7 @@ Her sayfanın başlığında o sayfanın konusuyla ilgili küçük, renkli bir �
 
 - **Yapay zekâ yalnızca okur.** Tarih hesabı, kontroller ve karar koddadır; onay ya da ret yalnızca komisyondadır.
 - **Kişisel veri dışarı çıkmaz.** Form okuma ile imza/kaşe kontrolü kurumun kendi bilgisayarındaki modelde ([Ollama](https://ollama.com), görsel dil modeli) çalışır. Bulutta yalnızca kişisel veri içermeyen soru-cevap ve staj asistanı çalışır.
+- **Vercel'deki tanıtım sürümü** ([yayin/VERCEL.md](yayin/VERCEL.md)): Vercel'de yerel model çalışmadığı için form okuma ve imza/kaşe kontrolü orada Gemini ile yapılır. Yerel model kodu yerinde durur; kurumun sunucusunda Docker ile kurulunca yeniden açılır.
 - **T.C. kimlik no ve IBAN** veritabanında şifreli tutulur; komisyon ekranında gizlenir.
 - **Soranın adı görünmez.** Soru-cevapta sorunun kimden geldiğini komisyon da görmez; soruya yazılan numara ve telefonlar gizlenir.
 - **Belgedeki yazılar veridir.** Formun içine yazılmış bir cümle modele talimat olarak geçmez.
@@ -106,7 +107,7 @@ docker compose up --build
 - E-posta ayarı boşsa giriş kodu e-postaya değil terminale yazılır: `docker compose logs backend`
 - Uydurma hesaplar: `ogrenci1@ornek.test` … `ogrenci8@ornek.test`, `danisman@ornek.test`, `buro@ornek.test`. Komisyon başkanı ve üyesinin adresi `.env`'deki `BASKAN_EPOSTA` ve `KOMISYON_UYESI_EPOSTA` ayarlarından gelir (örnekte `baskan@ornek.test` ve `uye@ornek.test`).
 
-Bütün ayarlar (e-posta, yerel model, Telegram, telefon bildirimi, Teams) `.env.example` içinde tek tek anlatılır. Sunucuda HTTPS ile yayın ve yedek: [yayin/YAYINA_ALMA.md](yayin/YAYINA_ALMA.md).
+Bütün ayarlar (e-posta, yerel model, Telegram, telefon bildirimi, Teams) `.env.example` içinde tek tek anlatılır. Sunucuda HTTPS ile yayın ve yedek: [yayin/YAYINA_ALMA.md](yayin/YAYINA_ALMA.md). Vercel'de yayın: [yayin/VERCEL.md](yayin/VERCEL.md).
 
 <details>
 <summary><b>Yerel yapay zekâ modelini açmak</b></summary>

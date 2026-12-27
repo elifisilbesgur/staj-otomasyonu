@@ -471,7 +471,7 @@ def ogrenciye(db: Session, basvuru: Basvuru) -> dict:
                                                       and not (bekliyor and bugun > basvuru.bitis)),
         "gonderilebilir": basvuru.durum == BEKLENEN and not eksikler(db, basvuru),
         "eksikler": eksikler(db, basvuru), "talep_bekliyor": bekliyor,
-        "en_buyuk_mb": ayarlar.deger(db, basvuru.donem_id, "en_buyuk_defter_mb"),
+        "en_buyuk_mb": belge_dosyasi.en_cok_mb(ayarlar.deger(db, basvuru.donem_id, "en_buyuk_defter_mb")),
         "danismanlar": [{"id": d.id, "ad": d.ad_soyad or d.eposta} for d in danismanlar(db)],
     }
 
