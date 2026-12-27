@@ -1035,3 +1035,9 @@ Hoca "çalışan hali yayında olmalı, Vercel'de yerel modelin çalışmaması 
 - Kurulum adımları: `yayin/VERCEL.md`.
 
 Commit önerisi: `Vercel'de yayın: Services, Blob depolama, sunucusuz çalışma, Telegram web kancası`
+
+### Tanıtım (demo) girişi (27 Aralık 2026)
+
+- `DEMO_GIRIS_KODU` doluysa yalnızca **var olan** uydurma `@ornek.test` hesapları bu sabit kodla girer, onlara e-posta gitmez. Gerçek adresler etkilenmez, sabit kodla yeni hesap açılamaz. Demo açıkken `ornek.test` kendiliğinden izinli alan adıdır.
+- Başkan adresi gerçek bir adresse başlangıç verisi tanıtım için `baskan@ornek.test` uydurma başkan hesabını da açar.
+- Testler: `test_giris.py`'ye 2 test.

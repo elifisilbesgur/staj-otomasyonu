@@ -93,6 +93,9 @@ def yukle(db: Session) -> None:
         maddeleri_yaz(db, d)
 
     _kullanici(db, yapilandirma().baskan_eposta, "Komisyon Başkanı (deneme)", Rol.baskan)
+    # Gerçek başkan adresi girilmişse tanıtım için uydurma bir başkan hesabı da açılır (DEMO_GIRIS_KODU ile girer).
+    if yapilandirma().baskan_eposta.lower() != "baskan@ornek.test":
+        _kullanici(db, "baskan@ornek.test", "Komisyon Başkanı (deneme)", Rol.baskan)
     _kullanici(db, yapilandirma().komisyon_uyesi_eposta, "Komisyon Üyesi (deneme)", Rol.uye)
     _kullanici(db, "danisman@ornek.test", "Danışman Hoca (deneme)", Rol.danisman)
     _kullanici(db, "buro@ornek.test", "Staj Bürosu (deneme)", Rol.buro)

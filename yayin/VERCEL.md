@@ -36,7 +36,7 @@ varsayılanları `vercel_giris.py`'de. Docker kurulumu (`docker-compose.yml`, `y
    ```sh
    cd ~/staj-son-hali && docker compose run --rm --no-deps -e DATABASE_URL='NEON_HAVUZSUZ_ADRES' -e BASKAN_EPOSTA='BASKAN_ADRESI' backend sh -c "alembic upgrade head && python -m app.baslangic_verisi"
    ```
-   "Başlangıç verisi hazır." yazmalı.
+   "Başlangıç verisi hazır." yazmalı. Başkan adresi gerçekse tanıtım için `baskan@ornek.test` uydurma başkan hesabı da açılır.
 3. **Vercel:** vercel.com'a GitHub ile kaydol (Hobby). **Add New → Project**, `staj-otomasyonu` deposunu içe aktar.
    Framework Preset'e dokunma; `vercel.json` hizmetleri kendisi tanımlar.
 4. **Ortam değişkenleri** (Settings → Environment Variables). `.env`'den kopyalayabilirsin; Vercel'e özgü
@@ -52,6 +52,7 @@ varsayılanları `vercel_giris.py`'de. Docker kurulumu (`docker-compose.yml`, `y
    | `IZINLI_ALAN_ADLARI`, `OGRENCI_ALAN_ADLARI`, `BASKAN_EPOSTA`, `KOMISYON_UYESI_EPOSTA` | `.env`'deki değerler |
    | `TELEGRAM_BOT_ANAHTARI`, `TELEGRAM_BOT_ADI` | isteğe bağlı |
    | `CRON_SECRET` | uzun rastgele metin (`openssl rand -hex 32`); günlük görevi korur |
+   | `DEMO_GIRIS_KODU` | isteğe bağlı, 6 haneli kod. Doluysa uydurma `@ornek.test` hesapları (başkan, üye, öğrenciler) bu sabit kodla girer; gerçek adresler etkilenmez. Kodu depoya yazma |
 
    `SITE_ADRESI` gerekmez: Vercel'in verdiği adres kullanılır. Kendi alan adını bağlarsan onu yaz.
 5. **Blob:** Storage → Create → **Blob**, erişim **Private**, bölge Frankfurt. Projeye bağla

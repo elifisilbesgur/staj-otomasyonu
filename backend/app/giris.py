@@ -136,6 +136,11 @@ def _kod_gonder(db: Session, eposta: str) -> None:
     kod = f"{secrets.randbelow(10**KOD_HANE):0{KOD_HANE}d}"
     if yapilandirma().gelistirme and yapilandirma().e2e_giris_kodu:
         kod = yapilandirma().e2e_giris_kodu   # yalnızca uçtan uca testlerde (e2e/)
+    # Yalnızca var olan uydurma hesaplar; sabit kodla yeni hesap açılamaz.
+    demo = yapilandirma().demo_hesabi_mi(eposta) and db.scalar(
+        select(Kullanici.id).where(Kullanici.eposta == eposta)) is not None
+    if demo:
+        kod = yapilandirma().demo_giris_kodu.get_secret_value()   # tanıtım: uydurma hesaba e-posta gitmez
     kayit = GirisKodu(
         eposta=eposta,
         kod_ozeti=kod_ozeti(kod),
@@ -144,6 +149,8 @@ def _kod_gonder(db: Session, eposta: str) -> None:
     )
     db.add(kayit)
     db.commit()
+    if demo:
+        return
 
     try:
         gitti = eposta_kutusu.gonder(
