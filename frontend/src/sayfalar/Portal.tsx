@@ -1,6 +1,6 @@
 // Girişsiz açılan ana sayfa: başvuru dönemi, duyurular ve öteki genel sayfalar.
 import { Sahne } from "../sahne";
-import { HOCA_ROLLERI, type Kullanici, type Portal as PortalVerisi } from "../api";
+import { bosFormAdresi, HOCA_ROLLERI, type Kullanici, type Portal as PortalVerisi } from "../api";
 import { gunAyHafta, tamTarih } from "../bicim";
 import { usePortal } from "../kancalar";
 import { Kutu } from "../ortak";
@@ -11,6 +11,42 @@ const SAYFALAR = [
   { ad: "Belgeler", ac: "Boş formlar, el kitabı ve yönerge", adres: ADRESLER.formlar },
   { ad: "Bize ulaşın", ac: "Staj komisyonunun iletişim bilgileri", adres: ADRESLER.bizeUlasin },
 ];
+
+// Ana sayfada sürümü gösterilen kabul formları
+const KABUL_FORMLARI = [
+  { tur: "EK-1", ad: "EK-1", ac: "Yaz stajı" },
+  { tur: "EK-1A", ad: "EK-1A", ac: "Dönem içi staj" },
+] as const;
+
+function GuncelFormlar({ surumler }: { surumler: NonNullable<PortalVerisi["kurallar"]>["form_surumleri"] }) {
+  return (
+    <section className="kart" aria-labelledby="guncel-formlar-baslik">
+      <h2 id="guncel-formlar-baslik">Geçerli form sürümleri</h2>
+      <ul className="bag-listesi">
+        {KABUL_FORMLARI.map((f) => {
+          const s = surumler[f.tur];
+          return (
+            <li key={f.tur} className="surum-satiri">
+              <span>
+                <b>{f.ad}</b> <small className="soluk">{f.ac}</small>
+                {s && (
+                  <small className="surum">
+                    {s.dokuman_no} · Rev. {s.revizyon_no}{s.revizyon_tarihi && ` · ${tamTarih(s.revizyon_tarihi)}`}
+                  </small>
+                )}
+              </span>
+              <a className="baglanti" href={bosFormAdresi(f.tur)} download aria-label={`${f.ad} boş formunu indir`}>İndir</a>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="ipucu">
+        Sistemin hazırladığı dolu form her zaman bu sürümdür. Başka yerden bulduğun eski sürümle gelen form kabul edilmez.
+      </p>
+      <Bag href={ADRESLER.formlar}>Bütün belgeler</Bag>
+    </section>
+  );
+}
 
 function Dugmeler({ kullanici }: { kullanici: Kullanici | null }) {
   if (kullanici) {
@@ -70,6 +106,10 @@ export function Portal({ kullanici }: { kullanici: Kullanici | null }) {
             <OzetKarti etiket="Yaz stajı başvurusu" {...yazDonemi(veri.yaz)} />
             <OzetKarti etiket="Dönem içi staj başvurusu" deger="Yıl boyunca açık"
               alt={k ? `Staj başlamadan en az ${k.en_az_gun_once} gün önce` : "Staj başlamadan önce"} />
+            {veri.yaz?.en_erken_baslangic && (
+              <OzetKarti etiket="Yaz stajına en erken başlangıç" deger={gunAyHafta(veri.yaz.en_erken_baslangic)}
+                alt="Bütünlemeden sonraki ilk pazartesi" />
+            )}
             {k && <OzetKarti etiket="Zorunlu staj" deger={`${k.staj_sayisi} staj`} alt={`Her biri ${k.is_gunu} iş günü`} />}
           </div>
         )}
@@ -77,7 +117,8 @@ export function Portal({ kullanici }: { kullanici: Kullanici | null }) {
       {hata && <Kutu renk="hata" baslik="Duyurular ve tarihler yüklenemedi">{hata}</Kutu>}
       <div className="iki-sutun">
         {veri && (
-          <section className="kart genis" aria-labelledby="duyuru-baslik">
+          <div className="genis sutun">
+          <section className="kart" aria-labelledby="duyuru-baslik">
             <h2 id="duyuru-baslik">Duyurular</h2>
             {veri.duyurular.length === 0 ? <p className="soluk">Şu an duyuru yok.</p> : (
               <ul className="bag-listesi">
@@ -91,6 +132,8 @@ export function Portal({ kullanici }: { kullanici: Kullanici | null }) {
               </ul>
             )}
           </section>
+          {k && <GuncelFormlar surumler={k.form_surumleri} />}
+          </div>
         )}
         <div className="dar">
           <nav className="kart" aria-labelledby="sayfalar-baslik">

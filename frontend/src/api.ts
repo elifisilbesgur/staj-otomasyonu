@@ -737,7 +737,9 @@ export const geriAl = (gecmisId: number) =>
 // --- portal (giriş istemez) ve duyurular (komisyon) ---
 
 export type Portal = {
-  yaz: { yil: number; acilis: string | null; kapanis: string | null; acik: boolean; acilacak: boolean; kalan_gun: number | null } | null;
+  yaz: { yil: number; acilis: string | null; kapanis: string | null; acik: boolean; acilacak: boolean; kalan_gun: number | null;
+    /** Yaz stajına başlanabilecek ilk gün (bütünlemeden sonraki ilk pazartesi); takvim girilmediyse boş */
+    en_erken_baslangic: string | null } | null;
   kurallar: {
     staj_sayisi: number;
     is_gunu: number;

@@ -9,6 +9,7 @@ import { Kutu, Rozet, SayfaBasi, Yukleniyor } from "../ortak";
 import { ADRESLER, Bag } from "../yonlendirme";
 import { Sohbet } from "./Sohbet";
 
+const SORU_EN_COK = 1000;
 const YAPAY_ZEKA_NOTU = "Bu cevabı yapay zekâ, bölümün staj kurallarına bakarak verdi. Komisyon inceleyip değiştirebilir; değişirse sana bildirim gelir.";
 
 function SoruListesi({ sorular }: { sorular: YayindakiSoru[] }) {
@@ -88,10 +89,18 @@ function SoruFormu({ sonra }: { sonra: () => Promise<void> }) {
       <h2 id="soru-sor">Soru sor</h2>
       <form className="dikey" onSubmit={gonder}>
         <label>Sorun
-          <textarea value={metin} rows={3} maxLength={1000} required onChange={(e) => setMetin(e.target.value)}
+          <textarea value={metin} rows={3} maxLength={SORU_EN_COK} required onChange={(e) => setMetin(e.target.value)}
             aria-describedby="soru-ipucu" />
         </label>
-        <span id="soru-ipucu" className="soluk">Adını, numaranı ya da telefonunu yazma. Sorun cevabıyla birlikte herkese açık listeye eklenebilir.</span>
+        <div id="soru-ipucu" className="soru-ipucu">
+          <span className="soluk">
+            Adını, numaranı, telefonunu, T.C. kimlik numaranı ya da IBAN'ını yazma. Sorun cevabıyla birlikte herkese açık
+            listeye eklenebilir.
+          </span>
+          <span className={`sayac${metin.length > SORU_EN_COK * 0.9 ? " dolu" : ""}`} aria-live="polite">
+            {metin.length}/{SORU_EN_COK}
+          </span>
+        </div>
         <div className="dugmeler"><button type="submit" className="dugme" disabled={bekle}>{bekle ? "Bakılıyor…" : "Sor"}</button></div>
       </form>
       <div aria-live="polite">
