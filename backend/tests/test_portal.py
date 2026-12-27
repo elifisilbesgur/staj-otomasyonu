@@ -110,3 +110,9 @@ def test_gecersiz_duyuru(degisen):
 
 def test_olmayan_duyuru():
     assert baskan().put("/api/duyurular/99", json=DUYURU).status_code == 404
+
+
+def test_en_erken_baslangic_butunlemeden_sonraki_pazartesi(h, donem_id):
+    assert kaydet(h, donem_id, "takvim", "bahar_butunlemesi",
+                  {"baslangic": "2027-07-05", "bitis": "2027-07-09"}).status_code == 200
+    assert portal(h)["yaz"]["en_erken_baslangic"] == "2027-07-12"
