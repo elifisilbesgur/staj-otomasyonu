@@ -106,10 +106,6 @@ export function Portal({ kullanici }: { kullanici: Kullanici | null }) {
             <OzetKarti etiket="Yaz stajı başvurusu" {...yazDonemi(veri.yaz)} />
             <OzetKarti etiket="Dönem içi staj başvurusu" deger="Yıl boyunca açık"
               alt={k ? `Staj başlamadan en az ${k.en_az_gun_once} gün önce` : "Staj başlamadan önce"} />
-            {veri.yaz?.en_erken_baslangic && (
-              <OzetKarti etiket="Yaz stajına en erken başlangıç" deger={gunAyHafta(veri.yaz.en_erken_baslangic)}
-                alt="Bütünlemeden sonraki ilk pazartesi" />
-            )}
             {k && <OzetKarti etiket="Zorunlu staj" deger={`${k.staj_sayisi} staj`} alt={`Her biri ${k.is_gunu} iş günü`} />}
           </div>
         )}

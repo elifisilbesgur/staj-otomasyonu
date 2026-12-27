@@ -13,8 +13,6 @@ from sqlalchemy.orm import Session
 from app import ayarlar, basvuru_islemleri as bi, saat
 from app.giris import rol_gerekli
 from app.modeller import KOMISYON, Donem, Duyuru, Kullanici, StajTuru
-from app.takvim import bahar_butunlemesi_son_gun
-from app.tarih import en_erken_baslangic
 from app.veritabani import db_oturumu
 
 router = APIRouter(prefix="/api", tags=["portal"])
@@ -27,14 +25,11 @@ SARTLAR = ("staj_defteri", "vlog", "sicil_fisi", "ek2")
 def _yaz_bilgisi(db: Session, donem: Donem) -> dict:
     bugun = saat.bugun()
     acik = bi.donem_acik_mi(db, donem)
-    butunleme = bahar_butunlemesi_son_gun(db, bi.akademik_yil(donem.yil))
     return {
         "yil": donem.yil, "acilis": donem.acilis, "kapanis": donem.kapanis, "acik": acik,
         "acilacak": donem.acilis is not None and bugun < donem.acilis,
         # Yazılan son günden sonraki ek gün öğrenciye söylenmez
         "kalan_gun": (donem.kapanis - bugun).days if acik and bugun <= donem.kapanis else None,
-        # Bütünleme bittikten sonraki ilk pazartesi; akademik takvim girilmediyse boş
-        "en_erken_baslangic": en_erken_baslangic(butunleme) if butunleme else None,
     }
 
 
