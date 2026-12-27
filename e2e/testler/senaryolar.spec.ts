@@ -239,6 +239,18 @@ test("11: pazartesi dışında başlıyor; gerekçe istenir, sayılmayan günler
   await yatayKaydirmaYok(page);
 });
 
+test("bize ulaşın sayfası iletişim bilgilerini ve soru sor düğmesini gösteriyor", async ({ page }) => {
+  await page.goto("/bize-ulasin");
+  await expect(page.getByText("Microsoft Teams üzerinden")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "E-posta adresleri" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ceng@balikesir.edu.tr" })).toHaveAttribute("href", "mailto:ceng@balikesir.edu.tr");
+  await expect(page.getByRole("link", { name: "mfstaj@balikesir.edu.tr" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "+90 266 612 11 94" })).toHaveAttribute("href", "tel:+902666121194");
+  await page.getByRole("link", { name: "Soru sor" }).click();
+  await expect(page).toHaveURL(/\/soru-cevap$/);
+  await yatayKaydirmaYok(page);
+});
+
 test("tema düğmesi açık ve koyu tema arasında geçiyor, seçim hatırlanıyor", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/bize-ulasin");

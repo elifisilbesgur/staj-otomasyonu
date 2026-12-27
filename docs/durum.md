@@ -1012,3 +1012,12 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 ### README (24 Aralık 2026)
 - Görselli README: hareketli SVG başlık (`docs/gorseller/baslik.svg`, dönen takvim yaprağı), 12 ekran görüntüsü ve 3 GIF (`docs/gorseller/`, uydurma verilerle 5174'ten çekildi), özellik tablosu, kişisel veri bölümü, kurulum ve testler.
 - Önerilen commit: "Görselli README eklendi"
+
+## Bize ulaşın sayfası yenilendi (27 Aralık 2026)
+
+- Teams notu, "E-posta adresleri" kartı (staj soruları, bölüm, SGK) ve "Telefon ve adres" kartı (bölüm telefonu, santral, komisyon odası, adres), altta "Soru sor" düğmesi (soru-cevap sayfasına gider).
+- Bölüm e-postası, telefonu ve adresi ceng.balikesir.edu.tr/iletisim'den; değerler `frontend/src/bilgiler.ts` içinde `ILETISIM`.
+- **Yayından önce:** `ILETISIM.eposta` (staj soruları) ve `ILETISIM.oda` hâlâ örnek değer; komisyonun gerçek adresi ve odası yazılmalı.
+- e2e: yeni senaryo "bize ulaşın sayfası …" eklendi.
+
+Commit önerisi: `Bize ulaşın sayfası: e-posta, telefon, adres kartları ve soru sor düğmesi`
