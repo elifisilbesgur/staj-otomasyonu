@@ -10,8 +10,6 @@ import re
 from datetime import date
 from pathlib import Path
 
-from docx import Document
-from docx.shared import Pt
 
 from app.form_alanlari import kacinci_staj
 from app.modeller import Basvuru, StajTuru
@@ -21,7 +19,8 @@ from app.yapilandirma import yapilandirma
 
 WORD_TURU = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 BOLUM = "Bilgisayar"
-YAZI, KUCUK_YAZI = Pt(9), Pt(8)
+# 9 ve 8 punto, Word'ün birimiyle (1 pt = 12700 EMU); docx yalnızca form doldurulurken yüklenir
+YAZI, KUCUK_YAZI = 9 * 12700, 8 * 12700
 # EK-1 tek sayfa kalmalı (başlık kutusunda "1/1" yazar); uzun değer küçük yazılır.
 UZUN = 34
 
@@ -133,6 +132,8 @@ def ek2_doldur(belge, basvuru: Basvuru, f: dict, gun_sayisi: int) -> None:
 
 def doldur(tur: str, basvuru: Basvuru, gun_sayisi: int) -> bytes:
     """Doldurulmuş Word dosyası. Çağıran, 1-4. adımların tamam olduğundan emin olmalıdır."""
+    from docx import Document   # ağır kütüphane; sunucu uyanırken yüklenmesin
+
     belge = Document(Path(yapilandirma().bos_formlar_klasoru) / f"{tur}.docx")
     (ek2_doldur if tur == "EK-2" else kabul_formu_doldur)(belge, basvuru, basvuru.form.bilgiler, gun_sayisi)
     cikti = io.BytesIO()

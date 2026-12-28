@@ -19,7 +19,6 @@ from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
 
-from openpyxl import load_workbook
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
 from sqlalchemy import select
@@ -104,6 +103,8 @@ def ek3_excel(db: Session, basvurular: list[Basvuru]) -> bytes:
     sablon = Path(yapilandirma().bos_formlar_klasoru) / "EK-3.xlsx"
     if not sablon.is_file():
         raise IsKuraliHatasi(500, "EK-3 şablonu (bos_formlar/EK-3.xlsx) bulunamadı.")
+    from openpyxl import load_workbook   # ağır kütüphane; sunucu uyanırken yüklenmesin
+
     kitap = load_workbook(sablon)
     sayfa = kitap.worksheets[0]
     bicimler = {h.column_letter: (copy(h._style), h.number_format) for h in sayfa[EK3_ILK_SATIR]}

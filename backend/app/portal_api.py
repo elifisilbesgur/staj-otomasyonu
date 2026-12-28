@@ -5,7 +5,7 @@
 Boş formlar app.basvuru_api içindeki /api/bos-formlar/{tur} adresinden iner.
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -52,8 +52,15 @@ def _kurallar(db: Session, yaz: Donem) -> dict:
 
 
 @router.get("/portal")
-def portal(db: Session = Depends(db_oturumu)) -> dict:
-    """Yeni yılın dönemi henüz tanımlanmadıysa "yaz" ve "kurallar" boş gelir, duyurular yine görünür."""
+def portal(cevap: Response, db: Session = Depends(db_oturumu)) -> dict:
+    """Yeni yılın dönemi henüz tanımlanmadıysa "yaz" ve "kurallar" boş gelir, duyurular yine görünür.
+
+    Herkese aynı cevap gider; yayında Vercel önbelleği bir dakika tutar ve süresi geçince de eskisini hemen
+    verip arkada yeniler. Sunucu ya da veritabanı uykudaysa ana sayfa onları beklemez.
+    """
+    # Tarayıcı her seferinde sorar (yeni duyuru hemen görünsün); bekletme yalnızca Vercel'in önbelleğinde.
+    cevap.headers["Cache-Control"] = "no-cache"
+    cevap.headers["Vercel-CDN-Cache-Control"] = "s-maxage=60, stale-while-revalidate=86400"
     yaz = db.scalar(select(Donem).where(Donem.yil == bi.guncel_yaz_yili(), Donem.staj_turu == StajTuru.yaz))
     duyurular = db.scalars(select(Duyuru).where(Duyuru.yayinda).order_by(Duyuru.zaman.desc(), Duyuru.id.desc())
                            .limit(EN_COK_DUYURU))

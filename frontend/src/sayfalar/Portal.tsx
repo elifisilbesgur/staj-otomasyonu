@@ -48,7 +48,7 @@ function GuncelFormlar({ surumler }: { surumler: NonNullable<PortalVerisi["kural
   );
 }
 
-function Dugmeler({ kullanici }: { kullanici: Kullanici | null }) {
+function Dugmeler({ kullanici, bekleniyor }: { kullanici: Kullanici | null; bekleniyor?: boolean }) {
   if (kullanici) {
     const hoca = HOCA_ROLLERI.includes(kullanici.rol);
     return (
@@ -58,7 +58,8 @@ function Dugmeler({ kullanici }: { kullanici: Kullanici | null }) {
     );
   }
   return (
-    <div className="dugmeler">
+    // Oturum bilgisi gelene kadar yerini tutar ama görünmez; giriş yapmış kişiye bir an "Üye ol" gösterilmez.
+    <div className="dugmeler" style={bekleniyor ? { visibility: "hidden" } : undefined} aria-hidden={bekleniyor || undefined}>
       <Bag className="dugme buyuk" href={ADRESLER.uyeOl}>Üye ol</Bag>
       <Bag className="ikincil buyuk" href={ADRESLER.giris}>Giriş yap</Bag>
     </div>
@@ -84,7 +85,7 @@ function OzetKarti({ etiket, deger, alt }: { etiket: string; deger: string; alt:
   );
 }
 
-export function Portal({ kullanici }: { kullanici: Kullanici | null }) {
+export function Portal({ kullanici, bekleniyor = false }: { kullanici: Kullanici | null; bekleniyor?: boolean }) {
   const { veri, hata } = usePortal();
   const k = veri?.kurallar;
   return (
@@ -96,7 +97,7 @@ export function Portal({ kullanici }: { kullanici: Kullanici | null }) {
             <div className="siradaki-yazi">
               <h1>Staj başvurunu buradan yap</h1>
               <p>Bilgilerini yaz, dolu formu indirip imzalat ve yükle. Başvurunun hangi aşamada olduğunu buradan izle.</p>
-              <Dugmeler kullanici={kullanici} />
+              <Dugmeler kullanici={kullanici} bekleniyor={bekleniyor} />
             </div>
             <Sahne ad="canta" className="buyuk-sahne" />
           </div>

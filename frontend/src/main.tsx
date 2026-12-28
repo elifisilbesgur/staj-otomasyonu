@@ -26,6 +26,7 @@ import { Rehber } from "./sayfalar/Rehber";
 import { StajGunleri } from "./sayfalar/StajGunleri";
 import { StajSonu } from "./sayfalar/StajSonu";
 import { Uyelik } from "./sayfalar/Uyelik";
+import { portaliOnceIste } from "./kancalar";
 import { hizmetCalisaniniKaydet } from "./telefon";
 import { ADRESLER, git, HERKESE_ACIK, incelemeNo, useAdres } from "./yonlendirme";
 import "./tema.css";
@@ -115,7 +116,13 @@ function Uygulama() {
   }
 
   // Oturum sorulurken (sunucu uykudan uyanıyorsa birkaç saniye) boş ekran yerine çerçeve çizilir.
-  if (yukleniyor) return <Cerceve kullanici={null} cikisYap={cikisYap} bekleniyor>{null}</Cerceve>;
+  if (yukleniyor) {
+    // Kime açık olduğu fark etmeyen sayfalar hemen çizilir; giriş düğmeleri oturum cevabı gelince görünür.
+    const hemen = adres === ADRESLER.portal ? <Portal kullanici={null} bekleniyor />
+      : adres === ADRESLER.formlar ? <Formlar />
+      : adres === ADRESLER.bizeUlasin ? <BizeUlasin /> : null;
+    return <Cerceve kullanici={null} cikisYap={cikisYap} bekleniyor>{hemen}</Cerceve>;
+  }
   if (baglantiHatasi) {
     return (
       <main id="icerik" className="ortala">
@@ -199,6 +206,8 @@ function Uygulama() {
 }
 
 hizmetCalisaniniKaydet();
+// Herkese açık sayfalarda ana sayfa bilgisi, oturum cevabı beklenmeden istenir.
+if (HERKESE_ACIK.includes(window.location.pathname)) portaliOnceIste();
 
 createRoot(document.getElementById("kok")!).render(
   <StrictMode>

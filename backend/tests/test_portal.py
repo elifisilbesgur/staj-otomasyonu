@@ -110,3 +110,10 @@ def test_gecersiz_duyuru(degisen):
 
 def test_olmayan_duyuru():
     assert baskan().put("/api/duyurular/99", json=DUYURU).status_code == 404
+
+def test_portal_vercel_onbellegine_uygun(istemci):
+    """Herkese aynı cevap: önbellek bir dakika tutar, süresi geçince eskisini verip arkada yeniler."""
+    basliklar = istemci.get("/api/portal").headers
+    assert basliklar["cache-control"] == "no-cache"      # tarayıcı eski duyuruyu göstermesin
+    onbellek = basliklar["vercel-cdn-cache-control"]
+    assert "s-maxage=60" in onbellek and "stale-while-revalidate" in onbellek

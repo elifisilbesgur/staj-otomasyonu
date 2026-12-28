@@ -126,12 +126,20 @@ export function useAdimKaydi(form: BasvuruFormu, adim: YaziliAdim, cevabiKoy: (c
 }
 
 /** Girişsiz sayfaların ortak verisi: başvuru dönemi, kurallar, duyurular. */
+// Açılışta oturum sorusuyla aynı anda başlatılan ilk portal isteği (main.tsx); ilk usePortal bunu kullanır.
+let onceIstenen: Promise<Portal> | null = null;
+export function portaliOnceIste(): void {
+  onceIstenen ??= portalGetir();
+}
+
 export function usePortal(): { veri: Portal | null; hata: string } {
   const [veri, setVeri] = useState<Portal | null>(null);
   const [hata, setHata] = useState("");
   useEffect(() => {
     let iptal = false;
-    portalGetir().then((v) => { if (!iptal) setVeri(v); }).catch((e) => { if (!iptal) setHata((e as Error).message); });
+    const istek = onceIstenen ?? portalGetir();
+    onceIstenen = null;
+    istek.then((v) => { if (!iptal) setVeri(v); }).catch((e) => { if (!iptal) setHata((e as Error).message); });
     return () => { iptal = true; };
   }, []);
   return { veri, hata };
