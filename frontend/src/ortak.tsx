@@ -7,7 +7,8 @@ import { useTema } from "./tema";
 import { useOkunmamis, Zil } from "./sayfalar/Bildirimler";
 import { ADRESLER, Bag, useAdres } from "./yonlendirme";
 import { Sahne, useAdresSahnesi, type SahneAdi } from "./sahne";
-import logo from "./resim/baun-logo.png";
+// public/ klasöründen gelir; index.html bunu sayfa açılırken önceden ister.
+const logo = "/baun-logo.webp";
 
 const TELEFON = "(max-width: 1100px)";
 
@@ -33,8 +34,11 @@ const basHarfler = (ad: string) => {
   return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toLocaleUpperCase("tr-TR");
 };
 
-/** Sayfa çerçevesi. kullanici yoksa menünün altında "Giriş yap" görünür. */
-export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanici | null; cikisYap: () => void; children: ReactNode }) {
+/** Sayfa çerçevesi. kullanici yoksa menünün altında "Giriş yap" görünür.
+ * bekleniyor: oturum bilgisi daha gelmedi; logo ve tema düğmesi çizilir, menü ve hesap alanı boş kalır. */
+export function Cerceve({ kullanici, cikisYap, children, bekleniyor = false }: {
+  kullanici: Kullanici | null; cikisYap: () => void; children: ReactNode; bekleniyor?: boolean;
+}) {
   const adres = useAdres();
   const [tema, temaDegistir] = useTema();
   const [acik, setAcik] = useState(false);
@@ -105,6 +109,7 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
           aria-label="Menü"
           aria-expanded={acik}
           aria-controls="yan-menu"
+          disabled={bekleniyor}
           onClick={() => setAcik(!acik)}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -118,7 +123,8 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
             <span className="marka-ust">Bilgisayar Mühendisliği</span>
           </div>
         </Bag>
-        <nav ref={yanMenu} id="yan-menu" className={acik ? "yan acik" : "yan"} aria-label="Ana menü">
+        <nav ref={yanMenu} id="yan-menu" className={`yan${acik ? " acik" : ""}${bekleniyor ? " bekliyor" : ""}`} aria-label="Ana menü"
+          aria-hidden={bekleniyor || undefined}>
           <MenuListesi ogeler={ogrenciye} secili={secili} etiket="Başvuru" />
           <MenuListesi ogeler={hocaya} secili={secili} etiket="Komisyon" />
           <MenuListesi ogeler={genel} secili={secili} />
@@ -146,7 +152,7 @@ export function Cerceve({ kullanici, cikisYap, children }: { kullanici: Kullanic
             </svg>
           </button>
           {kullanici && !kullanici.profil_eksik && <Zil sayi={okunmamis} />}
-          {kullanici ? (
+          {bekleniyor ? null : kullanici ? (
             <div className="ust-kimlik">
               <span className="basharf" aria-hidden="true">{basHarfler(gorunenAd)}</span>
               <div className="kimlik-yazi">

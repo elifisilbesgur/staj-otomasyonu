@@ -114,7 +114,8 @@ function Uygulama() {
     });
   }
 
-  if (yukleniyor) return null;
+  // Oturum sorulurken (sunucu uykudan uyanıyorsa birkaç saniye) boş ekran yerine çerçeve çizilir.
+  if (yukleniyor) return <Cerceve kullanici={null} cikisYap={cikisYap} bekleniyor>{null}</Cerceve>;
   if (baglantiHatasi) {
     return (
       <main id="icerik" className="ortala">

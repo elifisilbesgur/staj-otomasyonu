@@ -1,7 +1,7 @@
 // Giriş ekranının sağ paneli: çizgilerle çizilmiş bina, büyük "BAÜN" yazısı ve sistemin bölümleri.
 // Yalnızca görünüştür; telefonda gizlenir.
 
-import logo from "../resim/baun-logo.png";
+const logo = "/baun-logo.webp";
 
 type Nokta = [number, number];
 
