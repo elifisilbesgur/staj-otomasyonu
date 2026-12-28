@@ -14,8 +14,6 @@ from __future__ import annotations
 import io
 from dataclasses import dataclass
 
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -164,6 +162,9 @@ def donem_excel(db: Session, donem: Donem) -> bytes:
     """Üç sayfa: Kararlar (başvuru başına bir satır), Gerekçeler (madde başına bir satır), Eşleme."""
     basvurular = db.scalars(select(Basvuru).where(Basvuru.donem_id == donem.id)).all()
     basvurular = sorted(basvurular, key=lambda b: (b.ogrenci.ogrenci_no or "", b.id))
+    from openpyxl import Workbook   # ağır kütüphane; sunucu uyanırken yüklenmesin
+    from openpyxl.styles import Alignment, Font
+
     kitap = Workbook()
     kalin = Font(bold=True)
 

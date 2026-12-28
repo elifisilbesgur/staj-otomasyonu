@@ -1,0 +1,18 @@
+# Vercel'deki sunucu bir süre istek almayınca uyur; ilk ziyaretçi uyanmasını (3-4 sn) bekler.
+# Gündüz saatlerinde 10 dakikada bir sağlık adresine dokunup sunucuyu uyanık tutar.
+# Veritabanına dokunmaz (/api/saglik sorgu yapmaz), Neon'un ücretsiz kotası harcanmaz.
+name: Sunucuyu uyanık tut
+
+on:
+  schedule:
+    - cron: "*/10 4-21 * * *"   # 07:00-00:59 Türkiye saati
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dokun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: curl -fsS --max-time 30 -o /dev/null -w "%{http_code} %{time_total}s\n" https://staj-otomasyonu.vercel.app/api/saglik
