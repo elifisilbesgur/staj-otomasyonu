@@ -241,7 +241,9 @@ test("11: pazartesi dışında başlıyor; gerekçe istenir, sayılmayan günler
 
 test("bize ulaşın sayfası iletişim bilgilerini ve soru sor düğmesini gösteriyor", async ({ page }) => {
   await page.goto("/bize-ulasin");
-  await expect(page.getByText("Microsoft Teams üzerinden")).toBeVisible();
+  await expect(page.getByText("Yanıt bulunamazsa sorun staj komisyonuna gider.")).toBeVisible();
+  await expect(page.getByText("ornek.test")).toHaveCount(0);
+  await expect(page.getByText("Komisyon odası")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "E-posta adresleri" })).toBeVisible();
   await expect(page.getByRole("link", { name: "ceng@balikesir.edu.tr" })).toHaveAttribute("href", "mailto:ceng@balikesir.edu.tr");
   await expect(page.getByRole("link", { name: "mfstaj@balikesir.edu.tr" })).toBeVisible();

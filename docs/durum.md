@@ -1017,7 +1017,7 @@ Girişsiz: `/` (ana sayfa), `/staj-rehberi`, `/belgeler`.
 
 - Teams notu, "E-posta adresleri" kartı (staj soruları, bölüm, SGK) ve "Telefon ve adres" kartı (bölüm telefonu, santral, komisyon odası, adres), altta "Soru sor" düğmesi (soru-cevap sayfasına gider).
 - Bölüm e-postası, telefonu ve adresi ceng.balikesir.edu.tr/iletisim'den; değerler `frontend/src/bilgiler.ts` içinde `ILETISIM`.
-- **Yayından önce:** `ILETISIM.eposta` (staj soruları) ve `ILETISIM.oda` hâlâ örnek değer; komisyonun gerçek adresi ve odası yazılmalı.
+- 31 Aralık 2026: hocanın bilgi sayfasındaki gibi örnek komisyon e-postası ve oda satırı kaldırıldı; staj soruları Soru-cevap bölümüne yönlenir, Teams notu da kalktı.
 - e2e: yeni senaryo "bize ulaşın sayfası …" eklendi.
 
 Commit önerisi: `Bize ulaşın sayfası: e-posta, telefon, adres kartları ve soru sor düğmesi`
