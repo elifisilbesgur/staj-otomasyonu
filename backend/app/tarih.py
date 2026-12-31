@@ -140,6 +140,16 @@ def gec_basvuru_mu(baslangic: date, basvuru_gunu: date, en_az_gun: int) -> bool:
     return basvuru_gunu > basvuru_son_gunu(baslangic, en_az_gun)
 
 
+def ayin_son_gununden_sonra_mi(basvuru_gunu: date, son_gun: int | None) -> bool:
+    """Dönem içi staj başvurusu her ayın son_gun'üne kadar (o gün dahil) yapılır; sonrası geçtir."""
+    return son_gun is not None and basvuru_gunu.day > son_gun
+
+
+def ayin_son_gunu_uyarisi(basvuru_gunu: date, son_gun: int) -> str:
+    return (f"Dönem içi staj başvurusu her ayın {son_gun}. gününe kadar yapılır. Bu başvurunun günü "
+            f"{okunur_tarih(basvuru_gunu)}; geç teslim sayılır, kararı komisyon verir.")
+
+
 # --- Başlangıç kontrolleri ---------------------------------------------------
 
 

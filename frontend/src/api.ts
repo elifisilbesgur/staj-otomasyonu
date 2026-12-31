@@ -155,6 +155,8 @@ export type StajGunleri = {
   /** Yazılan gün sayısı kurala uymuyorsa açıklaması; bu durumda kaydedilemez */
   gun_sayisi_sorunu: string | null;
   gerekce_gerekli: boolean;
+  /** Bir bölümü kabul edilmeyen stajın eksik günleri; öğrenci bu sayılarla da başvurabilir */
+  tamamlanacak_gunler: number[];
   gunler: TakvimGunu[];
   /** Başlangıç ile bitiş arasında sayılmayan günler, nedenine göre */
   sayilmayanlar: { neden: SayilmamaNedeni; baslik: string; gunler: { tarih: string; ad: string | null }[] }[];

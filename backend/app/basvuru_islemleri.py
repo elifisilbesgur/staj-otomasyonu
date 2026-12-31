@@ -40,6 +40,8 @@ from app.tarih import (
     basvuru_son_gunu,
     bitis_hesapla,
     donem_ici_baslangic_kontrol,
+    ayin_son_gunu_uyarisi,
+    ayin_son_gununden_sonra_mi,
     gec_basvuru_mu,
     gerekce_gecerli_mi,
     ilk_staj_gunu,
@@ -184,12 +186,31 @@ class StajGunleri:
     gun_sayisi_sorunu: str | None  # yazılan gün sayısı kurala uymuyorsa açıklaması
 
 
+def tamamlanacak_gunler(db: Session, ogrenci_id: int, kacinci_staj: int | None = None,
+                        haric_id: int | None = None) -> frozenset[int]:
+    """Bir bölümü kabul edilmeyen stajın eksik iş günleri. Bölümün sayfası: eksik günler tamamlanırken
+    tam staj (ve en az 10 gün) şartı aranmaz. Aynı staj sonradan kabul edildiyse tamamlanacak gün kalmaz."""
+    sorgu = select(Basvuru).where(Basvuru.ogrenci_id == ogrenci_id)
+    if kacinci_staj is not None:
+        sorgu = sorgu.where(Basvuru.kacinci_staj == kacinci_staj)
+    if haric_id is not None:
+        sorgu = sorgu.where(Basvuru.id != haric_id)
+    basvurular = db.scalars(sorgu).all()
+    tamamlanan = {b.kacinci_staj for b in basvurular if b.durum == BasvuruDurumu.tamamlandi.value}
+    return frozenset(
+        b.gun_sayisi - b.staj_sonu.kabul_gun for b in basvurular
+        if b.durum == BasvuruDurumu.basarisiz.value and b.kacinci_staj not in tamamlanan
+        and b.staj_sonu is not None and b.staj_sonu.kabul_gun and 0 < b.staj_sonu.kabul_gun < b.gun_sayisi)
+
+
 def gunleri_hesapla(db: Session, donem: Donem, baslangic: date, cumartesi: bool,
-                    isaretli_gunler: list[int] | None = None, gun_sayisi: int | None = None) -> StajGunleri:
+                    isaretli_gunler: list[int] | None = None, gun_sayisi: int | None = None,
+                    tamamlama: frozenset[int] = frozenset()) -> StajGunleri:
     """Başlangıç gününü kurallara göre kontrol eder, bitişi hesaplar.
 
     Hafta sonu, tatil, bütünleme bitmeden başlangıç gibi gerekçeyle de aşılamayan durumlarda hata
-    verir; hata uygun ilk günü söyler. gun_sayisi verilmezse kuraldaki süre alınır.
+    verir; hata uygun ilk günü söyler. gun_sayisi verilmezse kuraldaki süre alınır. tamamlama: öğrencinin
+    eksik kalan günleri; bu sayılarla da başvurabilir.
     """
     _isaretli_gunleri_denetle(db, donem, isaretli_gunler, cumartesi)
     kural = ayarlar.deger(db, donem.id, "staj_suresi_is_gunu")
@@ -217,14 +238,17 @@ def gunleri_hesapla(db: Session, donem: Donem, baslangic: date, cumartesi: bool,
         raise IsKuraliHatasi(422, str(e)) from None
     return StajGunleri(
         bitis, gun_sayisi, baslangic.weekday() != ilk_staj_gunu(gunler),
-        None if gun_sayisi == kural else
-        f"Bir staj {kural} iş günüdür. {gun_sayisi} günle başvuru kaydedilemez.")
+        None if gun_sayisi == kural or gun_sayisi in tamamlama else
+        f"Bir staj {kural} iş günüdür. {gun_sayisi} günle başvuru kaydedilemez." + (
+            f" Eksik günlerini tamamlıyorsan {' ya da '.join(str(g) for g in sorted(tamamlama))} gün yazabilirsin."
+            if tamamlama else ""))
 
 
 def _gunleri_dogrula(db: Session, donem: Donem, baslangic: date, cumartesi: bool, isaretli_gunler: list[int] | None,
-                     gun_sayisi: int | None, gerekce: str | None) -> tuple[StajGunleri, str | None]:
+                     gun_sayisi: int | None, gerekce: str | None,
+                     tamamlama: frozenset[int] = frozenset()) -> tuple[StajGunleri, str | None]:
     """Kaydedilecek günler ve gerekçe. Önerilen günde başlayan stajda gerekçe saklanmaz."""
-    gunler = gunleri_hesapla(db, donem, baslangic, cumartesi, isaretli_gunler, gun_sayisi)
+    gunler = gunleri_hesapla(db, donem, baslangic, cumartesi, isaretli_gunler, gun_sayisi, tamamlama)
     if gunler.gun_sayisi_sorunu:
         raise IsKuraliHatasi(422, gunler.gun_sayisi_sorunu, {"kod": "gun_sayisi"})
     if not gunler.gerekce_gerekli:
@@ -264,7 +288,8 @@ def basvuru_olustur(
         raise IsKuraliHatasi(409, "Önce ad soyad, öğrenci numarası ve telefon bilgilerini doldur.")
     donem = donem_bul(db, staj_turu, baslangic.year)
     _kacinci_kontrol(db, donem, kacinci_staj)
-    gunler, gerekce = _gunleri_dogrula(db, donem, baslangic, cumartesi, isaretli_gunler, gun_sayisi, gerekce)
+    gunler, gerekce = _gunleri_dogrula(db, donem, baslangic, cumartesi, isaretli_gunler, gun_sayisi, gerekce,
+                                       tamamlanacak_gunler(db, ogrenci.id, kacinci_staj))
     basvuru = Basvuru(
         donem_id=donem.id, ogrenci_id=ogrenci.id, staj_turu=staj_turu, kacinci_staj=kacinci_staj,
         baslangic=baslangic, bitis=gunler.bitis, gun_sayisi=gunler.gun_sayisi, baslangic_gerekcesi=gerekce,
@@ -317,13 +342,24 @@ def _kural_acik(db: Session, donem_id: int, no: int) -> bool:
     return madde is not None and (madde.acik or madde.sabit)
 
 
+def ayin_son_gunu(db: Session, donem: Donem) -> int | None:
+    """Dönem içi stajda ayın kaçına kadar başvurulur; yaz stajında ve ayar kapalıysa None."""
+    if donem.staj_turu != StajTuru.donem_ici:
+        return None
+    return ayarlar.deger_ya_da_varsayilan(db, donem.id, "donem_ici_ayin_son_gunu")
+
+
 def sure_uyarisi(db: Session, donem: Donem, baslangic: date, basvuru_gunu: date) -> str | None:
     """Başvuru geç kaldıysa öğrencinin göreceği açıklama; zamanındaysa None."""
+    parcalar = []
     en_az = ayarlar.deger(db, donem.id, "teslim_en_az_gun_once")
-    if not _kural_acik(db, donem.id, 54) or not gec_basvuru_mu(baslangic, basvuru_gunu, en_az):
-        return None
-    return (f"Başvuru, staj başlamadan en az {en_az} gün önce yapılmalı. {okunur_tarih(baslangic)} günü başlayan "
-            f"staj için son gün {okunur_tarih(basvuru_son_gunu(baslangic, en_az))} idi.")
+    if _kural_acik(db, donem.id, 54) and gec_basvuru_mu(baslangic, basvuru_gunu, en_az):
+        parcalar.append(f"Başvuru, staj başlamadan en az {en_az} gün önce yapılmalı. {okunur_tarih(baslangic)} günü "
+                        f"başlayan staj için son gün {okunur_tarih(basvuru_son_gunu(baslangic, en_az))} idi.")
+    son_gun = ayin_son_gunu(db, donem)
+    if ayin_son_gununden_sonra_mi(basvuru_gunu, son_gun):
+        parcalar.append(ayin_son_gunu_uyarisi(basvuru_gunu, son_gun))
+    return " ".join(parcalar) or None
 
 
 def basvuru_sure_uyarisi(db: Session, basvuru: Basvuru) -> str | None:
@@ -377,7 +413,8 @@ def gunleri_degistir(
     if baslangic.year != donem.yil or staj_turu != donem.staj_turu.value:
         donem = donem_bul(db, staj_turu, baslangic.year)
     _kacinci_kontrol(db, donem, kacinci_staj)
-    gunler, gerekce = _gunleri_dogrula(db, donem, baslangic, cumartesi, isaretli_gunler, gun_sayisi, gerekce)
+    gunler, gerekce = _gunleri_dogrula(db, donem, baslangic, cumartesi, isaretli_gunler, gun_sayisi, gerekce,
+                                       tamamlanacak_gunler(db, ogrenci.id, kacinci_staj, haric_id=basvuru.id))
     eski = f"{basvuru.baslangic.isoformat()} {basvuru.bitis.isoformat()} cmt:{basvuru.cumartesi}"
     basvuru.donem_id, basvuru.staj_turu, basvuru.kacinci_staj = donem.id, staj_turu, kacinci_staj
     basvuru.isaretli_gunler = _sirali(isaretli_gunler)
@@ -679,7 +716,7 @@ def _baglam(db: Session, basvuru: Basvuru, ek1, ek2, onay) -> Baglam:
         baslangic_gerekcesi=basvuru.baslangic_gerekcesi,
         cakisan_basvurular=[(d.baslangic, d.bitis) for d in digerleri
                             if d.baslangic <= basvuru.bitis and basvuru.baslangic <= d.bitis],
-        gun_sayisi=ayarlar.deger(db, donem.id, "staj_suresi_is_gunu"),
+        gun_sayisi=basvuru.gun_sayisi,
         form_surumleri=ayarlar.deger(db, donem.id, "form_surumleri") or {},
         ek2_istenir_mi=ayarlar.acik_mi(db, donem.id, "ek2"),
         net_asgari_ucret=None if asgari in (None, "") else float(asgari),
@@ -687,6 +724,7 @@ def _baglam(db: Session, basvuru: Basvuru, ek1, ek2, onay) -> Baglam:
         onay_kutusu_acik=ayarlar.acik_mi(db, donem.id, "ek3_onay_kutusu"),
         gecerli_onay=onay is not None,
         teslim_en_az_gun=ayarlar.deger(db, donem.id, "teslim_en_az_gun_once"),
+        ayin_son_gunu=ayin_son_gunu(db, donem),
         pdf_resimleri=resimler,
         tekrar_eden_resimler=tekrarlar,
         yuklenen_turler=frozenset(gecerli_belgeler(basvuru)),

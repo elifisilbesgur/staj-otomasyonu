@@ -55,6 +55,8 @@ from app.tarih import (
     basvuru_zamani_kontrol,
     bitis_hesapla,
     donem_ici_baslangic_kontrol,
+    ayin_son_gunu_uyarisi,
+    ayin_son_gununden_sonra_mi,
     gec_basvuru_mu,
     gerekce_gecerli_mi,
     ilk_staj_gunu,
@@ -178,6 +180,7 @@ class Baglam:
     onay_kutusu_acik: bool = True
     gecerli_onay: bool = False
     teslim_en_az_gun: int = 10
+    ayin_son_gunu: int | None = None           # dönem içi stajda başvuru her ayın bu gününe kadar
     # Kapalı şart (vlog, EK-2 ...) yüzünden duran kontroller
     sartla_duran: frozenset[int] = frozenset()
     # PDF incelemesi, belge türüne göre: ayrı eklenmiş resim sayısı ve başka öğrencide de bulunanlar
@@ -1001,6 +1004,8 @@ class Kontrolcu:
                 f"yapılmadı. Son gün {okunur_tarih(basvuru_son_gunu(b.baslangic, b.teslim_en_az_gun))} idi. "
                 "Staj geçersiz sayılabilir."
             ), self._ref("EK-1", TESLIM_GUNU))
+        if ayin_son_gununden_sonra_mi(gun, b.ayin_son_gunu):
+            self._hocaya(54, ayin_son_gunu_uyarisi(gun, b.ayin_son_gunu), self._ref("EK-1", TESLIM_GUNU))
 
     def k55_gun_sayisi(self) -> None:
         ek1 = self.b.ek1

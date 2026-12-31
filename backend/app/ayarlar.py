@@ -31,7 +31,7 @@ VARSAYILAN_AYARLAR: list[tuple[str, Any, bool]] = [
     ("staj_suresi_is_gunu", 20, True),
     ("donem_ici_haftalik_en_az_gun", 3, True),
     # Açıksa arife ve 28 Ekim tam staj günü sayılır, kapalıysa sayılmaz
-    ("yarim_gun_sayilir", None, False),
+    ("yarim_gun_sayilir", None, True),
     # Başvuru dönemi
     # Öğrenciye yazılan son günden sonra sistem kaç gün daha açık kalır (15 Temmuz yazar, 16'sında da alır)
     ("kapanis_ek_gun", 1, True),
@@ -41,6 +41,8 @@ VARSAYILAN_AYARLAR: list[tuple[str, Any, bool]] = [
     ("en_buyuk_dosya_mb", 10, True),
     # Başvuru staj başlangıcından en az bu kadar takvim günü önce yapılmalı; geç kalan uyarılır (54. kontrol)
     ("teslim_en_az_gun_once", 10, True),
+    # Dönem içi staj başvurusu her ayın bu gününe kadar (o gün dahil); sonra gelen "geç" sayılır, karar komisyonda
+    ("donem_ici_ayin_son_gunu", 10, True),
     # İptal ve tarih değişikliği talebi staj başlangıcından en az bu kadar gün önce; geç talep komisyona işaretlenir
     ("talep_en_az_gun_once", 5, True),
     # Güncel form sürümleri (4. bölüm)
@@ -94,6 +96,14 @@ def varsayilanlari_yaz(db: Session, donem: Donem) -> None:
 
 def deger(db: Session, donem_id: int, ad: str) -> Any:
     return _ayar(db, donem_id, ad).deger
+
+
+def deger_ya_da_varsayilan(db: Session, donem_id: int, ad: str) -> Any:
+    """Sonradan eklenen ayar: dönemde henüz yazılmadıysa bugünkü varsayılan değeri döner."""
+    ayar = db.scalar(select(Ayar).where(Ayar.donem_id == donem_id, Ayar.ad == ad))
+    if ayar is not None:
+        return ayar.deger if ayar.acik else None
+    return next(d for a, d, _ in VARSAYILAN_AYARLAR if a == ad)
 
 
 def acik_mi(db: Session, donem_id: int, ad: str) -> bool:

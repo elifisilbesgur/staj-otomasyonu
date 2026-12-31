@@ -12,7 +12,7 @@ const DURUM_ACIKLAMASI: Record<string, string> = {
   komisyonda: "Hocan henüz incelemeye almadı.",
   incelemede: "Hocan başvurunu inceliyor. Karar verilene kadar geri çekemez ve değiştiremezsin.",
   duzeltme_istendi: "Hocan bir düzeltme istedi. Ana sayfadan neyin düzeltileceğine bakabilirsin.",
-  onaylandi: "Başvurun onaylandı. Listen staj bürosuna gönderilecek.",
+  onaylandi: "Başvurun onaylandı. Listen staj bürosuna gönderilecek. Kabul formunun ıslak imzalı ve kaşeli aslını bölüm sekreterliğine ver.",
   buroda: "Başvurun onaylandı ve staj bürosuna iletildi. Büro SGK girişini yapınca durumun \"Stajda\" olur.",
   stajda: "SGK girişin yapıldı. İyi stajlar!",
   reddedildi: "Başvurun reddedildi.",

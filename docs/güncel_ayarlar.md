@@ -2,6 +2,8 @@
 
 Staj otomasyonu, Balıkesir Üniversitesi Bilgisayar Mühendisliği. Son güncelleme: 24 Aralık 2026, 17. sürüm.
 
+**31 Aralık 2026 (18. sürüm):** Hocanın bilgi sayfası (staj.civa.gen.tr/bilgi) geldi, dört kural ona göre değişti: yarım günler tam iş günü sayılır; dönem içi başvuru ayın 10'undan sonra gelirse "geç teslim" olur, karar komisyonda; kısmen kabul edilen stajın eksik günleri kısa bir başvuruyla tamamlanır; kabul formunun ıslak imzalı aslı onaydan sonra bölüm sekreterliğine verilir.
+
 **24 Aralık 2026 (17. sürüm):** Kişisel veri içeren işler (form okuma, imza/kaşe kontrolü) yerel modelde; soru-cevap ve sohbet bulutta kalabilir (9. bölüm).
 
 **24 Aralık 2026 (16. sürüm):** Staj sohbeti (chatbot) eklendi (9. bölüm).
@@ -48,7 +50,7 @@ Bu kurallardan çıkan sonuçlar:
 | Gün sayısı | Öğrenci yazar, bitişi sistem hesaplar; stajın süresinden farklı bir sayı kaydedilmez | Karar (23 Aralık 2026) |
 | Cumartesi | İşyeri çalışıyorsa sayılır, sicil fişine de yazılır | Karar |
 | Pazar ve resmi tatil | Sayılmaz | Karar |
-| Tatil öncesi yarım gün (arife, 28 Ekim) | Sayılmaz; panelden değişir | Karar (23 Aralık 2026) |
+| Tatil öncesi yarım gün (arife, 28 Ekim) | Tam iş günü sayılır; panelden değişir | Hocanın sayfası (31 Aralık 2026) |
 | Dönem içi stajda haftalık en az gün | 3 | Karar |
 
 Öğrenci, sayılmayan günleri nedenleriyle görür: resmî tatil (adıyla), yarım gün, cumartesi (beyan edilmediyse), çalışmadığı gün, pazar.
@@ -66,7 +68,7 @@ Bu kurallardan çıkan sonuçlar:
 | Hangi gün sayılır | Öğrencinin başvuruyu ilk gönderdiği gün; düzeltip yeniden göndermek süreyi baştan başlatmaz | Karar |
 | Geç kalan öğrenci | Başvurabilir, "Stajınız geçersiz sayılabilir" uyarısını görür | Karar |
 | Staj başladıktan sonra | Başvuru alınmaz | Karar |
-| Dönem içi staj başvurusu | Açılış ve kapanış günü yok; yaz stajındaki 10 gün kuralı, uyarı ve esnetme aynen geçerli. Bölüm sayfasındaki "her ayın 10'una kadar" kuralı uygulanmaz | Karar (23 Aralık 2026) |
+| Dönem içi staj başvurusu | Her ayın 10'una kadar (10'u dahil). Sonra gönderilen başvuru durmaz: öğrenci "Geç teslim et" düğmesini görür, başvuru komisyona geç olarak işaretli gider, karar komisyonda. Yaz stajındaki 10 gün kuralı da geçerli | Hocanın sayfası (31 Aralık 2026) |
 
 **Komisyonun yetkileri (öğrenci ekranında görünmez):**
 
@@ -76,7 +78,7 @@ Bu kurallardan çıkan sonuçlar:
 
 **Örnek:** 5 Temmuz'da başlayan staj için uyarısız son gün 25 Haziran'dır. 26 Haziran - 4 Temmuz arasında uyarıyla başvurulur, 5 Temmuz'da artık başvurulamaz.
 
-**Dönem içi staj:** Haftada en az 3 gün seçilir, yalnız seçilen günler sayılır, resmî tatiller sayılmaz; toplam yine 20 iş günüdür. Öğrenci bu günlerde devam zorunluluğu olan dersi olmadığını beyan eder. Ders, sınav ve yaz okulu döneminde yapılabilir. Örnek: 1 Mart 2027'de başlayıp pazartesi, salı, çarşamba çalışan öğrencinin stajı 20 Nisan 2027'de biter. **Karar** (23 Aralık 2026)
+**Dönem içi staj:** Haftada en az 3 gün seçilir, yalnız seçilen günler sayılır, resmî tatiller sayılmaz; toplam yine 20 iş günüdür. Öğrenci bu günlerde devam zorunluluğu olan dersi olmadığını beyan eder. Ders, sınav ve yaz okulu döneminde yapılabilir. Örnek: 1 Mart 2027'de başlayıp pazartesi, salı, çarşamba çalışan öğrencinin stajı 19 Nisan 2027'de biter (8 Mart yarım günü sayılır). **Karar** (23 Aralık 2026)
 
 **Dönem içi stajda öğrencinin durumu (hocanın isteği):** Yaz stajında sorulmaz. **Karar** (23 Aralık 2026)
 
@@ -114,7 +116,7 @@ Yaz stajında son teslim günü bütün öğrencilerde aynıdır: güz yarıyıl
 | EK-3 (Excel) | Sistem doldurur, öğrenci onaylar | Herkes, başvuruda | - |
 | Banka dekontu | Öğrenci yükler | EK-2 verenler, staj bitiminde | - |
 | Staj defteri (tek PDF) ve vlog bağlantısı | Öğrenci yükler | Herkes, 11. bölümdeki teslim süresinde | Bölümün kapak ve sayfa şablonu |
-| Islak imzalı başvuru belgesi | Öğrenci elden verir | Herkes, staj sonunda | - |
+| Islak imzalı başvuru belgesi (kabul formunun aslı) | Öğrenci bölüm sekreterliğine verir | Herkes, onaydan sonra | - |
 | Sicil fişi | İşyeri doldurur, öğrenci kapalı zarfla elden verir, komisyon notları yazar | Herkes, teslim süresinde | 15.02.2023 |
 
 Eski form kontrolü, formun sağ üstündeki doküman no ve revizyon bilgisinden yapılır. **EK-1'de iki sürüm geçerlidir** (hocanın 25. kuralı): ilk sürüm (Rev 00, revizyon tarihi boş) ve güncel sürüm (Rev 01, 08.07.2026). Doküman no KDYS.FR.0296, ilk yayın 19.03.2025, sayfa 1/1. İki sürümün değerleri karışmışsa (Rev 00 ve elle yazılmış revizyon tarihi gibi) ya da bir alan farklıysa yanlıştır. **Karar** (18 Aralık 2026)
@@ -463,7 +465,7 @@ Kuralların hepsi karara bağlandı. Yalnızca şunlar ileride değişebilir:
 |---|---|---|
 | Vlog | Açık | Komisyon kaldırırsa |
 | Sicil fişi geçme sınırı | Ortalama 2, yalnızca uyarı | Hoca başka bir sınır söyleyince |
-| Red edilen günlerin tekrarı | Tam staj başvurusu | Hoca kısa staja izin verirse |
+| Red edilen günlerin tekrarı | Eksik gün sayısıyla kısa başvuru (10 gün şartı aranmaz) | Hocanın sayfası (31 Aralık 2026) |
 | Net asgari ücret | Girilmedi | Güncel tutar panele yazılınca; o zamana kadar 31 numaralı kontrol hocaya düşer |
 | Yerel yapay zeka modeli | Gemini kullanılıyor | Hocanın kuralına göre yerel modele geçilince |
 | Tablo | 3. sürümde | Hocanın kuralları tabloya işlenince |
