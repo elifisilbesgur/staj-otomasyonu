@@ -1,8 +1,5 @@
-// Sayfalarda görünen ve sonradan doldurulacak bilgiler. Değerler uydurmadır.
+// Sayfalarda görünen bilgiler.
 export const ILETISIM = {
-  /** Staj komisyonunun yazışma adresi; yayına almadan önce gerçek adres yazılır. */
-  eposta: "staj.komisyonu@ornek.test",
-  oda: "Mühendislik Fakültesi, A Blok, Oda 000",
   /** Bölümün genel adresi ve telefonu (ceng.balikesir.edu.tr/iletisim) */
   bolumEposta: "ceng@balikesir.edu.tr",
   bolumTelefon: "+90 266 612 11 94",

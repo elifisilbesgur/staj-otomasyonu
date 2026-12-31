@@ -1,4 +1,4 @@
-// Staj komisyonunun ve bölümün iletişim bilgileri. Değerler bilgiler.ts'ten gelir.
+// Bölümün iletişim bilgileri; staj soruları Soru-cevap bölümüne yönlenir (hocanın bilgi sayfası gibi). Değerler bilgiler.ts'ten gelir.
 import { ILETISIM, SGK_EPOSTA } from "../bilgiler";
 import { Kutu, SayfaBasi } from "../ortak";
 import { ADRESLER, Bag } from "../yonlendirme";
@@ -8,18 +8,15 @@ const telefonBagi = (t: string) => `tel:${t.replace(/[^\d+]/g, "")}`;
 export function BizeUlasin() {
   return (
     <>
-      <SayfaBasi baslik="Bize ulaşın">Staj komisyonuna Teams'ten ya da e-postayla yazabilir, bölüme uğrayabilirsin.</SayfaBasi>
+      <SayfaBasi baslik="Bize ulaşın">Staj sorularını Soru-cevap bölümünden sorabilir, bölüme yazabilir ya da uğrayabilirsin.</SayfaBasi>
 
-      <Kutu renk="bilgi">Staj soruların için Microsoft Teams üzerinden komisyona yazabilirsin.</Kutu>
+      <Kutu renk="bilgi" baslik="Staj kuralları ve başvurular">
+        <p>Sisteme girip <Bag href={ADRESLER.soruCevap}>Soru-cevap</Bag> bölümünden sor. Yanıt bulunamazsa sorun staj komisyonuna gider.</p>
+      </Kutu>
 
       <div className="kart">
         <h2>E-posta adresleri</h2>
         <dl className="ozet iletisim">
-          <div>
-            <dt>Staj soruları</dt>
-            <dd><a href={`mailto:${ILETISIM.eposta}`}>{ILETISIM.eposta}</a></dd>
-            <dd className="aciklama">Teams'ten yanıt alamazsan bu adrese yazabilirsin.</dd>
-          </div>
           <div>
             <dt>Bölüm</dt>
             <dd><a href={`mailto:${ILETISIM.bolumEposta}`}>{ILETISIM.bolumEposta}</a></dd>
@@ -43,10 +40,6 @@ export function BizeUlasin() {
           <div>
             <dt>Üniversite santrali</dt>
             <dd><a href={telefonBagi(ILETISIM.santral)}>{ILETISIM.santral}</a></dd>
-          </div>
-          <div>
-            <dt>Komisyon odası</dt>
-            <dd>{ILETISIM.oda}</dd>
           </div>
           <div>
             <dt>Adres</dt>
