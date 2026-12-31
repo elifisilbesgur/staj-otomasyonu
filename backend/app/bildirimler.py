@@ -42,7 +42,8 @@ METINLER = {
     BasvuruDurumu.duzeltme_istendi: (
         "Hocan düzeltme istedi",
         "Hocanın notunu oku, istenen kısmı düzelt ve başvurunu yeniden gönder."),
-    BasvuruDurumu.onaylandi: ("Başvurun onaylandı", "Listen staj bürosuna gönderilecek."),
+    BasvuruDurumu.onaylandi: ("Başvurun onaylandı", "Listen staj bürosuna gönderilecek. Kabul formunun ıslak imzalı ve kaşeli aslını "
+                                  "bölüm sekreterliğine ver."),
     BasvuruDurumu.reddedildi: ("Başvurun reddedildi", "Ret gerekçesi başvurunun sayfasında yazıyor."),
     BasvuruDurumu.eksik_var: (
         "Başvurun sana geri döndü",

@@ -53,7 +53,8 @@ def _yeni_gunler(db: Session, basvuru: Basvuru, baslangic: date | None, gerekce:
     if baslangic.year != donem.yil:
         raise IsKuraliHatasi(422, f"Tarih yalnızca {donem.yil} yılı içinde değişir. Başka bir yıl için iptal isteyip "
                                   "yeni başvuru yap.")
-    gunler = gunleri_hesapla(db, donem, baslangic, basvuru.cumartesi, basvuru.isaretli_gunler, basvuru.gun_sayisi)
+    gunler = gunleri_hesapla(db, donem, baslangic, basvuru.cumartesi, basvuru.isaretli_gunler, basvuru.gun_sayisi,
+                              frozenset({basvuru.gun_sayisi}))
     if gunler.gerekce_gerekli and not gerekce_gecerli_mi(gerekce):
         raise IsKuraliHatasi(422, "Yeni tarih önerilen günde değil. Neden o gün başlayacağını en az iki kelimeyle "
                                   "açıkla.", {"kod": "gerekce_gerekli"})

@@ -129,6 +129,7 @@ function Tarihler({ veri }: { veri: AdimVerisi }) {
 
   const gerekceGerekli = onizleme.gunler?.gerekce_gerekli ?? false;
   const gunSorunu = onizleme.gunler?.gun_sayisi_sorunu ?? null;
+  const tamamlama = onizleme.gunler?.tamamlanacak_gunler ?? [];
   const ilkGun = isaretli.length ? STAJ_GUNLERI[isaretli[0]].toLocaleLowerCase("tr") : "";
 
   function turSec(yeni: StajTuru) {
@@ -186,7 +187,8 @@ function Tarihler({ veri }: { veri: AdimVerisi }) {
       <input type="text" inputMode="numeric" maxLength={2} value={gunSayisi} disabled={kilitli} aria-invalid={gunSorunu !== null || !gunSayisiYazildi}
         aria-describedby="gun-sayisi-ipucu" onChange={(e) => setGunSayisi(e.target.value.replace(/\D/g, ""))} />
       <span id="gun-sayisi-ipucu" className={gunSorunu ? "hata-yazi" : "ipucu"}>
-        {gunSorunu ?? `Bölümde bir staj ${donem?.gun_sayisi ?? 20} iş günüdür.`}
+        {gunSorunu ?? `Bölümde bir staj ${donem?.gun_sayisi ?? 20} iş günüdür.${tamamlama.length
+          ? ` Kabul edilmeyen günlerini tamamlıyorsan ${tamamlama.join(" ya da ")} gün yazabilirsin.` : ""}`}
       </span>
     </label>
   );

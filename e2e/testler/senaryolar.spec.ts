@@ -723,7 +723,7 @@ test.describe("komisyon üyesi", () => {
     const tatiller = page.getByRole("region", { name: "Resmî tatiller" });
     const cubuk = page.getByRole("region", { name: "Kaydedilmemiş değişiklik" });
     await expect(tatiller.getByLabel("Tatil yılı")).toHaveValue("2027");
-    await expect(tatiller.getByRole("switch", { name: /Yarım günleri/ })).not.toBeChecked();
+    await expect(tatiller.getByRole("switch", { name: /Yarım günleri/ })).toBeChecked();
     await tatiller.getByLabel("Tarih").fill("2027-07-22");
     await tatiller.getByLabel("Tatilin adı").fill("Deneme tatili");
     await tatiller.getByRole("button", { name: "Tatili kaydet…" }).click();

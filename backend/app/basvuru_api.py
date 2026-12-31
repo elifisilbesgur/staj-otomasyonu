@@ -134,14 +134,15 @@ def basvuru_donemi(
 def staj_gunleri(
     baslangic: date, cumartesi: bool = False, staj_turu: str = "yaz",
     gun: list[int] | None = Query(default=None), gun_sayisi: int | None = None,
-    _: Kullanici = Depends(gecerli_kullanici), db: Session = Depends(db_oturumu),
+    kullanici: Kullanici = Depends(gecerli_kullanici), db: Session = Depends(db_oturumu),
 ) -> dict:
     """Seçilen başlangıçla bitişi ve takvimdeki her günün sayılıp sayılmadığını, sayılmıyorsa nedenini gösterir.
     gun: dönem içi stajda işaretlenen günler (0 pazartesi ... 5 cumartesi)."""
     isaretli = (gun or []) if staj_turu == "donem_ici" else None
     try:
         donem = bi.donem_bul(db, staj_turu, baslangic.year)
-        sonuc = bi.gunleri_hesapla(db, donem, baslangic, cumartesi, isaretli, gun_sayisi)
+        tamamlama = bi.tamamlanacak_gunler(db, kullanici.id)
+        sonuc = bi.gunleri_hesapla(db, donem, baslangic, cumartesi, isaretli, gun_sayisi, tamamlama)
     except bi.IsKuraliHatasi as e:
         raise _hata(e)
     bitis = sonuc.bitis
@@ -162,7 +163,7 @@ def staj_gunleri(
         gun += timedelta(days=1)
     return {"baslangic": baslangic, "bitis": bitis, "cumartesi": cumartesi,
             "gun_sayisi": sonuc.gun_sayisi, "gun_sayisi_sorunu": sonuc.gun_sayisi_sorunu,
-            "gerekce_gerekli": sonuc.gerekce_gerekli, "gunler": gunler,
+            "gerekce_gerekli": sonuc.gerekce_gerekli, "tamamlanacak_gunler": sorted(tamamlama), "gunler": gunler,
             "sayilmayanlar": [{"neden": n, "baslik": SAYILMAMA_NEDENLERI[n], "gunler": g}
                               for n, g in sayilmayanlar.items() if g],
             "sure_uyarisi": bi.sure_uyarisi(db, donem, baslangic, saat.bugun())}

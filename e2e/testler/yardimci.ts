@@ -136,7 +136,7 @@ export async function onaylaVeGonder(page: Page) {
   await kutu.click();
   await expect(kutu).toBeChecked();
   await expect(kutu).toBeDisabled();
-  const gonder = page.getByRole("button", { name: "Başvuruyu gönder" });
+  const gonder = page.getByRole("button", { name: /^(Başvuruyu gönder|Geç teslim et)$/ });
   await expect(gonder).toBeEnabled();
   await gonder.click();
   await expect(page).toHaveURL(/\/basvurum\/sonuc$/);

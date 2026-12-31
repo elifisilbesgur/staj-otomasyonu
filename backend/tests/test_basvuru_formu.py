@@ -321,10 +321,10 @@ def test_donem_ici_kurallari():
 
 
 def test_donem_ici_gunleri_ornegi():
-    """1 Mart 2027'de başlayan, pazartesi-salı-çarşamba stajı tatiller atlanınca 20 Nisan'da biter."""
+    """1 Mart 2027'de başlayan, pazartesi-salı-çarşamba stajı tatiller atlanınca 19 Nisan'da biter (yarım gün sayılır)."""
     saat.bugunu_ayarla(date(2027, 2, 1))
     c, _, basvuru = doldur(4, FORM_10, {**DONEM_ICI, "baslangic": "2027-03-01"})
-    assert basvuru["bitis"] == "2027-04-20" and basvuru["isaretli_gunler"] == [0, 1, 2]
+    assert basvuru["bitis"] == "2027-04-19" and basvuru["isaretli_gunler"] == [0, 1, 2]
 
 
 def test_donem_ici_bastan_sona(okuyucu):

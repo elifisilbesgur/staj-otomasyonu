@@ -63,7 +63,7 @@ def test_sayilmayan_gunler_nedeniyle_gelir():
     # Cumartesi beyan edilince sayılır, listeden çıkar
     assert "cumartesi" not in sayilmayan(gunler(c, "2027-07-05", cumartesi=True))
     s = sayilmayan(gunler(c, "2027-03-01", staj_turu="donem_ici", gun=[0, 1, 2]))
-    assert s["yarim_gun"] == ["2027-03-08"] and s["tatil"] == ["2027-03-09", "2027-03-10"]
+    assert "yarim_gun" not in s and s["tatil"] == ["2027-03-09", "2027-03-10"]
     assert "2027-03-11" in s["calisilmayan"]       # bayram ama perşembe zaten seçilmemiş
 
 
@@ -172,12 +172,49 @@ def test_yarim_gun_ayari(h, donem_id):
     donem_ici = next(x["id"] for x in h.get(f"{PANEL}/panel").json()["donemler"] if x["staj_turu"] == "donem_ici")
     c = istemci_ac(1)
     ek = {"staj_turu": "donem_ici", "gun": [0, 1, 2]}
-    assert gunler(c, "2027-03-01", **ek).json()["bitis"] == "2027-04-20"
-    assert kaydet(h, donem_ici, "ayar", "yarim_gun_sayilir", {"acik": True}).status_code == 200
+    # Hocanın sayfası: yarım günler tam iş günü sayılır; panelden kapatılınca sayılmaz
     d = gunler(c, "2027-03-01", **ek)
     assert d.json()["bitis"] == "2027-04-19" and "yarim_gun" not in sayilmayan(d)
+    assert kaydet(h, donem_ici, "ayar", "yarim_gun_sayilir", {"acik": False}).status_code == 200
+    d = gunler(c, "2027-03-01", **ek)
+    assert d.json()["bitis"] == "2027-04-20" and sayilmayan(d)["yarim_gun"] == ["2027-03-08"]
 
 
 def test_tatili_yalnizca_komisyon_duzenler(donem_id):
     for kim in (istemci_ac(1), danisman()):
         assert kaydet(kim, donem_id, "tatil", "2027-07-20", {"ad": "x", "tur": "tam"}).status_code == 403
+
+
+# --- hocanın bilgi sayfası (31 Aralık 2026) ------------------------------------------------
+
+
+def test_donem_ici_ayin_onundan_sonra_gec_sayilir():
+    """Dönem içi başvuru her ayın 10'una kadar; sonra gelen durmaz, "geç" uyarısı alır."""
+    from app import saat
+    c = istemci_ac(1)
+    ek = {"staj_turu": "donem_ici", "gun": [0, 1, 2]}
+    saat.bugunu_ayarla(date(2027, 2, 10))
+    assert gunler(c, "2027-03-01", **ek).json()["sure_uyarisi"] is None
+    saat.bugunu_ayarla(date(2027, 2, 11))
+    assert "her ayın 10. gününe kadar" in gunler(c, "2027-03-01", **ek).json()["sure_uyarisi"]
+    # Yaz stajında bu kural yok
+    saat.bugunu_ayarla(date(2027, 6, 11))
+    assert gunler(c, "2027-07-05").json()["sure_uyarisi"] is None
+
+
+def test_eksik_gunler_kisa_basvuruyla_tamamlanir(db):
+    """Bir bölümü kabul edilmeyen stajın eksik günleri için tam staj şartı aranmaz."""
+    from app.modeller import StajSonu
+    c = istemci_ac(1)
+    assert ac(c, gun_sayisi=7).status_code == 422
+    bid = ac(c).json()["id"]
+    b = db.get(Basvuru, bid)
+    b.durum = "basarisiz"
+    db.add(StajSonu(basvuru_id=bid, kabul_gun=13, teslimler={}, sicil_notlari={}))
+    db.commit()
+    d = gunler(c, "2027-08-09", gun_sayisi=7).json()
+    assert d["gun_sayisi_sorunu"] is None and d["tamamlanacak_gunler"] == [7]
+    assert "7 gün yazabilirsin" in gunler(c, "2027-08-09", gun_sayisi=5).json()["gun_sayisi_sorunu"]
+    yeni = ac(c, "2027-08-09", gun_sayisi=7)
+    assert yeni.status_code == 201 and yeni.json()["gun_sayisi"] == 7
+    assert ac(c, "2027-08-09", kacinci_staj=2, gun_sayisi=7).status_code == 422   # yalnızca aynı staj için

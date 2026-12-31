@@ -309,7 +309,7 @@ export function Ek3Onayi() {
                 )}
                 {islemHatasi && engeller.length === 0 && <Kutu renk="hata">{islemHatasi}</Kutu>}
                 <button type="button" className="dugme" disabled={!b.gonderilebilir || bekle} onClick={gonderTikla}>
-                  {bekle ? "Gönderiliyor…" : "Başvuruyu gönder"}
+                  {bekle ? "Gönderiliyor…" : b.sure_uyarisi ? "Geç teslim et" : "Başvuruyu gönder"}
                 </button>
               </section>
             )}
